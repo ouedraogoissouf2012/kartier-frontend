@@ -1,0 +1,14 @@
+# ===== DEPS & BUILD =====
+node_modules/
+dist/
+.angular/
+
+# ===== SECRETS =====
+.env
+.env.*
+
+# ===== IDE =====
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
