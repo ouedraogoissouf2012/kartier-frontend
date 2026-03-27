@@ -63,14 +63,12 @@ describe('ThemeService', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBeNull();
   });
 
-  it('isDark$ émet les changements', (done) => {
+  it('isDark$ émet les changements', () => {
     const values: boolean[] = [];
-    service.isDark$.subscribe(v => values.push(v));
+    const sub = service.isDark$.subscribe(v => values.push(v));
     service.toggleTheme();
     service.toggleTheme();
-    setTimeout(() => {
-      expect(values).toEqual([false, true, false]);
-      done();
-    }, 0);
+    sub.unsubscribe();
+    expect(values).toEqual([false, true, false]);
   });
 });
