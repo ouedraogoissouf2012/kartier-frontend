@@ -64,7 +64,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     }
     .brand-icon {
       width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
-      background: linear-gradient(135deg, #059669, #10b981);
+      background: linear-gradient(135deg, var(--k-primary-600), var(--k-primary-500));
       display: flex; align-items: center; justify-content: center;
     }
     .brand-icon mat-icon { color: white; font-size: 22px !important; width: 22px !important; height: 22px !important; }
@@ -78,7 +78,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     }
     .nav-item mat-icon { font-size: 20px !important; width: 20px !important; height: 20px !important; }
     .nav-item:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
-    .nav-item.active { background: rgba(5,150,105,0.2); color: #34d399; font-weight: 600; }
+    .nav-item.active { background: rgba(224,123,57,0.2); color: var(--k-primary-300); font-weight: 600; }
     .sidebar-footer {
       padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.07);
       display: flex; align-items: center; gap: 8px;
@@ -86,7 +86,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .user-pill { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
     .user-avatar {
       width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-      background: linear-gradient(135deg, #059669, #10b981);
+      background: linear-gradient(135deg, var(--k-primary-600), var(--k-primary-500));
       color: white; font-weight: 700; font-size: 14px;
       display: flex; align-items: center; justify-content: center;
     }

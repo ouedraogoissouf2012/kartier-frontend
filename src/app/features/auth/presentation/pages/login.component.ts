@@ -105,7 +105,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     /* ── Panneau gauche ─────────────────────────── */
     .auth-brand {
       flex: 1;
-      background: linear-gradient(150deg, #047857 0%, #059669 50%, #10b981 100%);
+      background: linear-gradient(150deg, var(--k-primary-700) 0%, var(--k-primary-600) 50%, var(--k-primary-500) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -188,7 +188,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-size: 14px; color: #64748b;
     }
     .form-footer p { margin: 0; }
-    .link { color: #059669; font-weight: 600; text-decoration: none; }
+    .link { color: var(--k-primary-600); font-weight: 600; text-decoration: none; }
     .link:hover { text-decoration: underline; }
 
     @media (max-width: 900px) {

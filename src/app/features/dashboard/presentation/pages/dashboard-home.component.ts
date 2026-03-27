@@ -27,7 +27,7 @@ interface AdminStats {
       </div>
 
       <div *ngIf="stats" class="stats-grid">
-        <div class="stat-tile" style="--c:#059669; --c-light:#ecfdf5">
+        <div class="stat-tile" style="--c:var(--k-primary-600); --c-light:#ecfdf5">
           <div class="stat-icon-wrap"><mat-icon>group</mat-icon></div>
           <div class="stat-value">{{ stats.totalUsers }}</div>
           <div class="stat-label">Utilisateurs total</div>
@@ -114,11 +114,11 @@ interface AdminStats {
     }
     .tip-icon {
       width: 44px; height: 44px; border-radius: 12px;
-      background: #059669; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: var(--k-primary-600); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .tip-icon mat-icon { color: white; }
-    .tip-title { font-weight: 700; font-size: 15px; color: #065f46; margin-bottom: 4px; }
-    .tip-text { font-size: 14px; color: #047857; line-height: 1.5; }
+    .tip-title { font-weight: 700; font-size: 15px; color: var(--k-primary-800); margin-bottom: 4px; }
+    .tip-text { font-size: 14px; color: var(--k-primary-700); line-height: 1.5; }
   `],
 })
 export class DashboardHomeComponent implements OnInit {
