@@ -20,180 +20,321 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     MatProgressSpinnerModule, MatSnackBarModule, MatIconModule,
   ],
   template: `
-    <div class="auth-layout">
+    <div class="login-page">
 
-      <!-- Panneau gauche : branding -->
-      <div class="auth-brand">
-        <div class="brand-content">
-          <div class="brand-logo">
-            <mat-icon>location_city</mat-icon>
-          </div>
-          <h1 class="brand-name">Kartier</h1>
-          <p class="brand-tagline">La marketplace de services<br>de votre quartier</p>
-
-          <div class="brand-features">
-            <div class="feature-item">
-              <mat-icon>search</mat-icon>
-              <span>Trouvez des prestataires locaux</span>
-            </div>
-            <div class="feature-item">
-              <mat-icon>verified</mat-icon>
-              <span>Prestataires vérifiés et notés</span>
-            </div>
-            <div class="feature-item">
-              <mat-icon>chat_bubble</mat-icon>
-              <span>Communication directe</span>
-            </div>
-          </div>
-        </div>
-        <div class="brand-decoration">
-          <div class="circle c1"></div>
-          <div class="circle c2"></div>
-          <div class="circle c3"></div>
-        </div>
+      <!-- Décoration de fond -->
+      <div class="bg-blobs">
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="blob b3"></div>
       </div>
 
-      <!-- Panneau droit : formulaire -->
-      <div class="auth-form-panel">
-        <div class="auth-form-card k-animate">
-          <div class="form-header">
-            <h2>Bon retour !</h2>
+      <!-- Barre de navigation minimale -->
+      <header class="login-header">
+        <a routerLink="/explorer" class="header-logo">
+          <mat-icon>location_city</mat-icon>
+          <span>Kartier</span>
+        </a>
+        <a routerLink="/explorer" class="header-skip">
+          Parcourir sans compte
+          <mat-icon>arrow_forward</mat-icon>
+        </a>
+      </header>
+
+      <!-- Carte centrée -->
+      <main class="login-main">
+        <div class="login-card k-animate">
+
+          <!-- En-tête de la carte -->
+          <div class="card-top">
+            <div class="card-icon">
+              <mat-icon>location_city</mat-icon>
+            </div>
+            <h1>Bon retour !</h1>
             <p>Connectez-vous à votre espace Kartier</p>
           </div>
 
-          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-body">
-            <mat-form-field appearance="outline" class="full-width">
+          <!-- Formulaire -->
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+
+            <mat-form-field appearance="outline" class="field-full">
               <mat-label>Adresse email</mat-label>
-              <mat-icon matPrefix>mail_outline</mat-icon>
-              <input matInput type="email" formControlName="email" placeholder="vous@exemple.com" />
+              <mat-icon matPrefix class="field-icon">mail_outline</mat-icon>
+              <input matInput type="email" formControlName="email" autocomplete="email" />
               <mat-error *ngIf="form.get('email')?.hasError('required')">Email requis</mat-error>
               <mat-error *ngIf="form.get('email')?.hasError('email')">Email invalide</mat-error>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="full-width">
+            <mat-form-field appearance="outline" class="field-full">
               <mat-label>Mot de passe</mat-label>
-              <mat-icon matPrefix>lock_outline</mat-icon>
-              <input matInput [type]="showPassword ? 'text' : 'password'" formControlName="password" />
-              <button mat-icon-button matSuffix type="button" (click)="showPassword = !showPassword">
+              <mat-icon matPrefix class="field-icon">lock_outline</mat-icon>
+              <input
+                matInput
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+              />
+              <button mat-icon-button matSuffix type="button" (click)="showPassword = !showPassword" tabindex="-1">
                 <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
               <mat-error *ngIf="form.get('password')?.hasError('required')">Mot de passe requis</mat-error>
             </mat-form-field>
 
             <button
-              mat-flat-button class="k-btn-primary submit-btn full-width"
-              type="submit" [disabled]="loading || form.invalid"
+              mat-flat-button
+              class="btn-submit"
+              type="submit"
+              [disabled]="loading || form.invalid"
             >
-              <mat-spinner *ngIf="loading" diameter="20" style="display:inline-block"></mat-spinner>
+              <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
               <span *ngIf="!loading">Se connecter</span>
             </button>
+
           </form>
 
-          <div class="form-footer">
-            <p>Pas encore de compte ? <a routerLink="/auth/register" class="link">Créer un compte</a></p>
+          <!-- Séparateur -->
+          <div class="divider">
+            <span>ou</span>
           </div>
+
+          <!-- Continuer sans compte -->
+          <a routerLink="/explorer" class="btn-guest">
+            <mat-icon>explore</mat-icon>
+            Continuer sans compte
+          </a>
+
+          <!-- Inscription -->
+          <p class="register-hint">
+            Pas encore de compte ?
+            <a routerLink="/auth/register" class="register-link">S'inscrire gratuitement</a>
+          </p>
+
         </div>
-      </div>
+      </main>
+
     </div>
   `,
   styles: [`
-    .auth-layout {
-      display: flex;
-      min-height: 100vh;
-    }
+    :host { display: block; }
 
-    /* ── Panneau gauche ─────────────────────────── */
-    .auth-brand {
-      flex: 1;
-      background: linear-gradient(150deg, var(--k-primary-700) 0%, var(--k-primary-600) 50%, var(--k-primary-500) 100%);
+    .login-page {
+      min-height: 100vh;
+      background: var(--k-bg);
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 48px;
+      flex-direction: column;
       position: relative;
       overflow: hidden;
     }
-    .brand-content { position: relative; z-index: 2; color: white; max-width: 380px; }
-    .brand-logo {
-      width: 72px; height: 72px; border-radius: 22px;
-      background: rgba(255,255,255,0.2);
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 24px;
-      backdrop-filter: blur(8px);
+
+    /* ── Blobs de fond ─────────────────────── */
+    .bg-blobs { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
     }
-    .brand-logo mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: white; }
-    .brand-name {
-      font-size: 48px; font-weight: 800;
-      letter-spacing: -0.03em; margin: 0 0 12px; line-height: 1;
+    .b1 {
+      width: 600px; height: 600px;
+      background: var(--k-primary-300);
+      top: -200px; right: -150px;
     }
-    .brand-tagline {
-      font-size: 18px; opacity: 0.9; line-height: 1.5;
-      margin: 0 0 48px; font-weight: 300;
+    .b2 {
+      width: 400px; height: 400px;
+      background: var(--k-amber-400);
+      bottom: -100px; left: -100px;
+      opacity: 0.2;
     }
-    .brand-features { display: flex; flex-direction: column; gap: 20px; }
-    .feature-item {
-      display: flex; align-items: center; gap: 16px;
-      font-size: 15px; font-weight: 500; opacity: 0.95;
-    }
-    .feature-item mat-icon {
-      width: 40px !important; height: 40px !important;
-      font-size: 20px !important; flex-shrink: 0;
-      background: rgba(255,255,255,0.15);
-      border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      padding: 10px;
+    .b3 {
+      width: 300px; height: 300px;
+      background: var(--k-accent);
+      top: 40%; left: 5%;
+      opacity: 0.12;
     }
 
-    /* Cercles décoratifs */
-    .brand-decoration { position: absolute; inset: 0; z-index: 1; }
-    .circle {
-      position: absolute; border-radius: 50%;
-      background: rgba(255,255,255,0.06);
+    /* ── Header ─────────────────────────────── */
+    .login-header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
     }
-    .c1 { width: 400px; height: 400px; right: -150px; top: -100px; }
-    .c2 { width: 280px; height: 280px; right: -60px; bottom: 60px; }
-    .c3 { width: 160px; height: 160px; left: 40px; bottom: -40px; }
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--k-primary-600);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    .header-logo mat-icon { color: var(--k-primary-500); }
+    .header-skip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--k-text-2);
+      text-decoration: none;
+      transition: var(--k-transition);
+    }
+    .header-skip mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .header-skip:hover { color: var(--k-primary-500); }
 
-    /* ── Panneau droit ──────────────────────────── */
-    .auth-form-panel {
-      width: 520px;
-      flex-shrink: 0;
+    /* ── Main ───────────────────────────────── */
+    .login-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--k-bg);
-      padding: 48px 40px;
+      padding: 24px 20px 48px;
     }
-    .auth-form-card {
+
+    /* ── Card ───────────────────────────────── */
+    .login-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       background: white;
-      border-radius: 24px;
-      padding: 40px;
-      box-shadow: 0 12px 40px rgba(15,23,42,0.1);
-      border: 1px solid rgba(0,0,0,0.04);
+      border-radius: 28px;
+      padding: 44px 40px;
+      box-shadow:
+        0 4px 6px rgba(26,10,0,0.04),
+        0 12px 40px rgba(26,10,0,0.10),
+        0 0 0 1px rgba(26,10,0,0.04);
     }
-    .form-header { margin-bottom: 32px; }
-    .form-header h2 {
-      font-size: 26px; font-weight: 700;
-      letter-spacing: -0.02em; margin: 0 0 6px; color: #0f172a;
+
+    /* ── Card top ────────────────────────────── */
+    .card-top {
+      text-align: center;
+      margin-bottom: 32px;
     }
-    .form-header p { margin: 0; color: #64748b; font-size: 14px; }
-
-    .form-body { display: flex; flex-direction: column; gap: 16px; }
-    .full-width { width: 100%; }
-    .submit-btn { width: 100%; height: 50px !important; font-size: 15px !important; margin-top: 4px; }
-
-    .form-footer {
-      margin-top: 24px; text-align: center;
-      font-size: 14px; color: #64748b;
+    .card-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-700));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 8px 20px rgba(224,123,57,0.3);
     }
-    .form-footer p { margin: 0; }
-    .link { color: var(--k-primary-600); font-weight: 600; text-decoration: none; }
-    .link:hover { text-decoration: underline; }
+    .card-icon mat-icon {
+      color: white;
+      font-size: 28px !important;
+      width: 28px !important;
+      height: 28px !important;
+    }
+    .card-top h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--k-text);
+      margin: 0 0 8px;
+    }
+    .card-top p {
+      font-size: 14px;
+      color: var(--k-text-2);
+      margin: 0;
+    }
 
-    @media (max-width: 900px) {
-      .auth-brand { display: none; }
-      .auth-form-panel { width: 100%; }
+    /* ── Form ────────────────────────────────── */
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field-full { width: 100%; }
+    .field-icon { color: var(--k-text-3) !important; }
+
+    .btn-submit {
+      width: 100%;
+      height: 52px !important;
+      font-size: 15px !important;
+      font-weight: 600 !important;
+      border-radius: 14px !important;
+      margin-top: 8px;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-700)) !important;
+      color: white !important;
+      letter-spacing: 0.01em;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(224,123,57,0.35) !important;
+      transition: var(--k-transition) !important;
+    }
+    .btn-submit:hover:not([disabled]) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(224,123,57,0.45) !important;
+    }
+    .btn-submit[disabled] { opacity: 0.6; }
+
+    /* ── Divider ────────────────────────────── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0;
+      color: var(--k-text-3);
+      font-size: 13px;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--k-border);
+    }
+
+    /* ── Bouton guest ───────────────────────── */
+    .btn-guest {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      border: 1.5px solid var(--k-border);
+      border-radius: 14px;
+      background: var(--k-bg);
+      color: var(--k-text-2);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: var(--k-transition);
+    }
+    .btn-guest mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--k-text-3); }
+    .btn-guest:hover {
+      border-color: var(--k-primary-300);
+      background: var(--k-primary-50);
+      color: var(--k-primary-600);
+    }
+    .btn-guest:hover mat-icon { color: var(--k-primary-500); }
+
+    /* ── Register hint ──────────────────────── */
+    .register-hint {
+      margin: 20px 0 0;
+      text-align: center;
+      font-size: 14px;
+      color: var(--k-text-2);
+    }
+    .register-link {
+      color: var(--k-primary-600);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .register-link:hover { text-decoration: underline; }
+
+    @media (max-width: 480px) {
+      .login-header { padding: 16px 20px; }
+      .login-card { padding: 32px 24px; border-radius: 20px; }
+      .header-skip span:not(mat-icon) { display: none; }
     }
   `],
 })
@@ -222,9 +363,9 @@ export class LoginComponent {
     this.authUseCase.login(this.form.value).subscribe({
       next: () => {
         const user = this.authRepository.getCurrentUser();
-        if (user?.role === 'ADMIN')        this.router.navigate(['/dashboard']);
-        else if (user?.role === 'PRESTATAIRE') this.router.navigate(['/prestataire']);
-        else                                this.router.navigate(['/client']);
+        if (user?.role === 'ADMIN')             this.router.navigate(['/dashboard']);
+        else if (user?.role === 'PRESTATAIRE')  this.router.navigate(['/prestataire']);
+        else                                    this.router.navigate(['/client']);
       },
       error: (err) => {
         this.loading = false;
