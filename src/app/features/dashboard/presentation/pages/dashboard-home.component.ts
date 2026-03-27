@@ -27,7 +27,7 @@ interface AdminStats {
       </div>
 
       <div *ngIf="stats" class="stats-grid">
-        <div class="stat-tile" style="--c:var(--k-primary-600); --c-light:#ecfdf5">
+        <div class="stat-tile" style="--c:var(--k-primary-600); --c-light:var(--k-primary-50)">
           <div class="stat-icon-wrap"><mat-icon>group</mat-icon></div>
           <div class="stat-value">{{ stats.totalUsers }}</div>
           <div class="stat-label">Utilisateurs total</div>
@@ -108,8 +108,8 @@ interface AdminStats {
 
     .tip-card {
       display: flex; align-items: flex-start; gap: 16px;
-      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
-      border: 1px solid #a7f3d0;
+      background: linear-gradient(135deg, var(--k-primary-50), #FDF6EC);
+      border: 1px solid var(--k-border);
       border-radius: 16px; padding: 20px 24px;
     }
     .tip-icon {

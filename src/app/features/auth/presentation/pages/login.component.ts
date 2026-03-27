@@ -160,7 +160,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f4fdf9;
+      background: var(--k-bg);
       padding: 48px 40px;
     }
     .auth-form-card {

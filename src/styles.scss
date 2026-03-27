@@ -12,10 +12,15 @@ $kartier-terracotta: (
   700:  #A15020,
   800:  #813F18,
   900:  #612E11,
+  A100: #FFD0B0,
+  A200: #FFB585,
+  A400: #E07B39,
+  A700: #C0622A,
   contrast: (
     50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
     300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: white,
     600: white, 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: white, A700: white,
   ),
 );
 
@@ -31,10 +36,15 @@ $kartier-amber-warm: (
   700:  #C07820,
   800:  #9F6010,
   900:  #7F4800,
+  A100: #FFE4B0,
+  A200: #FFD085,
+  A400: #F4A851,
+  A700: #E09038,
   contrast: (
     50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
     300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: rgba(black, 0.87),
     600: rgba(black, 0.87), 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: rgba(black, 0.87), A700: white,
   ),
 );
 
