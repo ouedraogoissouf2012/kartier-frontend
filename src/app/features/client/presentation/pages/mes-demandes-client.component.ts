@@ -1,9 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiService } from '../../../../core/http/api.service';
 
@@ -18,78 +17,272 @@ interface Demande {
   createdAt: string;
 }
 
-const STATUT_CONFIG: Record<string, { label: string; color: string }> = {
-  OUVERTE:  { label: 'En attente', color: 'statut-ouverte' },
-  EN_COURS: { label: 'Acceptée',   color: 'statut-en_cours' },
-  TERMINEE: { label: 'Terminée',   color: 'statut-terminee' },
-  ANNULEE:  { label: 'Refusée',    color: 'statut-annulee' },
+const STATUT: Record<string, { label: string; cls: string; icon: string }> = {
+  OUVERTE:  { label: 'En attente',  cls: 'blue',   icon: 'hourglass_empty' },
+  EN_COURS: { label: 'Acceptée',    cls: 'brand',  icon: 'build'           },
+  TERMINEE: { label: 'Terminée',    cls: 'green',  icon: 'check_circle'    },
+  ANNULEE:  { label: 'Refusée',     cls: 'grey',   icon: 'cancel'          },
 };
 
-const CATEGORIES: Record<string, string> = {
-  PLOMBERIE: 'Plomberie', ELECTRICITE: 'Électricité', JARDINAGE: 'Jardinage',
-  MENAGE: 'Ménage', GARDIENNAGE: 'Gardiennage', COURS_PARTICULIERS: 'Cours particuliers',
-  DEMENAGEMENT: 'Déménagement', PEINTURE: 'Peinture', INFORMATIQUE: 'Informatique',
-  CUISINE: 'Cuisine', BABY_SITTING: 'Baby-sitting', AUTRE: 'Autre',
+const CATS: Record<string, { label: string; emoji: string }> = {
+  PLOMBERIE:         { label: 'Plomberie',         emoji: '🔧' },
+  ELECTRICITE:       { label: 'Électricité',        emoji: '⚡' },
+  JARDINAGE:         { label: 'Jardinage',          emoji: '🌿' },
+  MENAGE:            { label: 'Ménage',             emoji: '🧹' },
+  GARDIENNAGE:       { label: 'Gardiennage',        emoji: '🔒' },
+  COURS_PARTICULIERS:{ label: 'Cours particuliers', emoji: '📚' },
+  DEMENAGEMENT:      { label: 'Déménagement',       emoji: '📦' },
+  PEINTURE:          { label: 'Peinture',           emoji: '🎨' },
+  INFORMATIQUE:      { label: 'Informatique',       emoji: '💻' },
+  CUISINE:           { label: 'Cuisine',            emoji: '🍳' },
+  BABY_SITTING:      { label: 'Baby-sitting',       emoji: '👶' },
+  AUTRE:             { label: 'Autre',              emoji: '⚙️' },
 };
 
 @Component({
   selector: 'app-mes-demandes-client',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatProgressSpinnerModule],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   template: `
-    <div class="page-header">
-      <h2>Mes demandes</h2>
-      <span class="count">{{ demandes.length }} demande(s)</span>
-    </div>
+    <div class="md">
 
-    <div *ngIf="loading" class="center"><mat-spinner diameter="48"></mat-spinner></div>
+      <!-- ── En-tête ──────────────────────────────────────────────── -->
+      <div class="md__header">
+        <div>
+          <h1 class="md__title">Mes demandes</h1>
+          <p class="md__sub">Suivez l'état de vos demandes de service</p>
+        </div>
+        <a routerLink="/client/recherche" mat-flat-button class="md__btn-new">
+          <mat-icon>add</mat-icon>
+          Nouvelle demande
+        </a>
+      </div>
 
-    <div *ngIf="!loading && demandes.length === 0" class="empty">
-      <mat-icon>inbox</mat-icon>
-      <p>Vous n'avez encore fait aucune demande.</p>
-      <p style="font-size:13px; color:#aaa">Utilisez la page Rechercher pour contacter un prestataire.</p>
-    </div>
+      <!-- Loading -->
+      <div *ngIf="loading" class="md__loader">
+        <mat-spinner diameter="40"></mat-spinner>
+      </div>
 
-    <div *ngIf="!loading" class="cards-grid">
-      <mat-card *ngFor="let d of demandes" class="demande-card">
-        <mat-card-header>
-          <mat-card-title>{{ d.titre }}</mat-card-title>
-          <mat-card-subtitle>{{ getCategorieLabel(d.categorie) }} — {{ d.prestataireNom }}</mat-card-subtitle>
-          <span class="spacer"></span>
-          <span class="statut-chip" [ngClass]="getStatutConfig(d.statut).color">
-            {{ getStatutConfig(d.statut).label }}
-          </span>
-        </mat-card-header>
+      <!-- Empty -->
+      <div *ngIf="!loading && demandes.length === 0" class="md__empty">
+        <div class="md__empty-icon"><mat-icon>inbox</mat-icon></div>
+        <p class="md__empty-title">Aucune demande pour l'instant</p>
+        <p class="md__empty-sub">Explorez les services et contactez un prestataire</p>
+        <a routerLink="/client/recherche" mat-flat-button class="md__btn-explore">
+          <mat-icon>search</mat-icon> Explorer les services
+        </a>
+      </div>
 
-        <mat-card-content>
-          <p *ngIf="d.description" class="description">{{ d.description }}</p>
-          <p *ngIf="d.adresse" class="adresse">
-            <mat-icon>place</mat-icon> {{ d.adresse }}
-          </p>
-          <p class="date">{{ d.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
-        </mat-card-content>
-      </mat-card>
+      <!-- Grille -->
+      <div *ngIf="!loading && demandes.length > 0" class="md__grid">
+        <div *ngFor="let d of demandes" class="md__card" [class]="'md__card--' + d.statut.toLowerCase()">
+
+          <div class="md__card-head">
+            <div class="md__cat-icon">{{ getCatEmoji(d.categorie) }}</div>
+            <div class="md__card-meta">
+              <span class="md__card-titre">{{ d.titre }}</span>
+              <span class="md__card-sub">{{ getCatLabel(d.categorie) }} · {{ d.prestataireNom }}</span>
+            </div>
+            <span class="md__statut" [class]="'md__statut--' + getStatut(d.statut).cls">
+              <mat-icon>{{ getStatut(d.statut).icon }}</mat-icon>
+              {{ getStatut(d.statut).label }}
+            </span>
+          </div>
+
+          <div class="md__card-body" *ngIf="d.description || d.adresse">
+            <p *ngIf="d.description" class="md__desc">{{ d.description }}</p>
+            <p *ngIf="d.adresse" class="md__addr">
+              <mat-icon>place</mat-icon>{{ d.adresse }}
+            </p>
+          </div>
+
+          <div class="md__card-foot">
+            <span class="md__date">
+              <mat-icon>schedule</mat-icon>
+              {{ d.createdAt | date:'dd MMM yyyy · HH:mm' }}
+            </span>
+          </div>
+
+        </div>
+      </div>
+
     </div>
   `,
   styles: [`
-    .page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
-    .page-header h2 { margin: 0; }
-    .count { color: #888; font-size: 14px; }
-    .center { display: flex; justify-content: center; padding: 48px; }
-    .empty { display: flex; flex-direction: column; align-items: center; padding: 64px; color: #999; text-align: center; }
-    .empty mat-icon { font-size: 64px; width: 64px; height: 64px; margin-bottom: 16px; }
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
-    .demande-card mat-card-header { display: flex; align-items: flex-start; flex-wrap: wrap; }
-    .spacer { flex: 1; }
-    .statut-chip { padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .statut-ouverte  { background: #e3f2fd; color: #1565c0; }
-    .statut-en_cours { background: #e8f5e9; color: #2e7d32; }
-    .statut-terminee { background: #ede7f6; color: #4527a0; }
-    .statut-annulee  { background: #fce4ec; color: #c62828; }
-    .description { color: #555; font-size: 14px; margin: 12px 0 6px; }
-    .adresse { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #888; margin: 4px 0; }
-    .adresse mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .date { font-size: 12px; color: #aaa; margin-top: 8px; }
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+    :host {
+      --fd: 'Space Grotesk', sans-serif;
+      --fb: 'Plus Jakarta Sans', sans-serif;
+      --navy: #0D0D1A;
+      --brand: #E07B39;
+      display: block;
+      padding: 32px 40px;
+      font-family: var(--fb);
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    .md__header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .md__title {
+      font-family: var(--fd);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--navy);
+      margin: 0 0 4px;
+    }
+    .md__sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0; }
+
+    .md__btn-new {
+      font-family: var(--fb) !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      height: 44px !important;
+      border-radius: 12px !important;
+      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
+      color: white !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(224,123,57,0.30) !important;
+      text-decoration: none;
+    }
+    .md__btn-new mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
+
+    /* Loader / Empty */
+    .md__loader { display: flex; justify-content: center; padding: 64px; }
+    .md__empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 80px 32px;
+      text-align: center;
+    }
+    .md__empty-icon {
+      width: 80px; height: 80px;
+      border-radius: 24px;
+      background: #F7F4F0;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+    }
+    .md__empty-icon mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: #B08060; }
+    .md__empty-title { font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--navy); margin: 0 0 8px; }
+    .md__empty-sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0 0 20px; }
+
+    .md__btn-explore {
+      font-family: var(--fb) !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      height: 44px !important;
+      border-radius: 12px !important;
+      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
+      color: white !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .md__btn-explore mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
+
+    /* ── Grid ──────────────────────────────────────────────────── */
+    .md__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 16px;
+    }
+
+    .md__card {
+      background: white;
+      border-radius: 20px;
+      border: 1px solid #EDE8E0;
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .md__card:hover { box-shadow: 0 8px 24px rgba(26,10,0,0.08); transform: translateY(-1px); }
+    .md__card--ouverte  { border-left: 3px solid #3B82F6; }
+    .md__card--en_cours { border-left: 3px solid #E07B39; }
+    .md__card--terminee { border-left: 3px solid #059669; }
+    .md__card--annulee  { border-left: 3px solid #94A3B8; opacity: 0.7; }
+
+    /* Card head */
+    .md__card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+    }
+    .md__cat-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: #F7F4F0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .md__card-meta { flex: 1; min-width: 0; }
+    .md__card-titre {
+      display: block;
+      font-family: var(--fd);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .md__card-sub {
+      display: block;
+      font-family: var(--fb);
+      font-size: 12px;
+      color: #B08060;
+      margin-top: 2px;
+    }
+
+    .md__statut {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--fb);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .md__statut mat-icon { font-size: 12px !important; width: 12px !important; height: 12px !important; }
+    .md__statut--blue  { background: #EFF6FF; color: #1D4ED8; }
+    .md__statut--brand { background: #FCF0E8; color: var(--brand); }
+    .md__statut--green { background: #F0FDF4; color: #059669; }
+    .md__statut--grey  { background: #F1F5F9; color: #94A3B8; }
+
+    /* Body / Footer */
+    .md__card-body { padding: 0 20px 12px; border-top: 1px solid #F5F0EC; }
+    .md__desc { font-family: var(--fb); font-size: 13px; color: #6B4226; margin: 12px 0 6px; line-height: 1.5; }
+    .md__addr {
+      display: flex; align-items: center; gap: 4px;
+      font-family: var(--fb); font-size: 12px; color: #B08060; margin: 4px 0 0;
+    }
+    .md__addr mat-icon { font-size: 14px !important; width: 14px !important; height: 14px !important; }
+
+    .md__card-foot { padding: 12px 20px; border-top: 1px solid #F5F0EC; }
+    .md__date {
+      display: flex; align-items: center; gap: 4px;
+      font-family: var(--fb); font-size: 11px; color: #B08060;
+    }
+    .md__date mat-icon { font-size: 13px !important; width: 13px !important; height: 13px !important; }
+
+    @media (max-width: 640px) {
+      :host { padding: 20px; }
+      .md__grid { grid-template-columns: 1fr; }
+    }
   `],
 })
 export class MesDemandesClientComponent implements OnInit {
@@ -106,11 +299,10 @@ export class MesDemandesClientComponent implements OnInit {
     });
   }
 
-  getStatutConfig(statut: string) {
-    return STATUT_CONFIG[statut] ?? { label: statut, color: 'statut-ouverte' };
+  getStatut(statut: string) {
+    return STATUT[statut] ?? { label: statut, cls: 'grey', icon: 'help' };
   }
 
-  getCategorieLabel(value: string): string {
-    return CATEGORIES[value] ?? value;
-  }
+  getCatLabel(cat: string): string { return CATS[cat]?.label ?? cat; }
+  getCatEmoji(cat: string): string { return CATS[cat]?.emoji ?? '⚙️'; }
 }

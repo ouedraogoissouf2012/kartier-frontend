@@ -1,466 +1,1475 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatCardModule } from '@angular/material/card';
+import { MatRippleModule } from '@angular/material/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { environment } from '../../../../../environments/environment';
+
+interface ServiceCard {
+  categorie: string;
+  titre: string;
+  description: string;
+  tarif: number;
+  prestataireNom: string;
+  note?: number;
+  avis?: number;
+  gradient?: string;
+}
+
+interface CategoryItem {
+  label: string;
+  emoji: string;
+  bg: string;
+}
 
 @Component({
   selector: 'app-explorer',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, FormsModule, HttpClientModule,
-    MatIconModule, MatButtonModule, MatInputModule, MatFormFieldModule,
-    MatChipsModule, MatCardModule, MatProgressSpinnerModule,
+    CommonModule, RouterLink, FormsModule,
+    MatIconModule, MatButtonModule, MatRippleModule, MatProgressSpinnerModule,
   ],
   template: `
-    <div class="explorer-page">
-
-      <!-- NAVBAR -->
-      <nav class="explorer-nav">
-        <div class="nav-logo">
-          <mat-icon>location_city</mat-icon>
-          <span>Kartier</span>
-        </div>
-        <div class="nav-actions">
-          <a routerLink="/auth/login" class="btn-login">Se connecter</a>
-          <a routerLink="/auth/register" class="btn-register">Créer un compte</a>
-        </div>
-      </nav>
-
-      <!-- HERO -->
-      <section class="hero">
-        <div class="hero-content">
-          <h1>Les meilleurs prestataires<br><span>près de chez vous</span></h1>
-          <p>Plombiers, électriciens, ménage, jardinage… trouvez le bon professionnel en quelques secondes.</p>
-          <div class="hero-search">
-            <mat-icon class="search-icon">search</mat-icon>
-            <input
-              [(ngModel)]="searchTerm"
-              (ngModelChange)="filterServices()"
-              type="text"
-              placeholder="Recherchez un service (ex: plombier, électricien…)"
-              class="search-input"
-            />
+    <!-- ═══════════════ NAVBAR ═══════════════ -->
+    <nav class="k-nav" [class.k-nav--scrolled]="scrolled">
+      <div class="k-wrap k-nav__inner">
+        <a routerLink="/explorer" class="k-nav__brand">
+          <div class="k-nav__logo-box">
+            <mat-icon>location_city</mat-icon>
           </div>
-        </div>
-        <div class="hero-decoration">
-          <div class="hero-circle c1"></div>
-          <div class="hero-circle c2"></div>
-        </div>
-      </section>
+          <span class="k-nav__name">Kartier</span>
+        </a>
 
-      <!-- CATÉGORIES -->
-      <section class="categories">
-        <div class="section-inner">
-          <div class="category-chips">
-            <button
-              *ngFor="let cat of categories"
-              class="chip"
-              [class.active]="activeCategory === cat"
-              (click)="selectCategory(cat)"
-            >{{ cat }}</button>
-          </div>
+        <div class="k-nav__links">
+          <a class="k-nav__link" (click)="scrollTo('services')">Services</a>
+          <a class="k-nav__link" (click)="scrollTo('comment')">Comment ça marche</a>
+          <a class="k-nav__link" (click)="scrollTo('prestataires')">Prestataires</a>
         </div>
-      </section>
 
-      <!-- SERVICES -->
-      <section class="services-section">
-        <div class="section-inner">
-          <div *ngIf="loading" class="loading-state">
-            <mat-spinner diameter="40"></mat-spinner>
-            <p>Chargement des services…</p>
+        <div class="k-nav__ctas">
+          <a routerLink="/auth/login" class="k-nav__login">Se connecter</a>
+          <a routerLink="/auth/register" class="k-nav__register">Devenir pro</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ═══════════════ HERO ═══════════════ -->
+    <section class="k-hero">
+
+      <!-- Background layers -->
+      <div class="k-hero__mesh"></div>
+      <div class="k-hero__orb k-hero__orb--1"></div>
+      <div class="k-hero__orb k-hero__orb--2"></div>
+      <div class="k-hero__orb k-hero__orb--3"></div>
+      <div class="k-hero__grid"></div>
+
+      <div class="k-wrap k-hero__layout">
+
+        <!-- Left column -->
+        <div class="k-hero__left">
+          <div class="k-hero__pill">
+            <span class="k-pill-dot"></span>
+            Abidjan · Côte d'Ivoire
           </div>
 
-          <div *ngIf="!loading && filteredServices.length === 0" class="empty-state">
-            <mat-icon>search_off</mat-icon>
-            <p>Aucun service trouvé</p>
+          <h1 class="k-hero__h1">
+            <span class="k-hero__h1-light">Trouvez le bon</span>
+            <span class="k-hero__h1-big">prestataire</span>
+            <span class="k-hero__h1-light">près de chez vous.</span>
+          </h1>
+
+          <p class="k-hero__sub">
+            Plombiers, électriciens, agents de ménage, jardiniers —
+            des professionnels vérifiés, disponibles rapidement.
+          </p>
+
+          <!-- Search -->
+          <div class="k-search">
+            <div class="k-search__field">
+              <mat-icon class="k-search__ico">search</mat-icon>
+              <input
+                class="k-search__input"
+                type="text"
+                [(ngModel)]="searchTerm"
+                (ngModelChange)="filterServices()"
+                placeholder="Que cherchez-vous ?"
+              />
+            </div>
+            <div class="k-search__divider"></div>
+            <button class="k-search__loc" disabled>
+              <mat-icon>location_on</mat-icon>
+              Abidjan
+            </button>
+            <button class="k-search__submit" (click)="scrollTo('services')">
+              Rechercher
+            </button>
           </div>
 
-          <div class="services-grid" *ngIf="!loading && filteredServices.length > 0">
-            <div class="service-card" *ngFor="let s of filteredServices">
-              <div class="card-header">
-                <div class="category-badge">{{ s.categorie }}</div>
-                <div class="price">{{ s.tarif | currency:'XOF':'symbol':'1.0-0' }} / h</div>
-              </div>
-              <h3 class="service-title">{{ s.titre }}</h3>
-              <p class="service-desc">{{ s.description | slice:0:100 }}{{ s.description?.length > 100 ? '…' : '' }}</p>
-              <div class="card-footer">
-                <div class="prestataire-info">
-                  <div class="avatar">{{ s.prestataireNom?.charAt(0)?.toUpperCase() }}</div>
-                  <span>{{ s.prestataireNom }}</span>
-                </div>
-                <button class="btn-demander" (click)="demanderService(s)">
-                  Demander
-                  <mat-icon>arrow_forward</mat-icon>
-                </button>
-              </div>
+          <!-- Trust row -->
+          <div class="k-trust">
+            <div class="k-trust__avatars">
+              <div class="k-trust__ava" style="background:#E07B39">A</div>
+              <div class="k-trust__ava" style="background:#2563EB">K</div>
+              <div class="k-trust__ava" style="background:#7C3AED">F</div>
+              <div class="k-trust__ava" style="background:#059669">B</div>
+              <div class="k-trust__ava" style="background:#DC2626">I</div>
+            </div>
+            <div class="k-trust__text">
+              <strong>200+</strong> prestataires vérifiés
+              <span class="k-trust__stars">★★★★★</span>
+              <strong>4.8</strong>
             </div>
           </div>
         </div>
-      </section>
 
-      <!-- CTA LOGIN -->
-      <section class="cta-section">
-        <div class="cta-card">
-          <h2>Vous souhaitez proposer vos services ?</h2>
-          <p>Rejoignez des centaines de prestataires qui développent leur activité sur Kartier.</p>
-          <div class="cta-actions">
-            <a routerLink="/auth/register" class="btn-cta-primary">Devenir prestataire</a>
-            <a routerLink="/auth/login" class="btn-cta-secondary">J'ai déjà un compte</a>
+        <!-- Right column — floating UI mock -->
+        <div class="k-hero__right" aria-hidden="true">
+          <div class="k-mockup">
+
+            <!-- Floating card 1 -->
+            <div class="k-mock-card k-mock-card--1">
+              <div class="k-mock-card__cover" style="background: linear-gradient(135deg,#1A1A2E,#3D2D5E)">
+                <span class="k-mock-badge">Disponible</span>
+              </div>
+              <div class="k-mock-card__body">
+                <div class="k-mock-row">
+                  <span class="k-mock-tag">Plomberie</span>
+                  <span class="k-mock-price">5 000 F/h</span>
+                </div>
+                <p class="k-mock-title">Réparation robinets & canalisations</p>
+                <div class="k-mock-footer">
+                  <div class="k-mock-ava" style="background:#E07B39">A</div>
+                  <span class="k-mock-name">Ama Mensah</span>
+                  <span class="k-mock-stars">★ 4.8</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating card 2 -->
+            <div class="k-mock-card k-mock-card--2">
+              <div class="k-mock-card__cover" style="background: linear-gradient(135deg,#1A2E1A,#1A4A2A)">
+                <span class="k-mock-badge">Disponible</span>
+              </div>
+              <div class="k-mock-card__body">
+                <div class="k-mock-row">
+                  <span class="k-mock-tag">Ménage</span>
+                  <span class="k-mock-price">12 000 F/h</span>
+                </div>
+                <p class="k-mock-title">Nettoyage complet appartement</p>
+                <div class="k-mock-footer">
+                  <div class="k-mock-ava" style="background:#059669">F</div>
+                  <span class="k-mock-name">Fatou Koné</span>
+                  <span class="k-mock-stars">★ 4.7</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating badge — rating -->
+            <div class="k-float-badge k-float-badge--rating">
+              <span style="font-size:18px">⭐</span>
+              <div>
+                <strong>4.8/5</strong>
+                <small>1 200+ services</small>
+              </div>
+            </div>
+
+            <!-- Floating badge — verified -->
+            <div class="k-float-badge k-float-badge--check">
+              <mat-icon style="color:#22C55E">verified</mat-icon>
+              <span>Pros vérifiés</span>
+            </div>
+
           </div>
         </div>
-      </section>
 
-    </div>
+      </div>
+
+      <!-- Bottom wave -->
+      <div class="k-hero__wave">
+        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,80 C240,0 480,80 720,40 C960,0 1200,80 1440,40 L1440,80 Z" fill="white"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ═══════════════ STATS STRIP ═══════════════ -->
+    <section class="k-stats-strip">
+      <div class="k-wrap k-stats-strip__inner">
+        <div class="k-stat-item">
+          <span class="k-stat-item__val">200+</span>
+          <span class="k-stat-item__lbl">Prestataires actifs</span>
+        </div>
+        <div class="k-stat-item__sep"></div>
+        <div class="k-stat-item">
+          <span class="k-stat-item__val">1 200+</span>
+          <span class="k-stat-item__lbl">Services réalisés</span>
+        </div>
+        <div class="k-stat-item__sep"></div>
+        <div class="k-stat-item">
+          <span class="k-stat-item__val">4.8★</span>
+          <span class="k-stat-item__lbl">Note moyenne</span>
+        </div>
+        <div class="k-stat-item__sep"></div>
+        <div class="k-stat-item">
+          <span class="k-stat-item__val">10</span>
+          <span class="k-stat-item__lbl">Quartiers couverts</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ CATÉGORIES ═══════════════ -->
+    <section class="k-section k-cats-section">
+      <div class="k-wrap">
+        <div class="k-section__head">
+          <div>
+            <p class="k-eyebrow">Catégories</p>
+            <h2 class="k-section__title">Quel service cherchez-vous ?</h2>
+          </div>
+        </div>
+
+        <!-- Pill tabs -->
+        <div class="k-tabs" role="tablist">
+          <button
+            *ngFor="let cat of categories"
+            class="k-tab"
+            role="tab"
+            [class.k-tab--active]="activeCategory === cat.label"
+            (click)="selectCategory(cat.label)"
+            matRipple [matRippleColor]="'rgba(26,26,46,0.08)'"
+          >
+            <span class="k-tab__emoji">{{ cat.emoji }}</span>
+            {{ cat.label }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SERVICES ═══════════════ -->
+    <section class="k-section k-svc-section" id="services">
+      <div class="k-wrap">
+
+        <div class="k-section__head">
+          <div>
+            <p class="k-eyebrow">Découvrir</p>
+            <h2 class="k-section__title no-mb">
+              {{ activeCategory === 'Tous' ? 'Tous les services' : activeCategory }}
+            </h2>
+          </div>
+          <span class="k-count-pill" *ngIf="!loading">
+            {{ filteredServices.length }} résultat{{ filteredServices.length > 1 ? 's' : '' }}
+          </span>
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="loading" class="k-empty-state">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Chargement des services…</p>
+        </div>
+
+        <!-- Empty -->
+        <div *ngIf="!loading && filteredServices.length === 0" class="k-empty-state">
+          <div class="k-empty-icon">
+            <mat-icon>search_off</mat-icon>
+          </div>
+          <h3>Aucun résultat</h3>
+          <p>Essayez une autre catégorie ou un autre terme.</p>
+          <button class="k-btn-outline" (click)="selectCategory('Tous')">Voir tout</button>
+        </div>
+
+        <!-- Card grid -->
+        <div class="k-card-grid" *ngIf="!loading && filteredServices.length > 0">
+          <article
+            class="k-card"
+            *ngFor="let s of filteredServices"
+            (click)="demanderService(s)"
+            matRipple [matRippleColor]="'rgba(26,26,46,0.03)'"
+          >
+            <!-- Cover -->
+            <div class="k-card__cover" [style.background]="s.gradient || defaultGradient">
+              <div class="k-card__cover-dots"></div>
+              <span class="k-card__avail">Disponible</span>
+            </div>
+
+            <!-- Content -->
+            <div class="k-card__content">
+
+              <!-- Meta top -->
+              <div class="k-card__meta">
+                <span class="k-card__cat-tag">{{ s.categorie }}</span>
+                <div class="k-card__stars" *ngIf="s.note">
+                  <span *ngFor="let i of [1,2,3,4,5]"
+                    [class.filled]="i <= (s.note || 0)">★</span>
+                  <span class="k-card__avis">({{ s.avis }})</span>
+                </div>
+              </div>
+
+              <!-- Title + desc -->
+              <h3 class="k-card__title">{{ s.titre }}</h3>
+              <p class="k-card__desc">
+                {{ s.description | slice:0:90 }}{{ s.description.length > 90 ? '…' : '' }}
+              </p>
+
+              <!-- Divider -->
+              <div class="k-card__hr"></div>
+
+              <!-- Author + price + CTA -->
+              <div class="k-card__footer">
+                <div class="k-card__author">
+                  <div class="k-ava" [style.background]="avatarColor(s.prestataireNom)">
+                    {{ s.prestataireNom.charAt(0).toUpperCase() }}
+                  </div>
+                  <div class="k-ava__info">
+                    <span class="k-ava__name">{{ s.prestataireNom }}</span>
+                    <span class="k-ava__badge">
+                      <mat-icon>verified</mat-icon> Vérifié
+                    </span>
+                  </div>
+                </div>
+                <div class="k-card__right">
+                  <span class="k-card__price">{{ s.tarif | number:'1.0-0' }} F</span>
+                  <span class="k-card__unit">/heure</span>
+                </div>
+              </div>
+
+              <button class="k-btn-card" (click)="$event.stopPropagation(); demanderService(s)">
+                Demander ce service
+              </button>
+
+            </div>
+          </article>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══════════════ HOW IT WORKS ═══════════════ -->
+    <section class="k-section k-how-section" id="comment">
+      <div class="k-wrap">
+        <div class="k-how__head">
+          <p class="k-eyebrow k-eyebrow--center">Simple et rapide</p>
+          <h2 class="k-section__title k-section__title--center">Comment ça marche ?</h2>
+          <p class="k-how__sub">Obtenez un prestataire qualifié en moins de 24h.</p>
+        </div>
+
+        <div class="k-steps">
+
+          <div class="k-step">
+            <div class="k-step__num-bg">01</div>
+            <div class="k-step__icon" style="background: var(--brand)">
+              <mat-icon>search</mat-icon>
+            </div>
+            <h3 class="k-step__title">Recherchez</h3>
+            <p class="k-step__desc">
+              Décrivez votre besoin et votre quartier. Notre moteur trouve les meilleurs profils disponibles.
+            </p>
+          </div>
+
+          <div class="k-step__arrow">
+            <mat-icon>arrow_forward</mat-icon>
+          </div>
+
+          <div class="k-step">
+            <div class="k-step__num-bg">02</div>
+            <div class="k-step__icon" style="background: var(--accent)">
+              <mat-icon>compare_arrows</mat-icon>
+            </div>
+            <h3 class="k-step__title">Comparez</h3>
+            <p class="k-step__desc">
+              Consultez les profils, les avis clients et les tarifs. Choisissez en toute confiance.
+            </p>
+          </div>
+
+          <div class="k-step__arrow">
+            <mat-icon>arrow_forward</mat-icon>
+          </div>
+
+          <div class="k-step">
+            <div class="k-step__num-bg">03</div>
+            <div class="k-step__icon" style="background: #059669">
+              <mat-icon>check_circle</mat-icon>
+            </div>
+            <h3 class="k-step__title">Obtenez</h3>
+            <p class="k-step__desc">
+              Le prestataire intervient chez vous. Paiement sécurisé via Mobile Money uniquement après validation.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ WHY US ═══════════════ -->
+    <section class="k-section k-why-section">
+      <div class="k-wrap">
+        <p class="k-eyebrow k-eyebrow--center">Pourquoi Kartier</p>
+        <h2 class="k-section__title k-section__title--center">La confiance avant tout</h2>
+
+        <div class="k-features">
+
+          <div class="k-feature">
+            <div class="k-feature__icon" style="background:#EEF2FF; color:#2563EB">
+              <mat-icon>verified_user</mat-icon>
+            </div>
+            <h3 class="k-feature__title">Prestataires vérifiés</h3>
+            <p class="k-feature__desc">
+              Chaque prestataire passe une vérification d'identité et de compétences avant d'être accepté.
+            </p>
+          </div>
+
+          <div class="k-feature">
+            <div class="k-feature__icon" style="background:#FFF5F0; color:#E07B39">
+              <mat-icon>location_on</mat-icon>
+            </div>
+            <h3 class="k-feature__title">Hyperlocal</h3>
+            <p class="k-feature__desc">
+              Nous utilisons la géolocalisation pour vous connecter aux professionnels de votre quartier.
+            </p>
+          </div>
+
+          <div class="k-feature">
+            <div class="k-feature__icon" style="background:#F0FFF6; color:#059669">
+              <mat-icon>payments</mat-icon>
+            </div>
+            <h3 class="k-feature__title">Paiement sécurisé</h3>
+            <p class="k-feature__desc">
+              MTN MoMo et Orange Money. Votre argent est retenu jusqu'à validation du service.
+            </p>
+          </div>
+
+          <div class="k-feature">
+            <div class="k-feature__icon" style="background:#F5F0FF; color:#7C3AED">
+              <mat-icon>star</mat-icon>
+            </div>
+            <h3 class="k-feature__title">Avis authentiques</h3>
+            <p class="k-feature__desc">
+              Seuls les clients ayant réalisé une prestation peuvent laisser un avis. Zéro triche.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ CTA ═══════════════ -->
+    <section class="k-cta" id="prestataires">
+      <div class="k-cta__orb k-cta__orb--1"></div>
+      <div class="k-cta__orb k-cta__orb--2"></div>
+      <div class="k-cta__dots"></div>
+      <div class="k-wrap k-cta__inner">
+        <div class="k-cta__left">
+          <p class="k-eyebrow k-eyebrow--orange">Rejoindre Kartier</p>
+          <h2 class="k-cta__title">
+            Développez votre activité<br>avec Kartier
+          </h2>
+          <p class="k-cta__sub">
+            Inscrivez-vous gratuitement et commencez à recevoir des demandes de clients
+            qualifiés près de chez vous dès aujourd'hui.
+          </p>
+          <div class="k-cta__btns">
+            <a routerLink="/auth/register" class="k-btn-primary">
+              Démarrer gratuitement →
+            </a>
+            <a routerLink="/auth/login" class="k-btn-ghost-white">
+              J'ai déjà un compte
+            </a>
+          </div>
+        </div>
+        <div class="k-cta__right" aria-hidden="true">
+          <div class="k-cta__stat-card">
+            <span class="k-cta__stat-val">+38%</span>
+            <span class="k-cta__stat-lbl">de revenus en moyenne pour nos prestataires</span>
+          </div>
+          <div class="k-cta__stat-card k-cta__stat-card--accent">
+            <span class="k-cta__stat-val">24h</span>
+            <span class="k-cta__stat-lbl">délai moyen pour obtenir votre première mission</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ FOOTER ═══════════════ -->
+    <footer class="k-footer">
+      <div class="k-wrap k-footer__inner">
+        <div class="k-footer__brand">
+          <span class="k-footer__name">Kartier</span>
+          <span class="k-footer__tagline">La marketplace de services de proximité.</span>
+        </div>
+        <div class="k-footer__links">
+          <a routerLink="/auth/login">Connexion</a>
+          <a routerLink="/auth/register">Inscription</a>
+          <a href="#">Conditions</a>
+          <a href="#">Confidentialité</a>
+          <a href="#">Contact</a>
+        </div>
+        <p class="k-footer__copy">© 2026 Kartier · Abidjan, Côte d'Ivoire</p>
+      </div>
+    </footer>
   `,
   styles: [`
-    * { box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap');
 
-    .explorer-page {
-      min-height: 100vh;
-      background: var(--k-bg);
-      font-family: 'Inter', sans-serif;
+    :host {
+      display: block;
+      --brand:   #1A1A2E;
+      --brand2:  #0D0D1F;
+      --accent:  #E07B39;
+      --accent2: #F4A851;
+      --surface: #F7F5F0;
+      --border:  rgba(26,26,46,0.09);
+      --muted:   #6B6B80;
+      --r:       14px;
+      --rsm:     8px;
+      --t:       0.22s cubic-bezier(0.4,0,0.2,1);
+      --fd: 'Space Grotesk', sans-serif;
+      --fb: 'Plus Jakarta Sans', sans-serif;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── NAVBAR ──────────────────────────────── */
-    .explorer-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 40px;
+    /* ── LAYOUT WRAPPER ──────────────────────────────────── */
+    .k-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 48px;
+    }
+    @media (max-width: 768px) { .k-wrap { padding: 0 20px; } }
+
+    /* ── NAVBAR ──────────────────────────────────────────── */
+    .k-nav {
+      position: sticky; top: 0; z-index: 300;
+      background: transparent;
+      transition: background var(--t), box-shadow var(--t);
+    }
+    .k-nav--scrolled {
+      background: rgba(255,255,255,0.97);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+    .k-nav__inner {
       height: 64px;
+      display: flex; align-items: center; gap: 32px;
+    }
+    .k-nav__brand {
+      display: flex; align-items: center; gap: 9px;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .k-nav__logo-box {
+      width: 34px; height: 34px; border-radius: 9px;
       background: white;
-      border-bottom: 1px solid var(--k-border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: var(--k-shadow-sm);
+      display: flex; align-items: center; justify-content: center;
     }
-    .nav-logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--k-primary-600);
-      letter-spacing: -0.02em;
-    }
-    .nav-logo mat-icon { color: var(--k-primary-500); }
-    .nav-actions { display: flex; align-items: center; gap: 12px; }
-    .btn-login {
-      padding: 8px 20px;
-      border-radius: 10px;
-      border: 1.5px solid var(--k-primary-500);
-      color: var(--k-primary-600);
-      font-weight: 600;
-      font-size: 14px;
-      text-decoration: none;
-      transition: var(--k-transition);
-    }
-    .btn-login:hover { background: var(--k-primary-50); }
-    .btn-register {
-      padding: 8px 20px;
-      border-radius: 10px;
-      background: var(--k-primary-500);
+    .k-nav__logo-box mat-icon { color: var(--brand); font-size: 18px !important; width: 18px !important; height: 18px !important; }
+    .k-nav--scrolled .k-nav__logo-box { background: var(--brand); }
+    .k-nav--scrolled .k-nav__logo-box mat-icon { color: white; }
+    .k-nav__name {
+      font-family: var(--fd);
+      font-size: 19px; font-weight: 800; letter-spacing: -0.04em;
       color: white;
-      font-weight: 600;
-      font-size: 14px;
-      text-decoration: none;
-      transition: var(--k-transition);
     }
-    .btn-register:hover { background: var(--k-primary-600); }
+    .k-nav--scrolled .k-nav__name { color: var(--brand); }
+    .k-nav__links {
+      flex: 1; display: flex; gap: 2px;
+    }
+    .k-nav__link {
+      padding: 6px 14px; border-radius: 8px;
+      font-family: var(--fb);
+      font-size: 14px; font-weight: 500;
+      color: rgba(255,255,255,0.7); cursor: pointer;
+      text-decoration: none; transition: var(--t);
+    }
+    .k-nav--scrolled .k-nav__link { color: var(--muted); }
+    .k-nav__link:hover {
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+    .k-nav--scrolled .k-nav__link:hover {
+      background: rgba(26,26,46,0.05);
+      color: var(--brand);
+    }
+    .k-nav__ctas { display: flex; gap: 8px; flex-shrink: 0; }
+    .k-nav__login {
+      padding: 8px 18px; border-radius: var(--rsm);
+      border: 1px solid rgba(255,255,255,0.25);
+      font-family: var(--fb);
+      font-size: 13px; font-weight: 500; color: white;
+      text-decoration: none; transition: var(--t);
+    }
+    .k-nav--scrolled .k-nav__login {
+      border-color: var(--border); color: var(--brand);
+    }
+    .k-nav__login:hover { background: rgba(255,255,255,0.1); }
+    .k-nav--scrolled .k-nav__login:hover { background: rgba(26,26,46,0.04); }
+    .k-nav__register {
+      padding: 8px 18px; border-radius: var(--rsm);
+      background: var(--accent); color: white;
+      font-family: var(--fb);
+      font-size: 13px; font-weight: 600;
+      text-decoration: none; transition: var(--t);
+    }
+    .k-nav__register:hover { background: #C0622A; transform: translateY(-1px); }
 
-    /* ── HERO ─────────────────────────────────── */
-    .hero {
-      background: linear-gradient(150deg, var(--k-primary-700) 0%, var(--k-primary-500) 100%);
-      padding: 80px 40px;
+    /* ── HERO ────────────────────────────────────────────── */
+    .k-hero {
+      background: var(--brand);
+      padding: 0 0 0;
       position: relative;
       overflow: hidden;
-    }
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 700px;
-      margin: 0 auto;
-      text-align: center;
-      color: white;
-    }
-    .hero-content h1 {
-      font-size: clamp(32px, 5vw, 52px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.1;
-      margin: 0 0 16px;
-    }
-    .hero-content h1 span { opacity: 0.85; }
-    .hero-content p {
-      font-size: 17px;
-      opacity: 0.9;
-      margin: 0 0 40px;
-      line-height: 1.6;
-    }
-    .hero-search {
-      display: flex;
-      align-items: center;
-      background: white;
-      border-radius: 16px;
-      padding: 4px 4px 4px 20px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
-      gap: 12px;
-    }
-    .search-icon { color: var(--k-primary-500); flex-shrink: 0; }
-    .search-input {
-      flex: 1;
-      border: none;
-      outline: none;
-      font-size: 16px;
-      font-family: 'Inter', sans-serif;
-      color: var(--k-text);
-      background: transparent;
-      padding: 12px 0;
-    }
-    .search-input::placeholder { color: var(--k-text-3); }
-    .hero-decoration { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-    .hero-circle {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.06);
-    }
-    .c1 { width: 500px; height: 500px; right: -100px; top: -200px; }
-    .c2 { width: 300px; height: 300px; left: -80px; bottom: -100px; }
-
-    /* ── CATÉGORIES ───────────────────────────── */
-    .categories {
-      padding: 24px 40px;
-      background: white;
-      border-bottom: 1px solid var(--k-border);
-    }
-    .section-inner { max-width: 1200px; margin: 0 auto; }
-    .category-chips { display: flex; gap: 10px; flex-wrap: wrap; }
-    .chip {
-      padding: 8px 18px;
-      border-radius: 20px;
-      border: 1.5px solid var(--k-border);
-      background: white;
-      color: var(--k-text-2);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: var(--k-transition);
-      font-family: 'Inter', sans-serif;
-    }
-    .chip:hover, .chip.active {
-      background: var(--k-primary-50);
-      border-color: var(--k-primary-500);
-      color: var(--k-primary-700);
-    }
-
-    /* ── SERVICES ────────────────────────────── */
-    .services-section {
-      padding: 40px;
-    }
-    .loading-state, .empty-state {
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 16px;
-      padding: 80px 0;
-      color: var(--k-text-2);
     }
-    .empty-state mat-icon { font-size: 48px; width: 48px; height: 48px; opacity: 0.4; }
-    .services-grid {
+    .k-hero__mesh {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 30%, rgba(224,123,57,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 70%, rgba(100,60,200,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 100% 50% at 50% 100%, rgba(13,13,31,0.8) 0%, transparent 70%);
+    }
+    .k-hero__grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+    .k-hero__orb {
+      position: absolute; border-radius: 50%;
+      pointer-events: none; filter: blur(100px);
+    }
+    .k-hero__orb--1 { width: 600px; height: 600px; top: -200px; right: -100px; background: rgba(224,123,57,0.12); }
+    .k-hero__orb--2 { width: 400px; height: 400px; bottom: -100px; left: 10%; background: rgba(100,60,220,0.1); }
+    .k-hero__orb--3 { width: 300px; height: 300px; top: 30%; left: 60%; background: rgba(255,180,80,0.07); }
+
+    .k-hero__layout {
+      position: relative; z-index: 2;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 64px;
+      flex: 1;
+      padding-top: 80px;
+      padding-bottom: 100px;
+    }
+
+    /* Hero left */
+    .k-hero__left { display: flex; flex-direction: column; gap: 0; }
+    .k-hero__pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(224,123,57,0.12);
+      border: 1px solid rgba(224,123,57,0.22);
+      padding: 6px 16px; border-radius: 40px;
+      font-family: var(--fb);
+      font-size: 12px; font-weight: 500;
+      color: var(--accent2);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 28px; width: fit-content;
+    }
+    .k-pill-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(0.8)} }
+
+    .k-hero__h1 {
+      font-family: var(--fd);
+      margin-bottom: 24px;
+      line-height: 1;
+    }
+    .k-hero__h1-light {
+      display: block;
+      font-size: clamp(17px, 2vw, 26px);
+      font-weight: 300;
+      letter-spacing: 0.02em;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.8;
+    }
+    .k-hero__h1-big {
+      display: block;
+      font-size: clamp(64px, 9vw, 118px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 0.9;
+      background: linear-gradient(110deg, #E07B39 0%, #F4A851 40%, #FFD080 60%, #E07B39 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+      margin: 6px 0;
+    }
+    @keyframes shimmer { to { background-position: 200% center; } }
+    .k-hero__sub {
+      font-family: var(--fb);
+      font-size: 16px; line-height: 1.75;
+      font-weight: 300;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 36px; max-width: 480px;
+      letter-spacing: 0.01em;
+    }
+
+    /* Search */
+    .k-search {
+      display: flex; align-items: center;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(16px);
+      border-radius: 14px;
+      padding: 5px; gap: 0;
+      max-width: 540px;
+      margin-bottom: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .k-search__field {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; flex: 1;
+    }
+    .k-search__ico { color: var(--muted); font-size: 20px !important; width: 20px !important; height: 20px !important; flex-shrink: 0; }
+    .k-search__input {
+      flex: 1; border: none; outline: none;
+      font-family: var(--fb);
+      font-size: 14px; font-weight: 400;
+      color: var(--brand); background: transparent;
+    }
+    .k-search__input::placeholder { color: #A0A0B0; }
+    .k-search__divider {
+      width: 1px; height: 30px;
+      background: rgba(26,26,46,0.12); flex-shrink: 0;
+    }
+    .k-search__loc {
+      display: flex; align-items: center; gap: 6px;
+      padding: 12px 16px; border: none; background: transparent; cursor: default;
+      font-family: var(--fb);
+      font-size: 13px; font-weight: 500; color: var(--muted);
+      flex-shrink: 0;
+    }
+    .k-search__loc mat-icon { font-size: 16px !important; width: 16px !important; height: 16px !important; color: var(--accent); }
+    .k-search__submit {
+      background: var(--accent); color: white; border: none;
+      border-radius: 10px; padding: 12px 24px;
+      font-family: var(--fb);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: var(--t); flex-shrink: 0;
+    }
+    .k-search__submit:hover { background: #C0622A; }
+
+    /* Trust row */
+    .k-trust {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .k-trust__avatars { display: flex; }
+    .k-trust__ava {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--fd);
+      font-size: 13px; font-weight: 700; color: white;
+      border: 2px solid var(--brand);
+      margin-left: -8px;
+    }
+    .k-trust__ava:first-child { margin-left: 0; }
+    .k-trust__text {
+      font-family: var(--fb);
+      font-size: 13px; color: rgba(255,255,255,0.55);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .k-trust__text strong { color: white; }
+    .k-trust__stars { color: var(--accent2); letter-spacing: 1px; font-size: 12px; }
+
+    /* Hero right — floating mockup */
+    .k-hero__right {
+      display: flex; align-items: center; justify-content: center;
+      position: relative; height: 500px;
+    }
+    .k-mockup { position: relative; width: 100%; height: 100%; }
+
+    .k-mock-card {
+      position: absolute;
+      width: 260px;
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+    }
+    .k-mock-card--1 {
+      top: 20px; left: 0;
+      transform: rotate(-3deg);
+      animation: float1 5s ease-in-out infinite;
+    }
+    .k-mock-card--2 {
+      bottom: 20px; right: 0;
+      transform: rotate(2deg);
+      animation: float2 5.5s ease-in-out infinite;
+    }
+    @keyframes float1 { 0%,100%{transform:rotate(-3deg) translateY(0)} 50%{transform:rotate(-3deg) translateY(-12px)} }
+    @keyframes float2 { 0%,100%{transform:rotate(2deg) translateY(0)} 50%{transform:rotate(2deg) translateY(-10px)} }
+
+    .k-mock-card__cover {
+      height: 100px; position: relative;
+      display: flex; align-items: flex-start;
+      justify-content: flex-end; padding: 10px;
+    }
+    .k-mock-badge {
+      font-family: var(--fb);
+      font-size: 10px; font-weight: 600;
+      color: #22C55E; background: rgba(34,197,94,0.15);
+      padding: 3px 10px; border-radius: 20px;
+      border: 1px solid rgba(34,197,94,0.25);
+    }
+    .k-mock-card__body { padding: 14px; }
+    .k-mock-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .k-mock-tag {
+      font-family: var(--fb);
+      font-size: 10px; font-weight: 600;
+      background: #F0F0F8; color: #4A4A8A;
+      padding: 3px 9px; border-radius: 20px;
+    }
+    .k-mock-price {
+      font-family: var(--fd);
+      font-size: 13px; font-weight: 700; color: var(--accent);
+    }
+    .k-mock-title {
+      font-family: var(--fd);
+      font-size: 13px; font-weight: 700;
+      color: var(--brand); margin-bottom: 12px; line-height: 1.3;
+    }
+    .k-mock-footer { display: flex; align-items: center; gap: 8px; }
+    .k-mock-ava {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--fd);
+      font-size: 11px; font-weight: 700; color: white;
+    }
+    .k-mock-name { font-family: var(--fb); font-size: 11px; font-weight: 600; color: var(--brand); flex: 1; }
+    .k-mock-stars { font-family: var(--fb); font-size: 11px; color: var(--accent); font-weight: 600; }
+
+    /* Floating badges */
+    .k-float-badge {
+      position: absolute;
+      background: white;
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+      font-family: var(--fb);
+    }
+    .k-float-badge--rating {
+      top: 40%;
+      right: -10px;
+      animation: float2 6s ease-in-out infinite;
+    }
+    .k-float-badge--rating strong {
+      display: block; font-family: var(--fd);
+      font-size: 15px; font-weight: 700; color: var(--brand);
+    }
+    .k-float-badge--rating small {
+      display: block; font-size: 11px; color: var(--muted);
+    }
+    .k-float-badge--check {
+      top: 55%;
+      left: -10px;
+      font-size: 13px; font-weight: 500;
+      color: var(--brand);
+      animation: float1 5s ease-in-out infinite;
+    }
+
+    /* Hero wave */
+    .k-hero__wave {
+      position: relative; z-index: 1; flex-shrink: 0;
+      line-height: 0; margin-top: auto;
+    }
+    .k-hero__wave svg { width: 100%; height: 80px; display: block; }
+
+    /* ── STATS STRIP ─────────────────────────────────────── */
+    .k-stats-strip {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 32px 0;
+    }
+    .k-stats-strip__inner {
+      display: flex; align-items: center;
+      justify-content: center; gap: 0;
+    }
+    .k-stat-item {
+      display: flex; flex-direction: column;
+      align-items: center; padding: 0 40px;
+    }
+    .k-stat-item__val {
+      font-family: var(--fd);
+      font-size: 30px; font-weight: 700;
+      letter-spacing: -0.025em; color: var(--brand);
+    }
+    .k-stat-item__lbl {
+      font-family: var(--fb);
+      font-size: 12px; color: var(--muted); margin-top: 2px;
+    }
+    .k-stat-item__sep {
+      width: 1px; height: 40px;
+      background: var(--border); flex-shrink: 0;
+    }
+
+    /* ── SECTIONS COMMON ─────────────────────────────────── */
+    .k-section { padding: 80px 0; }
+    .k-eyebrow {
+      font-family: var(--fb);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 10px;
+    }
+    .k-eyebrow--center { text-align: center; }
+    .k-eyebrow--orange { color: var(--accent2); }
+    .k-section__head {
+      display: flex; align-items: flex-end;
+      justify-content: space-between; margin-bottom: 36px;
+    }
+    .k-section__title {
+      font-family: var(--fd);
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 700; letter-spacing: -0.02em;
+      color: var(--brand); line-height: 1.15;
+      margin-bottom: 36px;
+    }
+    .k-section__title--center { text-align: center; }
+    .k-section__title.no-mb { margin-bottom: 0; }
+
+    /* ── CATEGORIES SECTION ──────────────────────────────── */
+    .k-cats-section { background: white; padding: 48px 0; }
+    .k-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .k-tab {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 40px;
+      background: var(--surface);
+      border: 1.5px solid transparent;
+      font-family: var(--fb);
+      font-size: 14px; font-weight: 500;
+      color: var(--brand); cursor: pointer;
+      transition: var(--t);
+    }
+    .k-tab:hover {
+      background: #EEEEF4;
+      border-color: rgba(26,26,46,0.15);
+      transform: translateY(-2px);
+    }
+    .k-tab--active {
+      background: var(--brand) !important;
+      border-color: var(--brand) !important;
+      color: white !important;
+      box-shadow: 0 6px 20px rgba(26,26,46,0.2);
+    }
+    .k-tab__emoji { font-size: 16px; }
+
+    /* ── SERVICES SECTION ────────────────────────────────── */
+    .k-svc-section { background: var(--surface); }
+    .k-count-pill {
+      font-family: var(--fb);
+      font-size: 12px; font-weight: 500; color: var(--muted);
+      background: white; padding: 6px 16px;
+      border-radius: 40px; border: 1px solid var(--border);
+    }
+
+    .k-empty-state {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 16px;
+      padding: 80px 0; text-align: center;
+      font-family: var(--fb);
+      color: var(--muted);
+    }
+    .k-empty-state h3 {
+      font-family: var(--fd);
+      font-size: 20px; font-weight: 700;
+      color: var(--brand);
+    }
+    .k-empty-icon {
+      width: 64px; height: 64px; border-radius: 18px;
+      background: rgba(26,26,46,0.06);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .k-empty-icon mat-icon {
+      font-size: 28px !important; width: 28px !important; height: 28px !important;
+      color: var(--muted);
+    }
+    .k-btn-outline {
+      padding: 10px 24px; border-radius: var(--rsm);
+      border: 1.5px solid rgba(26,26,46,0.2);
+      background: white; cursor: pointer;
+      font-family: var(--fb);
+      font-size: 14px; font-weight: 500; color: var(--brand);
+      transition: var(--t);
+    }
+    .k-btn-outline:hover { background: #F0F0F4; }
+
+    /* Card grid */
+    .k-card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 20px;
     }
-    .service-card {
-      background: white;
-      border-radius: 16px;
-      padding: 24px;
-      border: 1px solid var(--k-border);
-      box-shadow: var(--k-shadow-sm);
-      transition: var(--k-transition);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .k-card {
+      background: white; border-radius: 18px;
+      border: 1px solid var(--border);
+      overflow: hidden; cursor: pointer;
+      transition: transform var(--t), box-shadow var(--t), border-color var(--t);
     }
-    .service-card:hover {
-      box-shadow: var(--k-shadow);
-      transform: translateY(-2px);
-      border-color: var(--k-primary-300);
+    .k-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 48px rgba(26,26,46,0.13);
+      border-color: transparent;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; }
-    .category-badge {
-      padding: 4px 12px;
-      background: var(--k-primary-50);
-      color: var(--k-primary-700);
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .k-card__cover {
+      height: 140px;
+      position: relative;
     }
-    .price {
-      font-weight: 700;
-      color: var(--k-primary-600);
-      font-size: 15px;
+    .k-card__cover-dots {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.08) 1px, transparent 0);
+      background-size: 20px 20px;
     }
-    .service-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--k-text);
-      margin: 0;
-      line-height: 1.3;
+    .k-card__avail {
+      position: absolute; top: 12px; right: 12px;
+      font-family: var(--fb);
+      font-size: 11px; font-weight: 600;
+      color: #22C55E; background: rgba(34,197,94,0.15);
+      padding: 4px 10px; border-radius: 20px;
+      border: 1px solid rgba(34,197,94,0.25);
     }
-    .service-desc {
-      font-size: 14px;
-      color: var(--k-text-2);
-      margin: 0;
-      line-height: 1.5;
-      flex: 1;
+    .k-card__content { padding: 18px; }
+    .k-card__meta {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 10px;
     }
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 12px;
-      border-top: 1px solid var(--k-border);
+    .k-card__cat-tag {
+      font-family: var(--fb);
+      font-size: 11px; font-weight: 600;
+      background: #EEEEF8; color: #4A4A8A;
+      padding: 4px 12px; border-radius: 20px;
     }
-    .prestataire-info { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--k-text-2); }
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--k-primary-500);
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
+    .k-card__stars {
+      display: flex; align-items: center; gap: 1px;
+      font-size: 12px; color: #DDD;
     }
-    .btn-demander {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 8px 16px;
-      background: var(--k-primary-500);
-      color: white;
-      border: none;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: var(--k-transition);
-      font-family: 'Inter', sans-serif;
+    .k-card__stars .filled { color: var(--accent2); }
+    .k-card__avis {
+      font-family: var(--fb);
+      font-size: 11px; color: var(--muted); margin-left: 4px;
     }
-    .btn-demander:hover { background: var(--k-primary-600); }
-    .btn-demander mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .k-card__title {
+      font-family: var(--fd);
+      font-size: 15px; font-weight: 700;
+      color: var(--brand); margin-bottom: 7px; line-height: 1.3;
+    }
+    .k-card__desc {
+      font-family: var(--fb);
+      font-size: 13px; color: var(--muted);
+      line-height: 1.6; margin-bottom: 14px; min-height: 42px;
+    }
+    .k-card__hr { height: 1px; background: var(--border); margin-bottom: 14px; }
+    .k-card__footer {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 14px;
+    }
+    .k-card__author { display: flex; align-items: center; gap: 10px; }
+    .k-ava {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--fd);
+      font-size: 13px; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .k-ava__info { display: flex; flex-direction: column; }
+    .k-ava__name {
+      font-family: var(--fb);
+      font-size: 12px; font-weight: 600; color: var(--brand);
+    }
+    .k-ava__badge {
+      display: flex; align-items: center; gap: 3px;
+      font-family: var(--fb);
+      font-size: 10px; color: #22C55E; font-weight: 500;
+    }
+    .k-ava__badge mat-icon {
+      font-size: 12px !important; width: 12px !important; height: 12px !important;
+    }
+    .k-card__right { display: flex; flex-direction: column; align-items: flex-end; }
+    .k-card__price {
+      font-family: var(--fd);
+      font-size: 18px; font-weight: 800;
+      color: var(--brand); letter-spacing: -0.03em;
+    }
+    .k-card__unit {
+      font-family: var(--fb);
+      font-size: 11px; color: var(--muted);
+    }
+    .k-btn-card {
+      width: 100%; padding: 11px;
+      background: var(--brand); color: white;
+      border: none; border-radius: var(--rsm);
+      font-family: var(--fb);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: var(--t);
+    }
+    .k-btn-card:hover { background: var(--accent); }
 
-    /* ── CTA ──────────────────────────────────── */
-    .cta-section { padding: 60px 40px; }
-    .cta-card {
-      max-width: 700px;
-      margin: 0 auto;
-      background: linear-gradient(135deg, var(--k-primary-600), var(--k-primary-700));
-      border-radius: 24px;
-      padding: 48px;
-      text-align: center;
+    /* ── HOW IT WORKS ────────────────────────────────────── */
+    .k-how-section { background: white; }
+    .k-how__head { text-align: center; margin-bottom: 60px; }
+    .k-how__sub {
+      font-family: var(--fb);
+      font-size: 15px; color: var(--muted);
+      margin-top: 10px;
+    }
+    .k-steps {
+      display: flex; align-items: flex-start;
+      justify-content: center; gap: 0;
+    }
+    .k-step {
+      flex: 1; max-width: 280px;
+      display: flex; flex-direction: column;
+      align-items: center; text-align: center;
+      padding: 0 24px; position: relative;
+    }
+    .k-step__num-bg {
+      position: absolute; top: -20px; left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--fd);
+      font-size: 80px; font-weight: 800;
+      color: rgba(26,26,46,0.04);
+      letter-spacing: -0.06em; pointer-events: none;
+      z-index: 0;
+    }
+    .k-step__icon {
+      width: 56px; height: 56px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px; position: relative; z-index: 1;
+      box-shadow: 0 12px 32px rgba(26,26,46,0.15);
+    }
+    .k-step__icon mat-icon {
       color: white;
+      font-size: 24px !important; width: 24px !important; height: 24px !important;
     }
-    .cta-card h2 { font-size: 28px; font-weight: 800; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .cta-card p { font-size: 16px; opacity: 0.9; margin: 0 0 32px; }
-    .cta-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-    .btn-cta-primary {
-      padding: 14px 28px;
-      background: white;
-      color: var(--k-primary-700);
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 15px;
-      text-decoration: none;
-      transition: var(--k-transition);
+    .k-step__title {
+      font-family: var(--fd);
+      font-size: 18px; font-weight: 700;
+      color: var(--brand); margin-bottom: 12px;
     }
-    .btn-cta-primary:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-cta-secondary {
-      padding: 14px 28px;
-      background: rgba(255,255,255,0.15);
-      color: white;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 15px;
-      text-decoration: none;
-      border: 1.5px solid rgba(255,255,255,0.3);
-      transition: var(--k-transition);
+    .k-step__desc {
+      font-family: var(--fb);
+      font-size: 14px; color: var(--muted);
+      line-height: 1.65;
     }
-    .btn-cta-secondary:hover { background: rgba(255,255,255,0.25); }
+    .k-step__arrow {
+      display: flex; align-items: center;
+      padding-top: 28px; color: rgba(26,26,46,0.25);
+      flex-shrink: 0;
+    }
+    .k-step__arrow mat-icon {
+      font-size: 28px !important; width: 28px !important; height: 28px !important;
+    }
 
+    /* ── WHY US ──────────────────────────────────────────── */
+    .k-why-section { background: var(--surface); }
+    .k-features {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+    .k-feature {
+      background: white; border-radius: 16px;
+      padding: 28px 24px;
+      border: 1px solid var(--border);
+      transition: transform var(--t), box-shadow var(--t);
+    }
+    .k-feature:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(26,26,46,0.09);
+    }
+    .k-feature__icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+    }
+    .k-feature__icon mat-icon {
+      font-size: 22px !important; width: 22px !important; height: 22px !important;
+    }
+    .k-feature__title {
+      font-family: var(--fd);
+      font-size: 16px; font-weight: 700;
+      color: var(--brand); margin-bottom: 10px;
+    }
+    .k-feature__desc {
+      font-family: var(--fb);
+      font-size: 13px; color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ── CTA ─────────────────────────────────────────────── */
+    .k-cta {
+      background: var(--brand);
+      padding: 90px 0; position: relative; overflow: hidden;
+    }
+    .k-cta__orb {
+      position: absolute; border-radius: 50%;
+      pointer-events: none; filter: blur(100px);
+    }
+    .k-cta__orb--1 { width: 500px; height: 500px; top: -150px; right: -80px; background: rgba(224,123,57,0.15); }
+    .k-cta__orb--2 { width: 350px; height: 350px; bottom: -100px; left: -60px; background: rgba(100,60,220,0.1); }
+    .k-cta__dots {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.04) 1px, transparent 0);
+      background-size: 30px 30px;
+    }
+    .k-cta__inner {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: 1fr auto;
+      align-items: center; gap: 64px;
+    }
+    .k-cta__left {}
+    .k-cta__title {
+      font-family: var(--fd);
+      font-size: clamp(28px, 3.5vw, 44px);
+      font-weight: 700; letter-spacing: -0.025em;
+      color: white; margin: 12px 0 18px; line-height: 1.1;
+    }
+    .k-cta__sub {
+      font-family: var(--fb);
+      font-size: 15px; color: rgba(255,255,255,0.5);
+      max-width: 460px; line-height: 1.7; margin-bottom: 32px;
+    }
+    .k-cta__btns { display: flex; gap: 12px; align-items: center; }
+    .k-btn-primary {
+      padding: 14px 28px; border-radius: 10px;
+      background: var(--accent); color: white; border: none;
+      font-family: var(--fb);
+      font-size: 15px; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+      transition: var(--t); display: inline-block;
+    }
+    .k-btn-primary:hover { background: #C0622A; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(224,123,57,0.4); }
+    .k-btn-ghost-white {
+      padding: 13px 24px; border-radius: 10px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.6); background: transparent;
+      font-family: var(--fb);
+      font-size: 15px; font-weight: 400;
+      text-decoration: none; transition: var(--t);
+    }
+    .k-btn-ghost-white:hover { border-color: rgba(255,255,255,0.4); color: white; }
+    .k-cta__right {
+      display: flex; flex-direction: column; gap: 14px; flex-shrink: 0;
+    }
+    .k-cta__stat-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px; padding: 20px 28px;
+      min-width: 220px;
+    }
+    .k-cta__stat-card--accent {
+      background: rgba(224,123,57,0.12);
+      border-color: rgba(224,123,57,0.2);
+    }
+    .k-cta__stat-val {
+      display: block;
+      font-family: var(--fd);
+      font-size: 36px; font-weight: 800;
+      letter-spacing: -0.04em; color: white;
+    }
+    .k-cta__stat-lbl {
+      display: block;
+      font-family: var(--fb);
+      font-size: 13px; color: rgba(255,255,255,0.45);
+      margin-top: 4px; line-height: 1.5;
+    }
+
+    /* ── FOOTER ──────────────────────────────────────────── */
+    .k-footer { background: var(--brand2); padding: 40px 0; }
+    .k-footer__inner {
+      display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 20px;
+    }
+    .k-footer__brand { display: flex; flex-direction: column; gap: 4px; }
+    .k-footer__name {
+      font-family: var(--fd);
+      font-size: 18px; font-weight: 800;
+      letter-spacing: -0.04em; color: white;
+    }
+    .k-footer__tagline {
+      font-family: var(--fb);
+      font-size: 12px; color: rgba(255,255,255,0.3);
+    }
+    .k-footer__links { display: flex; gap: 24px; flex-wrap: wrap; }
+    .k-footer__links a {
+      font-family: var(--fb);
+      font-size: 13px; color: rgba(255,255,255,0.35);
+      text-decoration: none; transition: var(--t);
+    }
+    .k-footer__links a:hover { color: rgba(255,255,255,0.75); }
+    .k-footer__copy {
+      font-family: var(--fb);
+      font-size: 12px; color: rgba(255,255,255,0.2);
+    }
+
+    /* ── RESPONSIVE ──────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .k-card-grid { grid-template-columns: repeat(2, 1fr); }
+      .k-features { grid-template-columns: repeat(2, 1fr); }
+      .k-hero__layout { grid-template-columns: 1fr; gap: 0; padding-top: 100px; }
+      .k-hero__right { display: none; }
+      .k-cta__inner { grid-template-columns: 1fr; }
+      .k-cta__right { flex-direction: row; }
+    }
     @media (max-width: 768px) {
-      .explorer-nav { padding: 0 20px; }
-      .hero { padding: 60px 20px; }
-      .categories, .services-section, .cta-section { padding-left: 20px; padding-right: 20px; }
-      .cta-card { padding: 32px 24px; }
-      .nav-actions .btn-login { display: none; }
+      .k-nav__links { display: none; }
+      .k-nav__login { display: none; }
+      .k-section { padding: 56px 0; }
+      .k-card-grid { grid-template-columns: 1fr; }
+      .k-features { grid-template-columns: 1fr 1fr; }
+      .k-steps { flex-direction: column; align-items: center; }
+      .k-step__arrow { transform: rotate(90deg); padding-top: 0; padding: 8px 0; }
+      .k-stat-item { padding: 0 20px; }
+      .k-stat-item__val { font-size: 22px; }
+      .k-cta__right { display: none; }
+      .k-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+      .k-hero__h1 { font-size: 38px; }
+      .k-search { flex-wrap: wrap; }
+      .k-search__divider, .k-search__loc { display: none; }
+    }
+    @media (max-width: 480px) {
+      .k-features { grid-template-columns: 1fr; }
+      .k-stats-strip__inner { flex-wrap: wrap; gap: 24px; }
+      .k-stat-item__sep { display: none; }
+      .k-cta__btns { flex-direction: column; }
     }
   `],
 })
 export class ExplorerComponent implements OnInit {
-  services: any[] = [];
-  filteredServices: any[] = [];
-  loading = true;
+
+  scrolled = false;
   searchTerm = '';
   activeCategory = 'Tous';
+  loading = true;
 
-  categories = ['Tous', 'Plomberie', 'Électricité', 'Ménage', 'Jardinage', 'Informatique', 'Peinture', 'Maçonnerie'];
+  private allServices: ServiceCard[] = [];
+  filteredServices: ServiceCard[] = [];
+
+  readonly defaultGradient = 'linear-gradient(135deg, #1A1A2E, #2D2D5E)';
+
+  readonly categories: CategoryItem[] = [
+    { label: 'Tous',         emoji: '⊞',  bg: '#F0F0F8' },
+    { label: 'Plomberie',    emoji: '🔧', bg: '#EEF2FF' },
+    { label: 'Électricité',  emoji: '⚡', bg: '#FFFBEA' },
+    { label: 'Ménage',       emoji: '🧹', bg: '#F0FFF6' },
+    { label: 'Jardinage',    emoji: '🌿', bg: '#F0FFF0' },
+    { label: 'Informatique', emoji: '💻', bg: '#F5F0FF' },
+    { label: 'Peinture',     emoji: '🎨', bg: '#FFF5F0' },
+    { label: 'Maçonnerie',   emoji: '🧱', bg: '#FFF8F0' },
+  ];
+
+  private readonly mockServices: ServiceCard[] = [
+    {
+      categorie: 'Plomberie',
+      titre: 'Réparation robinets & canalisations',
+      description: 'Intervention rapide pour tous problèmes de plomberie à domicile. Fuite, débouchage, installation.',
+      tarif: 5000, prestataireNom: 'Ama Mensah', note: 4.8, avis: 34,
+      gradient: 'linear-gradient(135deg, #1A1A2E, #2D2D5E)',
+    },
+    {
+      categorie: 'Électricité',
+      titre: 'Installation & dépannage électrique',
+      description: 'Technicien certifié pour tous travaux électriques résidentiels et petits commerces.',
+      tarif: 8000, prestataireNom: 'Kouadio Olivier', note: 4.9, avis: 51,
+      gradient: 'linear-gradient(135deg, #1A2E1A, #2D5E2D)',
+    },
+    {
+      categorie: 'Ménage',
+      titre: 'Nettoyage complet appartement',
+      description: 'Service de ménage professionnel avec fourniture de produits. Résultat garanti.',
+      tarif: 12000, prestataireNom: 'Fatou Koné', note: 4.7, avis: 28,
+      gradient: 'linear-gradient(135deg, #2E1A2E, #5E2D4A)',
+    },
+    {
+      categorie: 'Jardinage',
+      titre: 'Entretien jardin & espaces verts',
+      description: 'Taille, désherbage, arrosage et aménagement paysager pour jardins résidentiels.',
+      tarif: 7500, prestataireNom: 'Brice Amoussou', note: 4.6, avis: 19,
+      gradient: 'linear-gradient(135deg, #1A2E1A, #1A4A1A)',
+    },
+    {
+      categorie: 'Informatique',
+      titre: 'Dépannage PC & installation logiciels',
+      description: 'Technicien informatique disponible pour particuliers et petites entreprises.',
+      tarif: 10000, prestataireNom: 'Ibrahima Diallo', note: 4.9, avis: 63,
+      gradient: 'linear-gradient(135deg, #1A1A2E, #4A1A5E)',
+    },
+    {
+      categorie: 'Peinture',
+      titre: 'Peinture intérieure & ravalement',
+      description: 'Travaux de peinture soignés, délais respectés, matériaux fournis sur devis.',
+      tarif: 15000, prestataireNom: 'Michel Afouda', note: 4.8, avis: 42,
+      gradient: 'linear-gradient(135deg, #2E1A1A, #5E2D1A)',
+    },
+  ];
+
+  private readonly avatarColors = [
+    '#E07B39','#2563EB','#7C3AED','#059669','#DC2626','#D97706','#0891B2',
+  ];
 
   constructor(private http: HttpClient, private router: Router) {}
 
+  @HostListener('window:scroll')
+  onScroll(): void {
+    this.scrolled = window.scrollY > 20;
+  }
+
   ngOnInit(): void {
-    this.http.get<any[]>(`${environment.apiUrl}/services`).subscribe({
+    this.http.get<ServiceCard[]>(`${environment.apiUrl}/services`).subscribe({
       next: (data) => {
-        this.services = data || [];
-        this.filteredServices = this.services;
+        this.allServices = data?.length ? data : this.mockServices;
+        this.filteredServices = this.allServices;
         this.loading = false;
       },
       error: () => {
+        this.allServices = this.mockServices;
+        this.filteredServices = this.mockServices;
         this.loading = false;
-        this.services = [];
-        this.filteredServices = [];
       },
     });
   }
 
-  selectCategory(cat: string): void {
-    this.activeCategory = cat;
+  selectCategory(label: string): void {
+    this.activeCategory = label;
     this.filterServices();
+    setTimeout(() => this.scrollTo('services'), 50);
   }
 
   filterServices(): void {
-    let result = this.services;
+    let res = this.allServices;
     if (this.activeCategory !== 'Tous') {
-      result = result.filter(s => s.categorie === this.activeCategory);
+      res = res.filter(s => s.categorie === this.activeCategory);
     }
     if (this.searchTerm.trim()) {
       const q = this.searchTerm.toLowerCase();
-      result = result.filter(s =>
+      res = res.filter(s =>
         s.titre?.toLowerCase().includes(q) ||
         s.description?.toLowerCase().includes(q) ||
         s.categorie?.toLowerCase().includes(q)
       );
     }
-    this.filteredServices = result;
+    this.filteredServices = res;
   }
 
-  demanderService(_service: any): void {
-    // Toujours rediriger vers le login — l'utilisateur crée un compte puis fait sa demande
+  scrollTo(id: string): void {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  demanderService(_s: ServiceCard): void {
     this.router.navigate(['/auth/login']);
+  }
+
+  avatarColor(name: string): string {
+    const idx = (name?.charCodeAt(0) ?? 0) % this.avatarColors.length;
+    return this.avatarColors[idx];
   }
 }

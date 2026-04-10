@@ -102,6 +102,13 @@ export const routes: Routes = [
             m => m.DemandesRecuesComponent
           ),
       },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('../../features/notifications/presentation/pages/notifications.component').then(
+            m => m.NotificationsComponent
+          ),
+      },
     ],
   },
 
@@ -134,6 +141,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('../../features/client/presentation/pages/mon-profil-client.component').then(
             m => m.MonProfilClientComponent
+          ),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('../../features/notifications/presentation/pages/notifications.component').then(
+            m => m.NotificationsComponent
           ),
       },
     ],
