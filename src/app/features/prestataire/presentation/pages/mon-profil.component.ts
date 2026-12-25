@@ -155,9 +155,8 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
-      --brand-dk: #C0622A;
+      --brand: var(--k-primary-500);
+      --brand-dk: var(--k-primary-600);
       display: block;
       padding: 32px 40px;
       font-family: var(--fb);
@@ -167,7 +166,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
 
     /* ── Hero ───────────────────────────────────────────────────── */
     .mp__hero {
-      background: var(--navy);
+      background: var(--k-chrome);
       border-radius: 24px;
       padding: 32px;
       margin-bottom: 24px;
@@ -182,26 +181,26 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       width: 72px; height: 72px;
       border-radius: 20px;
       background: linear-gradient(135deg, var(--brand), var(--brand-dk));
-      color: white;
+      color: var(--k-on-primary);
       font-family: var(--fd);
       font-size: 28px;
       font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(224,123,57,0.35);
+      box-shadow: 0 8px 20px rgba(var(--k-primary-rgb), 0.35);
     }
     .mp__hero-name {
       font-family: var(--fd);
       font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       margin: 0 0 4px;
     }
     .mp__hero-email {
       font-family: var(--fb);
       font-size: 13px;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       margin: 0 0 8px;
     }
     .mp__badge {
@@ -211,8 +210,8 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--brand);
-      background: rgba(224,123,57,0.15);
-      border: 1px solid rgba(224,123,57,0.25);
+      background: rgba(var(--k-primary-rgb), 0.15);
+      border: 1px solid rgba(var(--k-primary-rgb), 0.25);
       border-radius: 6px;
       padding: 3px 10px;
     }
@@ -222,8 +221,8 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       display: flex;
       align-items: center;
       gap: 0;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.07);
+      background: rgba(var(--k-on-chrome-rgb), 0.04);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.07);
       border-radius: 16px;
       padding: 16px 0;
     }
@@ -235,14 +234,14 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .mp__stat-div {
       width: 1px;
       height: 40px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(var(--k-on-chrome-rgb), 0.08);
     }
     .mp__stat-val {
       display: block;
       font-family: var(--fd);
       font-size: 26px;
       font-weight: 700;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       letter-spacing: -0.03em;
       line-height: 1;
     }
@@ -251,24 +250,24 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       display: block;
       font-family: var(--fb);
       font-size: 11px;
-      color: rgba(255,255,255,0.4);
+      color: rgba(var(--k-on-chrome-rgb), 0.4);
       margin-top: 4px;
     }
     .mp__stat-stars { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
     .mp__star {
       font-size: 14px !important;
       width: 14px !important; height: 14px !important;
-      color: rgba(255,255,255,0.15);
+      color: rgba(var(--k-on-chrome-rgb), 0.15);
     }
-    .mp__star--filled { color: #F4A851 !important; }
+    .mp__star--filled { color: var(--k-star) !important; }
 
     /* ── Sections ────────────────────────────────────────────────── */
     .mp__section {
-      background: white;
+      background: var(--k-card);
       border-radius: 20px;
       padding: 28px;
       margin-bottom: 20px;
-      border: 1px solid #EDE8E0;
+      border: 1px solid var(--k-card-border);
     }
     .mp__section-head {
       display: flex;
@@ -279,26 +278,26 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .mp__section-icon {
       width: 44px; height: 44px;
       border-radius: 12px;
-      background: rgba(224,123,57,0.10);
+      background: rgba(var(--k-primary-rgb), 0.10);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
     .mp__section-icon mat-icon { color: var(--brand); font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .mp__section-icon--amber { background: rgba(244,168,81,0.12); }
-    .mp__section-icon--amber mat-icon { color: #D97706; }
+    .mp__section-icon--amber { background: rgba(var(--k-amber-rgb), 0.12); }
+    .mp__section-icon--amber mat-icon { color: var(--k-amber-strong); }
 
     .mp__section-title {
       font-family: var(--fd);
       font-size: 17px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 4px;
       letter-spacing: -0.02em;
     }
     .mp__section-sub {
       font-family: var(--fb);
       font-size: 13px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin: 0;
     }
 
@@ -307,7 +306,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .mp__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .mp__field { width: 100%; }
     .mp__field--full { width: 100%; }
-    .mp__fi { color: #B08060 !important; }
+    .mp__fi { color: var(--k-text-3) !important; }
 
     .mp__form-actions { display: flex; margin-top: 8px; }
     .mp__btn-save {
@@ -316,16 +315,16 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       font-size: 14px !important;
       font-weight: 700 !important;
       border-radius: 14px !important;
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
       display: flex !important;
       align-items: center !important;
       gap: 8px;
       padding: 0 24px !important;
-      box-shadow: 0 4px 16px rgba(224,123,57,0.30) !important;
+      box-shadow: 0 4px 16px rgba(var(--k-primary-rgb), 0.30) !important;
       transition: all 0.2s ease !important;
     }
-    .mp__btn-save:hover:not([disabled]) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(224,123,57,0.40) !important; }
+    .mp__btn-save:hover:not([disabled]) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(var(--k-primary-rgb), 0.40) !important; }
     .mp__btn-save[disabled] { opacity: 0.5; }
     .mp__btn-save mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
 
@@ -336,10 +335,10 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       gap: 16px;
     }
     .mp__kpi {
-      background: #FDFAF7;
+      background: var(--k-fill-2);
       border-radius: 16px;
       padding: 20px;
-      border: 1px solid #EDE8E0;
+      border: 1px solid var(--k-card-border);
       text-align: center;
     }
     .mp__kpi-icon {
@@ -349,27 +348,27 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       margin: 0 auto 12px;
     }
     .mp__kpi-icon mat-icon { font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .mp__kpi-icon--brand { background: rgba(224,123,57,0.10); }
+    .mp__kpi-icon--brand { background: rgba(var(--k-primary-rgb), 0.10); }
     .mp__kpi-icon--brand mat-icon { color: var(--brand); }
-    .mp__kpi-icon--amber { background: rgba(244,168,81,0.12); }
-    .mp__kpi-icon--amber mat-icon { color: #D97706; }
-    .mp__kpi-icon--blue { background: rgba(59,130,246,0.10); }
-    .mp__kpi-icon--blue mat-icon { color: #3B82F6; }
-    .mp__kpi-icon--green { background: rgba(5,150,105,0.10); }
-    .mp__kpi-icon--green mat-icon { color: #059669; }
+    .mp__kpi-icon--amber { background: rgba(var(--k-amber-rgb), 0.12); }
+    .mp__kpi-icon--amber mat-icon { color: var(--k-amber-strong); }
+    .mp__kpi-icon--blue { background: rgba(var(--k-info-rgb), 0.10); }
+    .mp__kpi-icon--blue mat-icon { color: var(--k-info); }
+    .mp__kpi-icon--green { background: rgba(var(--k-success-rgb), 0.10); }
+    .mp__kpi-icon--green mat-icon { color: var(--k-success); }
 
     .mp__kpi-val {
       font-family: var(--fd);
       font-size: 28px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: var(--navy);
+      color: var(--k-text-strong);
       line-height: 1;
     }
     .mp__kpi-lbl {
       font-family: var(--fb);
       font-size: 11px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin-top: 4px;
     }
 

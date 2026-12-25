@@ -1,0 +1,50 @@
+// Thème Angular Material (M2) du design system « Savane Urbaine ».
+@use '@angular/material' as mat;
+@use 'palettes' as *;
+
+@include mat.core();
+
+$primary: mat.define-palette($kartier-terracotta, 500, 300, 700);
+$accent:  mat.define-palette($kartier-amber-warm, 500, 300, 700);
+$warn:    mat.define-palette(mat.$red-palette, 600);
+
+$theme: mat.define-light-theme((
+  color: (primary: $primary, accent: $accent, warn: $warn),
+  typography: mat.define-typography-config(
+    $font-family: 'Inter, sans-serif',
+    $headline-5: mat.define-typography-level(28px, 1.2, 700),
+    $headline-6: mat.define-typography-level(20px, 1.3, 600),
+    $subtitle-1: mat.define-typography-level(16px, 1.5, 500),
+    $body-1:     mat.define-typography-level(15px, 1.6, 400),
+    $body-2:     mat.define-typography-level(14px, 1.5, 400),
+    $button:     mat.define-typography-level(14px, 1, 600, 'Inter, sans-serif', 0.02em),
+  ),
+  density: 0,
+));
+
+@include mat.all-component-themes($theme);
+
+// ── Thème sombre « Glassmorphism » ────────────────────────────────────────────
+// Couleurs seulement (typographie et densité restent celles du thème clair), émises sous [data-theme="dark"] :
+// Material 17 déclare ses jetons sur `html`, la surcharge sous l'attribut posé sur <html> l'emporte.
+$primary-sombre: mat.define-palette($kartier-cyan, 500, 300, 700);
+$accent-sombre:  mat.define-palette($kartier-violet, 500, 300, 700);
+$warn-sombre:    mat.define-palette(mat.$red-palette, 400);
+
+$theme-sombre: mat.define-dark-theme((
+  color: (primary: $primary-sombre, accent: $accent-sombre, warn: $warn-sombre),
+));
+
+[data-theme="dark"] {
+  @include mat.all-component-colors($theme-sombre);
+
+  // Les surfaces sombres par défaut de Material (#303030, #424242) sont remplacées par celles du design system.
+  --mat-app-background-color: var(--k-bg);
+  --mdc-elevated-card-container-color: var(--k-surface);
+  --mdc-outlined-card-container-color: var(--k-surface);
+  --mdc-dialog-container-color: var(--k-surface);
+  --mat-table-background-color: var(--k-surface);
+  --mat-select-panel-background-color: var(--k-surface-2);
+  --mat-menu-container-color: var(--k-surface-2);
+  --mat-autocomplete-background-color: var(--k-surface-2);
+}

@@ -1,0 +1,106 @@
+// Palettes de couleurs Sass du design system « Savane Urbaine » : source unique des valeurs
+// hexadécimales consommées par le thème Angular Material (_material.scss).
+
+@use 'sass:color';
+
+// ── Palette Warm Community — Terracotta (Light primary) ──────────────────────
+$kartier-terracotta: (
+  50:   #FCF0E8,
+  100:  #F9D5BC,
+  200:  #F4B88E,
+  300:  #EF9A60,
+  400:  #EA8345,
+  500:  #E07B39,
+  600:  #C0622A,
+  700:  #A15020,
+  800:  #813F18,
+  900:  #612E11,
+  A100: #FFD0B0,
+  A200: #FFB585,
+  A400: #E07B39,
+  A700: #C0622A,
+  contrast: (
+    50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
+    300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: white,
+    600: white, 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: white, A700: white,
+  ),
+);
+
+// ── Palette Ambre Chaud (Light secondary) ────────────────────────────────────
+$kartier-amber-warm: (
+  50:   #FFF8EE,
+  100:  #FDEECE,
+  200:  #FBDFA0,
+  300:  #F9CF72,
+  400:  #F7C054,
+  500:  #F4A851,
+  600:  #E09038,
+  700:  #C07820,
+  800:  #9F6010,
+  900:  #7F4800,
+  A100: #FFE4B0,
+  A200: #FFD085,
+  A400: #F4A851,
+  A700: #E09038,
+  contrast: (
+    50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
+    300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: rgba(black, 0.87),
+    600: rgba(black, 0.87), 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: rgba(black, 0.87), A700: white,
+  ),
+);
+
+// ── Palette Cyan électrique (Dark primary, Glassmorphism) ───────────────────
+$kartier-cyan: (
+  50:   #E0FAFF,
+  100:  #B3F2FF,
+  200:  #80EAFF,
+  300:  #4DE1FF,
+  400:  #26DAFF,
+  500:  #00D4FF,
+  600:  #00B8E0,
+  700:  #0090B5,
+  800:  #006A8A,
+  900:  #003D4D,
+  A100: #B3F2FF,
+  A200: #80EAFF,
+  A400: #00D4FF,
+  A700: #00B8E0,
+  contrast: (
+    50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
+    300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: rgba(black, 0.87),
+    600: rgba(black, 0.87), 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: rgba(black, 0.87), A700: rgba(black, 0.87),
+  ),
+);
+
+// ── Palette Violet (Dark secondary, Glassmorphism) ──────────────────────────
+$kartier-violet: (
+  50:   #F3EEFE,
+  100:  #E1D4FD,
+  200:  #CDB7FB,
+  300:  #B99AF9,
+  400:  #B07AF8,
+  500:  #9B5CF6,
+  600:  #7C3AED,
+  700:  #6D28D9,
+  800:  #5B21B6,
+  900:  #4C1D95,
+  A100: #E1D4FD,
+  A200: #CDB7FB,
+  A400: #9B5CF6,
+  A700: #7C3AED,
+  contrast: (
+    50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
+    300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: rgba(black, 0.87),
+    600: white, 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: rgba(black, 0.87), A700: white,
+  ),
+);
+
+/// Canaux « r, g, b » d'une couleur, pour les teintes translucides `rgba(var(--k-…-rgb), α)` : la teinte suit
+/// ainsi le thème, ce que ne permet pas une couleur `rgba(224, 123, 57, α)` écrite en dur.
+@function canaux($couleur) {
+  @return color.red($couleur), color.green($couleur), color.blue($couleur);
+}

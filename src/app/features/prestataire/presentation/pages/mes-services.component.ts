@@ -142,9 +142,8 @@ const CATEGORIES = [
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
-      --brand-dk: #C0622A;
+      --brand: var(--k-primary-500);
+      --brand-dk: var(--k-primary-600);
       display: block;
       padding: 32px 40px;
       font-family: var(--fb);
@@ -164,10 +163,10 @@ const CATEGORIES = [
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 4px;
     }
-    .ms__sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0; }
+    .ms__sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
 
     .ms__btn-add {
       font-family: var(--fb) !important;
@@ -175,24 +174,24 @@ const CATEGORIES = [
       font-weight: 700 !important;
       height: 44px !important;
       border-radius: 12px !important;
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
       display: flex !important;
       align-items: center !important;
       gap: 6px;
-      box-shadow: 0 4px 14px rgba(224,123,57,0.28) !important;
+      box-shadow: 0 4px 14px rgba(var(--k-primary-rgb), 0.28) !important;
     }
     .ms__btn-add mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
     .ms__btn-add--center { margin: 16px auto 0; }
 
     /* Form card */
     .ms__form-card {
-      background: white;
+      background: var(--k-card);
       border-radius: 20px;
       padding: 28px;
       margin-bottom: 24px;
-      border: 1px solid #EDE8E0;
-      box-shadow: 0 4px 16px rgba(26,10,0,0.06);
+      border: 1px solid var(--k-card-border);
+      box-shadow: 0 4px 16px rgba(var(--k-shadow-rgb), 0.06);
     }
     .ms__form-head {
       display: flex;
@@ -203,7 +202,7 @@ const CATEGORIES = [
     .ms__form-head-icon {
       width: 44px; height: 44px;
       border-radius: 12px;
-      background: rgba(224,123,57,0.10);
+      background: rgba(var(--k-primary-rgb), 0.10);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
@@ -212,16 +211,16 @@ const CATEGORIES = [
       font-family: var(--fd);
       font-size: 17px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 4px;
     }
-    .ms__form-sub { font-family: var(--fb); font-size: 13px; color: #B08060; margin: 0; }
+    .ms__form-sub { font-family: var(--fb); font-size: 13px; color: var(--k-text-3); margin: 0; }
 
     .ms__form { display: flex; flex-direction: column; gap: 8px; }
     .ms__form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .ms__field { width: 100%; }
     .ms__field--full { width: 100%; }
-    .ms__fi { color: #B08060 !important; }
+    .ms__fi { color: var(--k-text-3) !important; }
 
     .ms__form-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
     .ms__btn-publish {
@@ -230,13 +229,13 @@ const CATEGORIES = [
       font-weight: 700 !important;
       height: 48px !important;
       border-radius: 14px !important;
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
       display: flex !important;
       align-items: center !important;
       gap: 8px;
       padding: 0 28px !important;
-      box-shadow: 0 4px 16px rgba(224,123,57,0.28) !important;
+      box-shadow: 0 4px 16px rgba(var(--k-primary-rgb), 0.28) !important;
     }
     .ms__btn-publish[disabled] { opacity: 0.5; }
     .ms__btn-publish mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
@@ -259,10 +258,10 @@ const CATEGORIES = [
       font-family: var(--fd);
       font-size: 18px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 8px;
     }
-    .ms__empty-sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0; }
+    .ms__empty-sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
 
     /* Grid */
     .ms__grid {
@@ -271,13 +270,13 @@ const CATEGORIES = [
       gap: 16px;
     }
     .ms__card {
-      background: white;
+      background: var(--k-card);
       border-radius: 18px;
-      border: 1px solid #EDE8E0;
+      border: 1px solid var(--k-card-border);
       padding: 20px;
       transition: box-shadow 0.2s, transform 0.2s;
     }
-    .ms__card:hover { box-shadow: 0 8px 24px rgba(26,10,0,0.08); transform: translateY(-1px); }
+    .ms__card:hover { box-shadow: 0 8px 24px rgba(var(--k-shadow-rgb), 0.08); transform: translateY(-1px); }
     .ms__card-head {
       display: flex;
       align-items: center;
@@ -287,7 +286,7 @@ const CATEGORIES = [
     .ms__card-emoji {
       width: 42px; height: 42px;
       border-radius: 12px;
-      background: #F7F4F0;
+      background: var(--k-fill);
       display: flex; align-items: center; justify-content: center;
       font-size: 20px;
       flex-shrink: 0;
@@ -298,7 +297,7 @@ const CATEGORIES = [
       font-family: var(--fd);
       font-size: 14px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -307,7 +306,7 @@ const CATEGORIES = [
       display: block;
       font-family: var(--fb);
       font-size: 11px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin-top: 2px;
     }
     .ms__tarif-badge {
@@ -315,8 +314,8 @@ const CATEGORIES = [
       font-size: 12px;
       font-weight: 700;
       color: var(--brand);
-      background: rgba(224,123,57,0.10);
-      border: 1px solid rgba(224,123,57,0.20);
+      background: rgba(var(--k-primary-rgb), 0.10);
+      border: 1px solid rgba(var(--k-primary-rgb), 0.20);
       border-radius: 8px;
       padding: 4px 10px;
       white-space: nowrap;
@@ -325,11 +324,11 @@ const CATEGORIES = [
     .ms__card-desc {
       font-family: var(--fb);
       font-size: 13px;
-      color: #6B4226;
+      color: var(--k-text-2);
       line-height: 1.5;
       margin: 0;
       padding-top: 10px;
-      border-top: 1px solid #F5F0EC;
+      border-top: 1px solid var(--k-divider);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;

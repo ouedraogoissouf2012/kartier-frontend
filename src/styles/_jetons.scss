@@ -1,0 +1,315 @@
+// Jetons CSS du design system « Savane Urbaine » (issue #2).
+//
+// Deux couches :
+// 1. Palette : couleurs de marque, surfaces et textes génériques (--k-primary-*, --k-bg, --k-text…).
+// 2. Rôles : ce que les pages et les shells consomment (--k-canvas, --k-card, --k-text-strong, --k-chrome…).
+//    Les valeurs claires reprennent EXACTEMENT les couleurs que les pages codaient en dur : le thème clair est
+//    inchangé. Les valeurs sombres suivent la direction « Glassmorphism » (#0A0A0F, verre
+//    rgba(255,255,255,0.08) + blur(20px), cyan #00D4FF, violet #9B5CF6) et visent le contraste AA (4,5:1).
+//
+// Les jetons invariants (identiques dans les deux thèmes) ne sont déclarés que sur :root.
+// Le thème sombre est activé par [data-theme="dark"] sur <html>, posé par ThemeService.
+@use 'palettes' as *;
+
+// Couleurs dont on expose aussi les canaux RGB : une seule source pour la couleur et ses teintes translucides.
+$primaire-clair: #E07B39;
+$primaire-sombre: #00D4FF;
+$ambre-clair: #F4A851;
+$violet-sombre: #9B5CF6;
+$sauge: #7DA87B;
+$info-clair: #3B82F6;
+$info-sombre: #60A5FA;
+$succes-clair: #059669;
+$succes-sombre: #34D399;
+$danger-clair: #EF4444;
+$danger-sombre: #F87171;
+$disponible: #22C55E;
+$encre-vitrine-claire: #1A1A2E;
+$encre-vitrine-sombre: #F0F0FF;
+$ombre-claire: #1A0A00;
+
+// ── Design tokens — Warm Community (Light) ────────────────────────────────────
+:root {
+  color-scheme: light;
+
+  // Brand terracotta
+  --k-primary-50:  #FCF0E8;
+  --k-primary-100: #F9D5BC;
+  --k-primary-300: #EF9A60;
+  --k-primary-500: #E07B39;
+  --k-primary-600: #C0622A;
+  --k-primary-700: #A15020;
+  --k-primary-800: #813F18;
+
+  // Aliases rétro-compat (composants existants utilisent --k-green-*)
+  --k-green-50:  var(--k-primary-50);
+  --k-green-100: var(--k-primary-100);
+  --k-green-300: var(--k-primary-300);
+  --k-green-500: var(--k-primary-500);
+  --k-green-600: var(--k-primary-600);
+  --k-green-700: var(--k-primary-700);
+  --k-green-800: var(--k-primary-800);
+
+  // Ambre chaud
+  --k-amber-400: #F7C054;
+  --k-amber-500: #F4A851;
+  --k-amber-600: #E09038;
+
+  // Accent vert sauge
+  --k-accent:    #7DA87B;
+  --k-accent-dk: #5A8A58;
+
+  // Surfaces — Warm Community
+  --k-bg:          #FDF6EC;
+  --k-surface:     #FFFFFF;
+  --k-surface-2:   #FFF3E0;
+  --k-border:      #E8D5C0;
+  --k-border-soft: rgba(224, 123, 57, 0.10);
+
+  // Text
+  --k-text:   #1A0A00;
+  --k-text-2: #6B4226;
+  --k-text-3: #B08060;
+
+  // Shadows (terracotta tinted)
+  --k-shadow-sm: 0 1px 3px rgba(26,10,0,0.08), 0 1px 2px rgba(26,10,0,0.04);
+  --k-shadow:    0 4px 12px rgba(26,10,0,0.10), 0 2px 4px rgba(26,10,0,0.05);
+  --k-shadow-lg: 0 12px 30px rgba(224,123,57,0.18), 0 4px 8px rgba(224,123,57,0.08);
+  --k-shadow-xl: 0 20px 50px rgba(26,10,0,0.15);
+
+  // Radii
+  --k-radius-sm: 8px;
+  --k-radius:    12px;
+  --k-radius-lg: 20px;
+  --k-radius-xl: 28px;
+
+  // Transitions
+  --k-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  // ── Rôles : marque ─────────────────────────────────────────────────────────
+  --k-primary-rgb:  #{canaux($primaire-clair)};
+  --k-amber-rgb:    #{canaux($ambre-clair)};
+  --k-accent-rgb:   #{canaux($sauge)};
+  --k-on-primary:   #FFFFFF;   // texte et icônes posés sur la couleur primaire
+  --k-on-primary-tint:   var(--k-primary-800);   // texte sur une teinte primaire claire
+  --k-on-primary-tint-2: var(--k-primary-700);
+  --k-highlight:    #FFD080;   // reflet des dégradés de titre
+  --k-star:         #F4A851;   // étoiles de notation
+  --k-amber-strong: #D97706;   // icônes « secondaire » sur teinte ambre
+  --k-violet-500:   #9B5CF6;   // rôle administrateur (invariant)
+  --k-violet-600:   #7C3AED;
+  --k-violet-strong: #7C3AED;  // icône violette sur teinte claire
+
+  // ── Rôles : surfaces et textes de l'espace connecté ────────────────────────
+  --k-canvas:      #F7F4F0;    // fond de page des shells
+  --k-canvas-2:    #FDFAF7;    // panneau de formulaire (connexion)
+  --k-ambiance:    none;       // halo de fond (thème sombre uniquement)
+  --k-card:        #FFFFFF;    // cartes et sections (verre en sombre)
+  --k-card-highlight: #FFFBF8; // carte mise en avant (notification non lue)
+  --k-card-border: #EDE8E0;
+  --k-divider:     #F5F0EC;    // séparateurs internes des cartes
+  --k-fill:        #F7F4F0;    // tuiles d'icône, fonds discrets
+  --k-fill-2:      #FDFAF7;    // tuiles de statistiques
+  --k-text-strong: #0D0D1A;    // titres, valeurs mises en avant
+  --k-shadow-rgb:  #{canaux($ombre-claire)};
+  --k-inverse:     #0D0D1A;    // bouton neutre plein
+  --k-on-inverse:  #FFFFFF;
+  --k-scrollbar:       #cbd5e1;
+  --k-scrollbar-hover: #94a3b8;
+
+  // ── Rôles : « chrome », zones sombres dans les deux thèmes (barres latérales, panneaux de marque) ─────
+  --k-chrome:        #0D0D1A;
+  --k-chrome-shadow: 4px 0 32px rgba(0, 0, 0, 0.25);
+  --k-on-chrome-rgb: 255, 255, 255;   // texte posé sur le chrome (invariant)
+  --k-chrome-page:   #0D0D1A;          // page entière sur fond sombre (inscription)
+  --k-amber-on-chrome: #F4A851;        // texte secondaire (ambre / violet) posé sur un fond sombre
+
+  // ── Rôles : verre (spécification Glassmorphism) ────────────────────────────
+  --k-glass-bg:   rgba(255, 255, 255, 0.08);   // invariant : la valeur de la spécification
+  --k-glass-blur: none;
+
+  // ── Rôles : statuts ────────────────────────────────────────────────────────
+  --k-info:          #{$info-clair};
+  --k-info-rgb:      #{canaux($info-clair)};
+  --k-info-bg:       #EFF6FF;
+  --k-info-text:     #1D4ED8;
+  --k-info-strong:   #2563EB;
+  --k-info-400:      #60A5FA;   // bleu posé sur le chrome (invariant)
+  --k-success:       #{$succes-clair};
+  --k-success-rgb:   #{canaux($succes-clair)};
+  --k-success-bg:    #F0FDF4;
+  --k-success-dk:    #047857;
+  --k-on-success:    #FFFFFF;
+  --k-disponible:     #{$disponible};   // badge « Disponible » (invariant)
+  --k-disponible-rgb: #{canaux($disponible)};
+  --k-neutral:       #94A3B8;   // statut annulé (invariant)
+  --k-neutral-bg:    #F1F5F9;
+  --k-danger:        #{$danger-clair};
+  --k-danger-rgb:    #{canaux($danger-clair)};
+  --k-danger-border: #FECACA;
+  --k-danger-bg:     #FFFBFB;
+  --k-danger-strong: #B91C1C;
+  --k-warning-bg:    #FFFBEB;
+
+  // ── Rôles : vitrine publique (explorer), palette encre / crème de la maquette ─────
+  --k-vitrine-hero:         #1A1A2E;
+  --k-vitrine-ink:          #{$encre-vitrine-claire};
+  --k-vitrine-ink-rgb:      #{canaux($encre-vitrine-claire)};
+  --k-vitrine-shadow-rgb:   #{canaux($encre-vitrine-claire)};
+  --k-vitrine-footer:       #0D0D1F;
+  --k-vitrine-muted:        #6B6B80;
+  --k-vitrine-section:      #FFFFFF;
+  --k-vitrine-surface:      #F7F5F0;
+  --k-vitrine-nav:          rgba(255, 255, 255, 0.97);
+  --k-vitrine-search:       rgba(255, 255, 255, 0.95);
+  --k-vitrine-placeholder:  #A0A0B0;
+  --k-vitrine-tag-bg:       #EEEEF8;
+  --k-vitrine-tag-bg-2:     #F0F0F8;
+  --k-vitrine-tag-text:     #4A4A8A;
+  --k-vitrine-hover:        #EEEEF4;
+  --k-vitrine-hover-2:      #F0F0F4;
+  --k-vitrine-star-empty:   #DDD;
+  --k-vitrine-inverse:      #1A1A2E;
+  --k-on-vitrine-inverse:   #FFFFFF;
+  --k-vitrine-tuile-info:   #EEF2FF;
+  --k-vitrine-tuile-marque: #FFF5F0;
+  --k-vitrine-tuile-succes: #F0FFF6;
+  --k-vitrine-tuile-violet: #F5F0FF;
+}
+
+// ── Design tokens — Glassmorphism Dark ────────────────────────────────────────
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  // Brand cyan électrique
+  --k-primary-50:  #003D4D;
+  --k-primary-100: #00566B;
+  --k-primary-300: #00A8CC;
+  --k-primary-500: #00D4FF;
+  --k-primary-600: #00B8E0;
+  --k-primary-700: #0090B5;
+  --k-primary-800: #006A8A;
+
+  // Aliases rétro-compat
+  --k-green-50:  var(--k-primary-50);
+  --k-green-100: var(--k-primary-100);
+  --k-green-300: var(--k-primary-300);
+  --k-green-500: var(--k-primary-500);
+  --k-green-600: var(--k-primary-600);
+  --k-green-700: var(--k-primary-700);
+  --k-green-800: var(--k-primary-800);
+
+  // Violet (secondary dark)
+  --k-amber-400: #B07AF8;
+  --k-amber-500: #9B5CF6;
+  --k-amber-600: #7C3AED;
+
+  // Accent vert sauge (même que light)
+  --k-accent:    #7DA87B;
+  --k-accent-dk: #5A8A58;
+
+  // Surfaces — Glassmorphism
+  --k-bg:          #0A0A0F;
+  --k-surface:     #12121A;
+  --k-surface-2:   #1A1A28;
+  --k-border:      rgba(255, 255, 255, 0.10);
+  --k-border-soft: rgba(255, 255, 255, 0.06);
+
+  // Text (--k-text-3 éclairci : #606080 n'atteignait que 3,3:1 sur le fond)
+  --k-text:   #F0F0FF;
+  --k-text-2: #B0B0CC;
+  --k-text-3: #9494B4;
+
+  // Shadows
+  --k-shadow-sm: 0 1px 3px rgba(0,0,0,0.30);
+  --k-shadow:    0 4px 12px rgba(0,0,0,0.40);
+  --k-shadow-lg: 0 12px 30px rgba(0,212,255,0.15), 0 4px 8px rgba(0,0,0,0.20);
+  --k-shadow-xl: 0 20px 50px rgba(0,0,0,0.50);
+
+  // ── Rôles : marque ─────────────────────────────────────────────────────────
+  --k-primary-rgb:  #{canaux($primaire-sombre)};
+  --k-amber-rgb:    #{canaux($violet-sombre)};
+  --k-on-primary:   #0A0A0F;   // le blanc n'atteint que 1,8:1 sur le cyan
+  --k-on-primary-tint:   #A5F3FC;
+  --k-on-primary-tint-2: #67E8F9;
+  --k-highlight:    #B07AF8;
+  --k-star:         #FBBF24;
+  --k-amber-strong: #B07AF8;
+  --k-violet-strong: #B07AF8;
+
+  // ── Rôles : surfaces et textes ─────────────────────────────────────────────
+  --k-canvas:      var(--k-bg);
+  --k-canvas-2:    #0E0E14;
+  --k-ambiance:
+    radial-gradient(60rem 40rem at 0% 0%, rgba(0, 212, 255, 0.07), transparent 60%),
+    radial-gradient(50rem 40rem at 100% 100%, rgba(155, 92, 246, 0.08), transparent 60%);
+  --k-card:        var(--k-glass-bg);
+  --k-card-highlight: rgba(0, 212, 255, 0.06);
+  --k-card-border: rgba(255, 255, 255, 0.10);
+  --k-divider:     rgba(255, 255, 255, 0.06);
+  --k-fill:        rgba(255, 255, 255, 0.06);
+  --k-fill-2:      rgba(255, 255, 255, 0.04);
+  --k-text-strong: var(--k-text);
+  --k-shadow-rgb:  0, 0, 0;
+  --k-inverse:     #F0F0FF;
+  --k-on-inverse:  #0A0A0F;
+  --k-scrollbar:       #303050;
+  --k-scrollbar-hover: #505080;
+
+  // ── Rôles : chrome en verre ────────────────────────────────────────────────
+  --k-chrome:        rgba(255, 255, 255, 0.04);
+  --k-chrome-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
+  --k-chrome-page:   var(--k-bg);      // opaque : le verre éclaircirait le fond des textes translucides
+  --k-amber-on-chrome: #B99AF9;        // le violet #9B5CF6 n'atteint que 4,1:1 sur le héros
+  --k-glass-blur:    blur(20px);
+
+  // ── Rôles : statuts (teintes translucides, textes éclaircis) ───────────────
+  --k-info:          #{$info-sombre};
+  --k-info-rgb:      #{canaux($info-sombre)};
+  --k-info-bg:       rgba(96, 165, 250, 0.14);
+  --k-info-text:     #93C5FD;
+  --k-info-strong:   #{$info-sombre};
+  --k-success:       #{$succes-sombre};
+  --k-success-rgb:   #{canaux($succes-sombre)};
+  --k-success-bg:    rgba(52, 211, 153, 0.14);
+  --k-success-dk:    #10B981;
+  --k-on-success:    #0A0A0F;
+  --k-neutral-bg:    rgba(148, 163, 184, 0.14);
+  --k-danger:        #{$danger-sombre};
+  --k-danger-rgb:    #{canaux($danger-sombre)};
+  --k-danger-border: rgba(248, 113, 113, 0.35);
+  --k-danger-bg:     rgba(248, 113, 113, 0.06);
+  --k-danger-strong: #FCA5A5;
+  --k-warning-bg:    rgba(251, 191, 36, 0.12);
+
+  // ── Rôles : vitrine publique ───────────────────────────────────────────────
+  --k-vitrine-hero:         var(--k-bg);
+  --k-vitrine-ink:          #{$encre-vitrine-sombre};
+  --k-vitrine-ink-rgb:      #{canaux($encre-vitrine-sombre)};
+  --k-vitrine-shadow-rgb:   0, 0, 0;
+  --k-vitrine-footer:       #06060A;
+  --k-vitrine-muted:        #A0A0B8;
+  --k-vitrine-section:      var(--k-bg);
+  --k-vitrine-surface:      #101018;
+  --k-vitrine-nav:          rgba(10, 10, 15, 0.72);
+  --k-vitrine-search:       var(--k-glass-bg);
+  --k-vitrine-placeholder:  #8A8AA8;
+  --k-vitrine-tag-bg:       rgba(255, 255, 255, 0.08);
+  --k-vitrine-tag-bg-2:     rgba(255, 255, 255, 0.08);
+  --k-vitrine-tag-text:     #C4C4F0;
+  --k-vitrine-hover:        rgba(255, 255, 255, 0.10);
+  --k-vitrine-hover-2:      rgba(255, 255, 255, 0.08);
+  --k-vitrine-star-empty:   rgba(255, 255, 255, 0.18);
+  --k-vitrine-inverse:      #F0F0FF;
+  --k-on-vitrine-inverse:   #0A0A0F;
+  --k-vitrine-tuile-info:   rgba(96, 165, 250, 0.14);
+  --k-vitrine-tuile-marque: rgba(0, 212, 255, 0.12);
+  --k-vitrine-tuile-succes: rgba(52, 211, 153, 0.14);
+  --k-vitrine-tuile-violet: rgba(155, 92, 246, 0.16);
+
+  // Statut chips dark
+  .k-chip-ouverte  { background: #1A2540; color: #60A5FA; }
+  .k-chip-en_cours { background: #0A2030; color: #00D4FF; }
+  .k-chip-terminee { background: #0A2018; color: #10B981; }
+  .k-chip-annulee  { background: #18181E; color: #606080; }
+}

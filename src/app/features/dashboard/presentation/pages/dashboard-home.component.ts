@@ -33,25 +33,25 @@ interface AdminStats {
           <div class="stat-label">Utilisateurs total</div>
           <div class="stat-trend">Plateforme</div>
         </div>
-        <div class="stat-tile" style="--c:#2563eb; --c-light:#eff6ff">
+        <div class="stat-tile" style="--c:var(--k-info-strong); --c-light:var(--k-info-bg)">
           <div class="stat-icon-wrap"><mat-icon>handyman</mat-icon></div>
           <div class="stat-value">{{ stats.totalPrestataires }}</div>
           <div class="stat-label">Prestataires</div>
           <div class="stat-trend">Actifs</div>
         </div>
-        <div class="stat-tile" style="--c:#7c3aed; --c-light:#f5f3ff">
+        <div class="stat-tile" style="--c:var(--k-violet-strong); --c-light:var(--k-vitrine-tuile-violet)">
           <div class="stat-icon-wrap"><mat-icon>person</mat-icon></div>
           <div class="stat-value">{{ stats.totalClients }}</div>
           <div class="stat-label">Clients</div>
           <div class="stat-trend">Inscrits</div>
         </div>
-        <div class="stat-tile" style="--c:#d97706; --c-light:#fffbeb">
+        <div class="stat-tile" style="--c:var(--k-amber-strong); --c-light:var(--k-warning-bg)">
           <div class="stat-icon-wrap"><mat-icon>home_repair_service</mat-icon></div>
           <div class="stat-value">{{ stats.totalServices }}</div>
           <div class="stat-label">Services publiés</div>
           <div class="stat-trend">En ligne</div>
         </div>
-        <div class="stat-tile" style="--c:#dc2626; --c-light:#fff1f2">
+        <div class="stat-tile" style="--c:var(--k-danger); --c-light:var(--k-danger-bg)">
           <div class="stat-icon-wrap"><mat-icon>assignment</mat-icon></div>
           <div class="stat-value">{{ stats.totalDemandes }}</div>
           <div class="stat-label">Demandes</div>
@@ -79,11 +79,11 @@ interface AdminStats {
       margin-bottom: 32px;
     }
     .stat-tile {
-      background: white;
+      background: var(--k-card);
       border-radius: 20px;
       padding: 24px;
-      border: 1px solid rgba(0,0,0,0.05);
-      box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+      border: 1px solid var(--k-card-border);
+      box-shadow: 0 2px 8px rgba(var(--k-shadow-rgb), 0.06);
       transition: all 0.2s;
       position: relative;
       overflow: hidden;
@@ -95,20 +95,20 @@ interface AdminStats {
       background: var(--c);
       border-radius: 20px 20px 0 0;
     }
-    .stat-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(15,23,42,0.12); }
+    .stat-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(var(--k-shadow-rgb), 0.12); }
     .stat-icon-wrap {
       width: 48px; height: 48px; border-radius: 14px;
       background: var(--c-light); margin-bottom: 16px;
       display: flex; align-items: center; justify-content: center;
     }
     .stat-icon-wrap mat-icon { color: var(--c); font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .stat-value { font-size: 36px; font-weight: 800; color: #0f172a; letter-spacing: -0.04em; line-height: 1; margin-bottom: 4px; }
-    .stat-label { font-size: 14px; font-weight: 600; color: #475569; }
-    .stat-trend { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .stat-value { font-size: 36px; font-weight: 800; color: var(--k-text-strong); letter-spacing: -0.04em; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 14px; font-weight: 600; color: var(--k-text-2); }
+    .stat-trend { font-size: 12px; color: var(--k-text-3); margin-top: 4px; }
 
     .tip-card {
       display: flex; align-items: flex-start; gap: 16px;
-      background: linear-gradient(135deg, var(--k-primary-50), #FDF6EC);
+      background: linear-gradient(135deg, var(--k-primary-50), var(--k-bg));
       border: 1px solid var(--k-border);
       border-radius: 16px; padding: 20px 24px;
     }
@@ -116,9 +116,9 @@ interface AdminStats {
       width: 44px; height: 44px; border-radius: 12px;
       background: var(--k-primary-600); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .tip-icon mat-icon { color: white; }
-    .tip-title { font-weight: 700; font-size: 15px; color: var(--k-primary-800); margin-bottom: 4px; }
-    .tip-text { font-size: 14px; color: var(--k-primary-700); line-height: 1.5; }
+    .tip-icon mat-icon { color: var(--k-on-primary); }
+    .tip-title { font-weight: 700; font-size: 15px; color: var(--k-on-primary-tint); margin-bottom: 4px; }
+    .tip-text { font-size: 14px; color: var(--k-on-primary-tint-2); line-height: 1.5; }
   `],
 })
 export class DashboardHomeComponent implements OnInit {

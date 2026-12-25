@@ -6,6 +6,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { LoginComponent } from './login.component';
 import { environment } from '../../../../../environments/environment';
+import { appliquerThemeDeTest, couleurDe } from '../../../../core/theme/testing/theme-de-test';
 
 const API = environment.apiUrl;
 
@@ -172,4 +173,51 @@ describe('LoginComponent', () => {
       jasmine.any(Object),
     );
   }));
+});
+
+/**
+ * Page témoin du thème (issue #2) : la connexion consomme les jetons du design system, son rendu suit donc
+ * l'attribut posé par ThemeService. Les valeurs claires sont celles d'origine (rendu clair inchangé).
+ */
+describe('LoginComponent — thème', () => {
+  let fixture: ComponentFixture<LoginComponent>;
+  let rendu: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent, NoopAnimationsModule],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    rendu = fixture.nativeElement;
+  });
+
+  afterEach(() => appliquerThemeDeTest(false));
+
+  it('propose la bascule de thème sur la page de connexion', () => {
+    expect(rendu.querySelector('app-theme-toggle button[aria-label="Thème sombre"]')).not.toBeNull();
+  });
+
+  it('thème clair : panneau du formulaire, titre et lien gardent leurs couleurs d’origine', () => {
+    appliquerThemeDeTest(false);
+    expect(couleurDe(rendu, '.lp__form-panel', 'backgroundColor')).toBe('rgb(253, 250, 247)');
+    expect(couleurDe(rendu, '.lp__form-title', 'color')).toBe('rgb(13, 13, 26)');
+    expect(couleurDe(rendu, '.lp__form-sub', 'color')).toBe('rgb(107, 66, 38)');
+    expect(couleurDe(rendu, '.lp__register-link', 'color')).toBe('rgb(224, 123, 57)');
+    expect(couleurDe(rendu, '.lp__brand', 'backgroundColor')).toBe('rgb(13, 13, 26)');
+  });
+
+  it('thème sombre : fond sombre, texte clair, accent cyan', () => {
+    appliquerThemeDeTest(true);
+    expect(couleurDe(rendu, '.lp__form-panel', 'backgroundColor')).toBe('rgb(14, 14, 20)');
+    expect(couleurDe(rendu, '.lp__form-title', 'color')).toBe('rgb(240, 240, 255)');
+    expect(couleurDe(rendu, '.lp__form-sub', 'color')).toBe('rgb(176, 176, 204)');
+    expect(couleurDe(rendu, '.lp__register-link', 'color')).toBe('rgb(0, 212, 255)');
+  });
+
+  it('thème sombre : le bouton principal garde un texte lisible sur le cyan', () => {
+    appliquerThemeDeTest(true);
+    expect(couleurDe(rendu, '.lp__btn-submit', 'color')).toBe('rgb(10, 10, 15)');
+  });
 });

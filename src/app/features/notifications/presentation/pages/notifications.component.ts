@@ -97,9 +97,8 @@ interface Notification {
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
-      --brand-dk: #C0622A;
+      --brand: var(--k-primary-500);
+      --brand-dk: var(--k-primary-600);
       display: block;
       padding: 32px 40px;
       font-family: var(--fb);
@@ -119,26 +118,26 @@ interface Notification {
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 6px;
     }
     .nt__sub {
       font-family: var(--fb);
       font-size: 14px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin: 0;
     }
     .nt__badge {
       display: inline-flex;
       align-items: center;
-      background: rgba(224,123,57,0.12);
+      background: rgba(var(--k-primary-rgb), 0.12);
       color: var(--brand);
       font-family: var(--fb);
       font-size: 13px;
       font-weight: 700;
       padding: 3px 12px;
       border-radius: 20px;
-      border: 1px solid rgba(224,123,57,0.22);
+      border: 1px solid rgba(var(--k-primary-rgb), 0.22);
     }
 
     .nt__btn-read-all {
@@ -147,8 +146,8 @@ interface Notification {
       font-weight: 700 !important;
       height: 40px !important;
       border-radius: 11px !important;
-      background: var(--navy) !important;
-      color: white !important;
+      background: var(--k-inverse) !important;
+      color: var(--k-on-inverse) !important;
       display: flex !important;
       align-items: center !important;
       gap: 6px;
@@ -171,7 +170,7 @@ interface Notification {
     .nt__empty-icon {
       width: 80px; height: 80px;
       border-radius: 24px;
-      background: #F7F4F0;
+      background: var(--k-fill);
       display: flex; align-items: center; justify-content: center;
       margin-bottom: 20px;
     }
@@ -179,16 +178,16 @@ interface Notification {
       font-size: 36px !important;
       width: 36px !important;
       height: 36px !important;
-      color: #B08060;
+      color: var(--k-text-3);
     }
     .nt__empty-title {
       font-family: var(--fd);
       font-size: 18px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 8px;
     }
-    .nt__empty-sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0; }
+    .nt__empty-sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
 
     /* ── Liste ──────────────────────────────────────────────────── */
     .nt__list {
@@ -202,21 +201,21 @@ interface Notification {
       display: flex;
       align-items: flex-start;
       gap: 14px;
-      background: white;
+      background: var(--k-card);
       border-radius: 16px;
-      border: 1px solid #EDE8E0;
+      border: 1px solid var(--k-card-border);
       padding: 16px 20px;
       cursor: pointer;
       transition: box-shadow 0.18s ease, transform 0.18s ease;
       position: relative;
     }
     .nt__item:hover {
-      box-shadow: 0 6px 20px rgba(26,10,0,0.07);
+      box-shadow: 0 6px 20px rgba(var(--k-shadow-rgb), 0.07);
       transform: translateY(-1px);
     }
     .nt__item--unread {
-      background: #FFFBF8;
-      border-color: rgba(224,123,57,0.20);
+      background: var(--k-card-highlight);
+      border-color: rgba(var(--k-primary-rgb), 0.20);
       border-left: 3px solid var(--brand);
     }
 
@@ -224,7 +223,7 @@ interface Notification {
     .nt__item-icon {
       width: 42px; height: 42px;
       border-radius: 12px;
-      background: #F7F4F0;
+      background: var(--k-fill);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
@@ -232,10 +231,10 @@ interface Notification {
       font-size: 20px !important;
       width: 20px !important;
       height: 20px !important;
-      color: #B08060;
+      color: var(--k-text-3);
     }
     .nt__item-icon--unread {
-      background: rgba(224,123,57,0.10);
+      background: rgba(var(--k-primary-rgb), 0.10);
     }
     .nt__item-icon--unread mat-icon { color: var(--brand); }
 
@@ -245,17 +244,17 @@ interface Notification {
       font-family: var(--fd);
       font-size: 14px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 4px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .nt__item--unread .nt__item-titre { color: var(--navy); }
+    .nt__item--unread .nt__item-titre { color: var(--k-text-strong); }
     .nt__item-msg {
       font-family: var(--fb);
       font-size: 13px;
-      color: #6B4226;
+      color: var(--k-text-2);
       margin: 0 0 8px;
       line-height: 1.5;
       display: -webkit-box;
@@ -269,7 +268,7 @@ interface Notification {
       gap: 4px;
       font-family: var(--fb);
       font-size: 11px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin: 0;
     }
     .nt__item-date mat-icon {
@@ -285,7 +284,7 @@ interface Notification {
       background: var(--brand);
       flex-shrink: 0;
       margin-top: 4px;
-      box-shadow: 0 0 6px rgba(224,123,57,0.50);
+      box-shadow: 0 0 6px rgba(var(--k-primary-rgb), 0.50);
     }
 
     @media (max-width: 640px) {
