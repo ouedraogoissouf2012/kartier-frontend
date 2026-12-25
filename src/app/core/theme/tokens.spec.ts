@@ -1,58 +1,49 @@
+import { JetonAttendu, lireJeton } from './testing/jetons-css';
+
 /**
- * Valeurs de référence du Design System Savane Urbaine.
- * Ces constantes servent de source de vérité — si une valeur change dans styles.scss,
- * le test ici doit être mis à jour intentionnellement.
+ * Palette claire « Warm Community » du Design System Savane Urbaine (issue #2).
+ *
+ * Ces tests lisent les valeurs RÉELLEMENT calculées par Chrome à partir de `src/styles.scss` (voir
+ * `testing/jetons-css.ts`) : modifier une valeur dans la feuille de style sans mettre à jour cette table de
+ * référence fait échouer le test, et inversement.
  */
-const DESIGN_TOKENS = {
-  primary500: '#E07B39',
-  primary600: '#C0622A',
-  bg:         '#FDF6EC',
-  text:       '#1A0A00',
-  text2:      '#6B4226',
-};
+const PALETTE_CLAIRE: readonly JetonAttendu[] = [
+  ['--k-primary-500', '#E07B39', 'primaire terracotta'],
+  ['--k-primary-600', '#C0622A', 'primaire foncé (survol, dégradés)'],
+  ['--k-amber-500', '#F4A851', 'secondaire ambre chaud'],
+  ['--k-accent', '#7DA87B', 'accent vert sauge'],
+  ['--k-bg', '#FDF6EC', 'fond crème'],
+  ['--k-surface', '#FFFFFF', 'surface des cartes'],
+  ['--k-text', '#1A0A00', 'texte principal'],
+  ['--k-text-2', '#6B4226', 'texte secondaire'],
+];
 
-describe('Design tokens CSS — Warm Community', () => {
+/**
+ * Les composants antérieurs au design system utilisent `--k-green-*` : ces alias doivent désigner la palette
+ * terracotta, sinon ces composants changent de couleur sans que personne ne s'en aperçoive.
+ */
+const ALIAS_RETRO_COMPATIBLES: readonly JetonAttendu[] = [
+  ['--k-green-50', '#FCF0E8', 'alias de --k-primary-50'],
+  ['--k-green-500', '#E07B39', 'alias de --k-primary-500'],
+  ['--k-green-600', '#C0622A', 'alias de --k-primary-600'],
+  ['--k-green-700', '#A15020', 'alias de --k-primary-700'],
+];
+
+describe('Design tokens CSS — Warm Community (thème clair)', () => {
   beforeEach(() => {
-    // Simule les tokens CSS tels que définis dans styles.scss
-    Object.entries({
-      '--k-primary-500': DESIGN_TOKENS.primary500,
-      '--k-primary-600': DESIGN_TOKENS.primary600,
-      '--k-bg':          DESIGN_TOKENS.bg,
-      '--k-text':        DESIGN_TOKENS.text,
-      '--k-text-2':      DESIGN_TOKENS.text2,
-    }).forEach(([prop, val]) => {
-      document.documentElement.style.setProperty(prop, val);
+    // Le thème clair est celui de :root, en l'absence de [data-theme].
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  for (const [jeton, valeur, role] of PALETTE_CLAIRE) {
+    it(`${jeton} (${role}) vaut ${valeur}`, () => {
+      expect(lireJeton(jeton)).toBe(valeur);
     });
-  });
+  }
 
-  afterEach(() => {
-    ['--k-primary-500', '--k-primary-600', '--k-bg', '--k-text', '--k-text-2'].forEach(prop => {
-      document.documentElement.style.removeProperty(prop);
+  for (const [jeton, valeur, role] of ALIAS_RETRO_COMPATIBLES) {
+    it(`${jeton} (${role}) se résout en ${valeur}`, () => {
+      expect(lireJeton(jeton)).toBe(valeur);
     });
-  });
-
-  it('--k-primary-500 doit être le terracotta #E07B39', () => {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--k-primary-500').trim();
-    expect(val).toBe(DESIGN_TOKENS.primary500);
-  });
-
-  it('--k-primary-600 doit être #C0622A', () => {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--k-primary-600').trim();
-    expect(val).toBe(DESIGN_TOKENS.primary600);
-  });
-
-  it('--k-bg doit être le fond crème #FDF6EC', () => {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--k-bg').trim();
-    expect(val).toBe(DESIGN_TOKENS.bg);
-  });
-
-  it('--k-text doit être #1A0A00', () => {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--k-text').trim();
-    expect(val).toBe(DESIGN_TOKENS.text);
-  });
-
-  it('--k-text-2 doit être #6B4226', () => {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--k-text-2').trim();
-    expect(val).toBe(DESIGN_TOKENS.text2);
-  });
+  }
 });
