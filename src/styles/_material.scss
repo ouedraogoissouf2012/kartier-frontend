@@ -1,0 +1,25 @@
+// Thème Angular Material (M2) du design system « Savane Urbaine ».
+@use '@angular/material' as mat;
+@use 'palettes' as *;
+
+@include mat.core();
+
+$primary: mat.define-palette($kartier-terracotta, 500, 300, 700);
+$accent:  mat.define-palette($kartier-amber-warm, 500, 300, 700);
+$warn:    mat.define-palette(mat.$red-palette, 600);
+
+$theme: mat.define-light-theme((
+  color: (primary: $primary, accent: $accent, warn: $warn),
+  typography: mat.define-typography-config(
+    $font-family: 'Inter, sans-serif',
+    $headline-5: mat.define-typography-level(28px, 1.2, 700),
+    $headline-6: mat.define-typography-level(20px, 1.3, 600),
+    $subtitle-1: mat.define-typography-level(16px, 1.5, 500),
+    $body-1:     mat.define-typography-level(15px, 1.6, 400),
+    $body-2:     mat.define-typography-level(14px, 1.5, 400),
+    $button:     mat.define-typography-level(14px, 1, 600, 'Inter, sans-serif', 0.02em),
+  ),
+  density: 0,
+));
+
+@include mat.all-component-themes($theme);
