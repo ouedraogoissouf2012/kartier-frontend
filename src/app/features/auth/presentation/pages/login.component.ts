@@ -10,6 +10,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthUseCase } from '../../domain/usecases/auth.usecase';
 import { AuthRepository } from '../../data/repositories/auth.repository';
+import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
 
 @Component({
   selector: 'app-login',
@@ -17,7 +18,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
   imports: [
     CommonModule, ReactiveFormsModule, RouterLink,
     MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatProgressSpinnerModule, MatSnackBarModule, MatIconModule,
+    MatProgressSpinnerModule, MatSnackBarModule, MatIconModule, ThemeToggleComponent,
   ],
   template: `
     <div class="lp">
@@ -87,6 +88,8 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
 
       <!-- ── Panneau droit — Formulaire ──────────────────────────── -->
       <main class="lp__form-panel">
+
+        <app-theme-toggle class="lp__theme"></app-theme-toggle>
 
         <!-- Header mobile uniquement -->
         <div class="lp__mobile-header">
@@ -175,11 +178,9 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --navy-2: #141428;
-      --brand: #E07B39;
-      --brand-dk: #C0622A;
-      --amber: #F4A851;
+      --brand: var(--k-primary-500);
+      --brand-dk: var(--k-primary-600);
+      --amber: var(--k-star);
     }
 
     /* ── Layout split-screen ──────────────────────────────────────── */
@@ -193,7 +194,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     .lp__brand {
       width: 52%;
       flex-shrink: 0;
-      background: var(--navy);
+      background: var(--k-chrome);
       position: relative;
       overflow: hidden;
       display: flex;
@@ -210,12 +211,12 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     }
     .lp__brand-glow--1 {
       width: 500px; height: 500px;
-      background: rgba(224,123,57,0.18);
+      background: rgba(var(--k-primary-rgb), 0.18);
       top: -150px; right: -100px;
     }
     .lp__brand-glow--2 {
       width: 350px; height: 350px;
-      background: rgba(244,168,81,0.10);
+      background: rgba(var(--k-amber-rgb), 0.10);
       bottom: -80px; left: -60px;
     }
 
@@ -235,23 +236,24 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-family: var(--fd);
       font-size: 22px;
       font-weight: 700;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       letter-spacing: -0.03em;
       margin-bottom: 56px;
     }
-    .lp__logo--dark { color: var(--navy); }
+    .lp__logo--dark { color: var(--k-text-strong); }
     .lp__logo--dark .lp__logo-icon { background: linear-gradient(135deg, var(--brand), var(--brand-dk)); }
+    .lp__logo--dark .lp__logo-icon mat-icon { color: var(--k-on-primary); }
 
     .lp__logo-icon {
       width: 40px; height: 40px;
       border-radius: 12px;
-      background: rgba(255,255,255,0.12);
+      background: rgba(var(--k-on-chrome-rgb), 0.12);
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid rgba(255,255,255,0.15);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.15);
     }
     .lp__logo-icon--sm { width: 34px; height: 34px; border-radius: 10px; }
     .lp__logo-icon mat-icon {
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       font-size: 22px !important;
       width: 22px !important;
       height: 22px !important;
@@ -264,7 +266,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-family: var(--fb);
       font-size: 14px;
       font-weight: 500;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       letter-spacing: 0.08em;
       text-transform: uppercase;
       margin: 0 0 12px;
@@ -279,7 +281,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-family: var(--fb);
       font-size: clamp(14px, 1.5vw, 20px);
       font-weight: 300;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       letter-spacing: 0.01em;
       line-height: 2;
     }
@@ -290,7 +292,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-weight: 700;
       letter-spacing: -0.04em;
       line-height: 0.9;
-      background: linear-gradient(110deg, #E07B39 0%, #F4A851 40%, #FFD080 60%, #E07B39 100%);
+      background: linear-gradient(110deg, var(--k-primary-500) 0%, var(--k-amber-500) 40%, var(--k-highlight) 60%, var(--k-primary-500) 100%);
       background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -312,12 +314,12 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     .lp__av {
       width: 34px; height: 34px;
       border-radius: 50%;
-      border: 2px solid var(--navy);
+      border: 2px solid var(--k-chrome);
       display: flex; align-items: center; justify-content: center;
       font-family: var(--fd);
       font-size: 13px;
       font-weight: 700;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       margin-left: -8px;
     }
     .lp__av:first-child { margin-left: 0; }
@@ -329,23 +331,23 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     .lp__trust-text {
       font-family: var(--fb);
       font-size: 13px;
-      color: rgba(255,255,255,0.55);
+      color: rgba(var(--k-on-chrome-rgb), 0.55);
       line-height: 1.4;
     }
-    .lp__trust-text strong { color: rgba(255,255,255,0.9); font-weight: 600; }
+    .lp__trust-text strong { color: rgba(var(--k-on-chrome-rgb), 0.9); font-weight: 600; }
     .lp__stars {
       font-size: 12px;
       color: var(--amber);
     }
-    .lp__stars span { color: rgba(255,255,255,0.5); }
+    .lp__stars span { color: rgba(var(--k-on-chrome-rgb), 0.5); }
 
     /* Cartes déco */
     .lp__deco { position: relative; height: 140px; }
 
     .lp__deco-card {
       position: absolute;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(var(--k-on-chrome-rgb), 0.05);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.10);
       border-radius: 16px;
       padding: 14px 16px;
       display: flex;
@@ -367,8 +369,8 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     .lp__deco-icon {
       width: 38px; height: 38px;
       border-radius: 10px;
-      background: rgba(224,123,57,0.18);
-      border: 1px solid rgba(224,123,57,0.25);
+      background: rgba(var(--k-primary-rgb), 0.18);
+      border: 1px solid rgba(var(--k-primary-rgb), 0.25);
       display: flex; align-items: center; justify-content: center;
       font-size: 18px;
       flex-shrink: 0;
@@ -379,7 +381,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-family: var(--fb);
       font-size: 13px;
       font-weight: 600;
-      color: rgba(255,255,255,0.9);
+      color: rgba(var(--k-on-chrome-rgb), 0.9);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -388,7 +390,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       display: block;
       font-family: var(--fb);
       font-size: 11px;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       margin-top: 2px;
     }
     .lp__deco-badge {
@@ -396,8 +398,8 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-size: 10px;
       font-weight: 700;
       color: var(--brand);
-      background: rgba(224,123,57,0.15);
-      border: 1px solid rgba(224,123,57,0.25);
+      background: rgba(var(--k-primary-rgb), 0.15);
+      border: 1px solid rgba(var(--k-primary-rgb), 0.25);
       border-radius: 6px;
       padding: 3px 8px;
       white-space: nowrap;
@@ -407,7 +409,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     /* ── Panneau droit — Form ─────────────────────────────────────── */
     .lp__form-panel {
       flex: 1;
-      background: #FDFAF7;
+      background: var(--k-canvas-2);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -435,13 +437,13 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-size: clamp(26px, 3vw, 34px);
       font-weight: 700;
       letter-spacing: -0.04em;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 8px;
     }
     .lp__form-sub {
       font-family: var(--fb);
       font-size: 14px;
-      color: #6B4226;
+      color: var(--k-text-2);
       margin: 0;
     }
 
@@ -452,7 +454,7 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       gap: 4px;
     }
     .lp__field { width: 100%; }
-    .lp__field-icon { color: #B08060 !important; }
+    .lp__field-icon { color: var(--k-text-3) !important; }
 
     .lp__btn-submit {
       width: 100%;
@@ -462,19 +464,19 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-weight: 700 !important;
       border-radius: 16px !important;
       margin-top: 12px;
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
       letter-spacing: 0.01em;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       gap: 8px;
-      box-shadow: 0 6px 24px rgba(224,123,57,0.40) !important;
+      box-shadow: 0 6px 24px rgba(var(--k-primary-rgb), 0.40) !important;
       transition: all 0.25s cubic-bezier(0.4,0,0.2,1) !important;
     }
     .lp__btn-submit:hover:not([disabled]) {
       transform: translateY(-2px);
-      box-shadow: 0 10px 32px rgba(224,123,57,0.50) !important;
+      box-shadow: 0 10px 32px rgba(var(--k-primary-rgb), 0.50) !important;
     }
     .lp__btn-submit[disabled] { opacity: 0.55; }
     .lp__btn-arrow {
@@ -491,13 +493,13 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       margin: 24px 0;
       font-family: var(--fb);
       font-size: 13px;
-      color: #B08060;
+      color: var(--k-text-3);
     }
     .lp__divider::before, .lp__divider::after {
       content: '';
       flex: 1;
       height: 1px;
-      background: #E8D5C0;
+      background: var(--k-border);
     }
 
     /* Guest btn */
@@ -508,10 +510,10 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       gap: 8px;
       width: 100%;
       height: 50px;
-      border: 1.5px solid #E8D5C0;
+      border: 1.5px solid var(--k-border);
       border-radius: 16px;
-      background: white;
-      color: #6B4226;
+      background: var(--k-card);
+      color: var(--k-text-2);
       font-family: var(--fb);
       font-size: 14px;
       font-weight: 500;
@@ -522,14 +524,14 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       font-size: 18px !important;
       width: 18px !important;
       height: 18px !important;
-      color: #B08060;
+      color: var(--k-text-3);
     }
     .lp__btn-guest:hover {
-      border-color: #E07B39;
-      background: #FCF0E8;
-      color: #C0622A;
+      border-color: var(--k-primary-500);
+      background: var(--k-primary-50);
+      color: var(--k-primary-600);
     }
-    .lp__btn-guest:hover mat-icon { color: #E07B39; }
+    .lp__btn-guest:hover mat-icon { color: var(--k-primary-500); }
 
     /* Register hint */
     .lp__register-hint {
@@ -537,14 +539,17 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
       text-align: center;
       font-family: var(--fb);
       font-size: 14px;
-      color: #6B4226;
+      color: var(--k-text-2);
     }
     .lp__register-link {
-      color: #E07B39;
+      color: var(--k-primary-500);
       font-weight: 700;
       text-decoration: none;
     }
     .lp__register-link:hover { text-decoration: underline; }
+
+    /* Bascule de thème, en haut à droite du panneau du formulaire */
+    .lp__theme { position: absolute; top: 16px; right: 16px; color: var(--k-text-2); }
 
     /* ── Responsive ───────────────────────────────────────────────── */
     @media (max-width: 900px) {

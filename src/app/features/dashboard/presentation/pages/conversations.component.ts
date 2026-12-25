@@ -59,7 +59,7 @@ interface ConversationSummary {
             <span *ngIf="c.dernierMessage.contenu.length > 60">...</span>
           </span>
           <ng-template #aucun>
-            <span style="color:#aaa">Aucun message</span>
+            <span class="aucun">Aucun message</span>
           </ng-template>
         </td>
       </ng-container>
@@ -82,7 +82,8 @@ interface ConversationSummary {
   styles: [`
     .full-width { width: 100%; }
     .center { display:flex; justify-content:center; padding:48px; }
-    .empty { text-align:center; color:#888; padding:32px; }
+    .empty { text-align:center; color: var(--k-text-3); padding:32px; }
+    .aucun { color: var(--k-text-3); }
     h2 { margin-bottom: 24px; }
   `],
 })

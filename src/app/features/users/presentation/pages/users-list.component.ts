@@ -50,10 +50,10 @@ interface PrestataireProfile {
         <td mat-cell *matCellDef="let u">
           <div style="display:flex; align-items:center; gap:8px;">
             <strong>{{ u.nom }}</strong>
-            <mat-icon *ngIf="u.verifie" style="color:#388e3c; font-size:18px; height:18px; width:18px;"
+            <mat-icon *ngIf="u.verifie" class="verifie-icon"
               title="Prestataire vérifié">verified</mat-icon>
           </div>
-          <div style="font-size:12px; color:#888">{{ u.email }}</div>
+          <div class="email">{{ u.email }}</div>
         </td>
       </ng-container>
 
@@ -88,7 +88,7 @@ interface PrestataireProfile {
           <button mat-icon-button *ngIf="u.role === 'PRESTATAIRE'"
             (click)="toggleVerifie(u)"
             [title]="u.verifie ? 'Retirer la vérification' : 'Marquer comme vérifié'"
-            [style.color]="u.verifie ? '#388e3c' : '#bdbdbd'">
+            [class.verifie-actif]="u.verifie" class="verifie-bouton">
             <mat-icon>{{ u.verifie ? 'verified' : 'verified_outlined' }}</mat-icon>
           </button>
         </td>
@@ -131,18 +131,22 @@ interface PrestataireProfile {
   `,
   styles: [`
     .page-header { display:flex; align-items:center; gap:16px; margin-bottom:24px; }
-    .count { color:#888; font-size:14px; }
+    .count { color: var(--k-text-3); font-size:14px; }
+    .verifie-icon { color: var(--k-success); font-size:18px; height:18px; width:18px; }
+    .email { font-size:12px; color: var(--k-text-3); }
+    .verifie-bouton { color: var(--k-text-3); }
+    .verifie-bouton.verifie-actif { color: var(--k-success); }
     .full-width { width:100%; }
     .center { display:flex; justify-content:center; padding:48px; }
     .inactive-row { opacity: 0.5; }
     .profile-panel {
-      margin-top: 24px; padding: 20px; border: 1px solid #e0e0e0;
-      border-radius: 12px; background: #fafafa;
+      margin-top: 24px; padding: 20px; border: 1px solid var(--k-card-border);
+      border-radius: 12px; background: var(--k-fill-2);
     }
     .panel-header { display:flex; justify-content:space-between; align-items:center; }
     .panel-header h3 { margin:0; }
-    .service-item { padding: 8px 0; border-bottom: 1px solid #eee; font-size:14px; }
-    p { display:flex; align-items:center; gap:6px; color:#555; }
+    .service-item { padding: 8px 0; border-bottom: 1px solid var(--k-divider); font-size:14px; }
+    p { display:flex; align-items:center; gap:6px; color: var(--k-text-2); }
   `],
 })
 export class UsersListComponent implements OnInit {

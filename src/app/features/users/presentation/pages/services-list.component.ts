@@ -103,8 +103,8 @@ import {
     .filter-field { width: 200px; }
     .full-width { width: 100%; }
     .center { display: flex; justify-content: center; padding: 48px; }
-    .error-msg { color: red; padding: 16px; }
-    .empty { text-align: center; color: #888; padding: 32px; }
+    .error-msg { color: var(--k-danger); padding: 16px; }
+    .empty { text-align: center; color: var(--k-text-3); padding: 32px; }
   `],
 })
 export class ServicesListComponent implements OnInit {

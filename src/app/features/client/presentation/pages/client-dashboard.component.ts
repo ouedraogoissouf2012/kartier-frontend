@@ -3,11 +3,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
+import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
 
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [MatIconModule, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [MatIconModule, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent],
   template: `
     <div class="cd-shell">
 
@@ -64,6 +65,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
               <span class="cd-user-badge">Client</span>
             </div>
           </div>
+          <app-theme-toggle class="cd-theme"></app-theme-toggle>
           <button mat-icon-button class="cd-logout" (click)="logout()" title="Déconnexion">
             <mat-icon>logout</mat-icon>
           </button>
@@ -84,16 +86,16 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
-      --brand-dk: #C0622A;
-      --accent: #7DA87B;
+      --brand: var(--k-primary-500);
+      --brand-dk: var(--k-primary-600);
+      --accent: var(--k-accent);
     }
 
     .cd-shell {
       display: flex;
       height: 100vh;
-      background: #F7F4F0;
+      background-color: var(--k-canvas);
+      background-image: var(--k-ambiance);
       font-family: var(--fb);
     }
 
@@ -101,10 +103,11 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .cd-sidebar {
       width: 264px;
       flex-shrink: 0;
-      background: var(--navy);
+      background: var(--k-chrome);
+      backdrop-filter: var(--k-glass-blur);
       display: flex;
       flex-direction: column;
-      box-shadow: 4px 0 32px rgba(0,0,0,0.25);
+      box-shadow: var(--k-chrome-shadow);
       z-index: 20;
     }
 
@@ -114,7 +117,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       align-items: center;
       gap: 12px;
       padding: 24px 20px;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(var(--k-on-chrome-rgb), 0.06);
     }
     .cd-brand-icon {
       width: 42px; height: 42px;
@@ -122,10 +125,10 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       background: linear-gradient(135deg, var(--brand), var(--brand-dk));
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(224,123,57,0.35);
+      box-shadow: 0 4px 12px rgba(var(--k-primary-rgb), 0.35);
     }
     .cd-brand-icon mat-icon {
-      color: white;
+      color: var(--k-on-primary);
       font-size: 22px !important;
       width: 22px !important; height: 22px !important;
     }
@@ -135,7 +138,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       font-family: var(--fd);
       font-size: 16px;
       font-weight: 700;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       letter-spacing: -0.02em;
     }
     .cd-brand-role {
@@ -161,7 +164,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       font-family: var(--fb);
       font-size: 10px;
       font-weight: 700;
-      color: rgba(255,255,255,0.25);
+      color: rgba(var(--k-on-chrome-rgb), 0.25);
       text-transform: uppercase;
       letter-spacing: 0.10em;
       padding: 0 8px;
@@ -174,7 +177,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       gap: 12px;
       padding: 10px 12px;
       border-radius: 12px;
-      color: rgba(255,255,255,0.5);
+      color: rgba(var(--k-on-chrome-rgb), 0.5);
       font-family: var(--fb);
       font-size: 14px;
       font-weight: 500;
@@ -182,21 +185,21 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       transition: all 0.18s ease;
     }
     .cd-nav-item:hover {
-      background: rgba(255,255,255,0.06);
-      color: rgba(255,255,255,0.85);
+      background: rgba(var(--k-on-chrome-rgb), 0.06);
+      color: rgba(var(--k-on-chrome-rgb), 0.85);
     }
     .cd-nav-item--active {
-      background: rgba(224,123,57,0.12) !important;
+      background: rgba(var(--k-primary-rgb), 0.12) !important;
       color: var(--brand) !important;
       font-weight: 600;
     }
-    .cd-nav-item--active .cd-nav-icon { background: rgba(224,123,57,0.18) !important; }
+    .cd-nav-item--active .cd-nav-icon { background: rgba(var(--k-primary-rgb), 0.18) !important; }
     .cd-nav-item--active .cd-nav-icon mat-icon { color: var(--brand) !important; }
 
     .cd-nav-icon {
       width: 34px; height: 34px;
       border-radius: 9px;
-      background: rgba(255,255,255,0.05);
+      background: rgba(var(--k-on-chrome-rgb), 0.05);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
       transition: background 0.18s;
@@ -204,16 +207,16 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .cd-nav-icon mat-icon {
       font-size: 18px !important;
       width: 18px !important; height: 18px !important;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       transition: color 0.18s;
     }
-    .cd-nav-item:hover .cd-nav-icon { background: rgba(255,255,255,0.08); }
-    .cd-nav-item:hover .cd-nav-icon mat-icon { color: rgba(255,255,255,0.80); }
+    .cd-nav-item:hover .cd-nav-icon { background: rgba(var(--k-on-chrome-rgb), 0.08); }
+    .cd-nav-item:hover .cd-nav-icon mat-icon { color: rgba(var(--k-on-chrome-rgb), 0.80); }
 
     /* Footer */
     .cd-footer {
       padding: 14px 12px;
-      border-top: 1px solid rgba(255,255,255,0.06);
+      border-top: 1px solid rgba(var(--k-on-chrome-rgb), 0.06);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -222,8 +225,8 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     .cd-avatar {
       width: 36px; height: 36px;
       border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), #5A8A58);
-      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--k-accent-dk));
+      color: rgb(var(--k-on-chrome-rgb));
       font-family: var(--fd);
       font-size: 15px;
       font-weight: 700;
@@ -236,7 +239,7 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
       font-family: var(--fb);
       font-size: 13px;
       font-weight: 600;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -251,16 +254,19 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     }
 
     .cd-logout {
-      color: rgba(255,255,255,0.3) !important;
+      color: rgba(var(--k-on-chrome-rgb), 0.3) !important;
       transition: color 0.18s !important;
     }
-    .cd-logout:hover { color: rgba(255,255,255,0.80) !important; }
+    .cd-logout:hover { color: rgba(var(--k-on-chrome-rgb), 0.80) !important; }
+    .cd-theme { color: rgba(var(--k-on-chrome-rgb), 0.45); transition: color 0.18s; }
+    .cd-theme:hover { color: rgba(var(--k-on-chrome-rgb), 0.80); }
 
     /* ── Contenu ─────────────────────────────────────────────────── */
     .cd-main {
       flex: 1;
       overflow-y: auto;
-      background: #F7F4F0;
+      background-color: var(--k-canvas);
+      background-image: var(--k-ambiance);
     }
   `],
 })

@@ -115,8 +115,7 @@ interface Demande {
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
+      --brand: var(--k-primary-500);
       display: block;
       padding: 32px 40px;
       font-family: var(--fb);
@@ -136,10 +135,10 @@ interface Demande {
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 4px;
     }
-    .dr__sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0; }
+    .dr__sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
     .dr__count-pills { display: flex; gap: 10px; flex-wrap: wrap; }
     .dr__pill {
       display: inline-flex;
@@ -152,8 +151,8 @@ interface Demande {
       font-weight: 600;
     }
     .dr__pill mat-icon { font-size: 15px !important; width: 15px !important; height: 15px !important; }
-    .dr__pill--blue { background: #EFF6FF; color: #1D4ED8; }
-    .dr__pill--brand { background: #FCF0E8; color: var(--brand); }
+    .dr__pill--blue { background: var(--k-info-bg); color: var(--k-info-text); }
+    .dr__pill--brand { background: var(--k-primary-50); color: var(--brand); }
 
     /* Loader / Empty */
     .dr__loader { display: flex; justify-content: center; padding: 64px; }
@@ -167,19 +166,19 @@ interface Demande {
     .dr__empty-icon {
       width: 80px; height: 80px;
       border-radius: 24px;
-      background: #F7F4F0;
+      background: var(--k-fill);
       display: flex; align-items: center; justify-content: center;
       margin-bottom: 20px;
     }
-    .dr__empty-icon mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: #B08060; }
+    .dr__empty-icon mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: var(--k-text-3); }
     .dr__empty-title {
       font-family: var(--fd);
       font-size: 18px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 8px;
     }
-    .dr__empty-sub { font-family: var(--fb); font-size: 14px; color: #B08060; margin: 0; }
+    .dr__empty-sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
 
     /* ── Cards grid ─────────────────────────────────────────────── */
     .dr__grid {
@@ -189,17 +188,17 @@ interface Demande {
     }
 
     .dr__card {
-      background: white;
+      background: var(--k-card);
       border-radius: 20px;
-      border: 1px solid #EDE8E0;
+      border: 1px solid var(--k-card-border);
       overflow: hidden;
       transition: box-shadow 0.2s ease, transform 0.2s ease;
     }
-    .dr__card:hover { box-shadow: 0 8px 24px rgba(26,10,0,0.08); transform: translateY(-1px); }
-    .dr__card--ouverte { border-left: 3px solid #3B82F6; }
+    .dr__card:hover { box-shadow: 0 8px 24px rgba(var(--k-shadow-rgb), 0.08); transform: translateY(-1px); }
+    .dr__card--ouverte { border-left: 3px solid var(--k-info); }
     .dr__card--en_cours { border-left: 3px solid var(--brand); }
-    .dr__card--terminee { border-left: 3px solid #059669; }
-    .dr__card--annulee  { border-left: 3px solid #94A3B8; opacity: 0.7; }
+    .dr__card--terminee { border-left: 3px solid var(--k-success); }
+    .dr__card--annulee  { border-left: 3px solid var(--k-neutral); opacity: 0.7; }
 
     /* Card head */
     .dr__card-head {
@@ -211,7 +210,7 @@ interface Demande {
     .dr__cat-icon {
       width: 44px; height: 44px;
       border-radius: 12px;
-      background: #F7F4F0;
+      background: var(--k-fill);
       display: flex; align-items: center; justify-content: center;
       font-size: 22px;
       flex-shrink: 0;
@@ -222,7 +221,7 @@ interface Demande {
       font-family: var(--fd);
       font-size: 15px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -232,7 +231,7 @@ interface Demande {
       display: block;
       font-family: var(--fb);
       font-size: 12px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin-top: 2px;
     }
 
@@ -246,17 +245,17 @@ interface Demande {
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .dr__statut--ouverte  { background: #EFF6FF; color: #1D4ED8; }
-    .dr__statut--en_cours { background: #FCF0E8; color: var(--brand); }
-    .dr__statut--terminee { background: #F0FDF4; color: #059669; }
-    .dr__statut--annulee  { background: #F1F5F9; color: #94A3B8; }
+    .dr__statut--ouverte  { background: var(--k-info-bg); color: var(--k-info-text); }
+    .dr__statut--en_cours { background: var(--k-primary-50); color: var(--brand); }
+    .dr__statut--terminee { background: var(--k-success-bg); color: var(--k-success); }
+    .dr__statut--annulee  { background: var(--k-neutral-bg); color: var(--k-neutral); }
 
     /* Body */
-    .dr__card-body { padding: 0 20px 12px; border-top: 1px solid #F5F0EC; margin-top: 0; }
+    .dr__card-body { padding: 0 20px 12px; border-top: 1px solid var(--k-divider); margin-top: 0; }
     .dr__desc {
       font-family: var(--fb);
       font-size: 13px;
-      color: #6B4226;
+      color: var(--k-text-2);
       margin: 12px 0 6px;
       line-height: 1.5;
     }
@@ -266,7 +265,7 @@ interface Demande {
       gap: 4px;
       font-family: var(--fb);
       font-size: 12px;
-      color: #B08060;
+      color: var(--k-text-3);
       margin: 4px 0 0;
     }
     .dr__addr mat-icon { font-size: 14px !important; width: 14px !important; height: 14px !important; }
@@ -277,7 +276,7 @@ interface Demande {
       align-items: center;
       justify-content: space-between;
       padding: 12px 20px;
-      border-top: 1px solid #F5F0EC;
+      border-top: 1px solid var(--k-divider);
       gap: 12px;
     }
     .dr__date {
@@ -286,7 +285,7 @@ interface Demande {
       gap: 4px;
       font-family: var(--fb);
       font-size: 11px;
-      color: #B08060;
+      color: var(--k-text-3);
     }
     .dr__date mat-icon { font-size: 13px !important; width: 13px !important; height: 13px !important; }
 
@@ -305,18 +304,18 @@ interface Demande {
     }
     .dr__btn mat-icon { font-size: 15px !important; width: 15px !important; height: 15px !important; }
     .dr__btn--accept {
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
-      box-shadow: 0 2px 8px rgba(224,123,57,0.30) !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
+      box-shadow: 0 2px 8px rgba(var(--k-primary-rgb), 0.30) !important;
     }
     .dr__btn--refuse {
-      color: #EF4444 !important;
-      border-color: #FECACA !important;
+      color: var(--k-danger) !important;
+      border-color: var(--k-danger-border) !important;
     }
     .dr__btn--done {
-      background: linear-gradient(135deg, #059669, #047857) !important;
-      color: white !important;
-      box-shadow: 0 2px 8px rgba(5,150,105,0.25) !important;
+      background: linear-gradient(135deg, var(--k-success), var(--k-success-dk)) !important;
+      color: var(--k-on-success) !important;
+      box-shadow: 0 2px 8px rgba(var(--k-success-rgb), 0.25) !important;
     }
 
     @media (max-width: 640px) {

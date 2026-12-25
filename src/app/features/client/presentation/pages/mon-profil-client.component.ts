@@ -132,9 +132,8 @@ import { Router } from '@angular/router';
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
-      --accent: #7DA87B;
+      --brand: var(--k-primary-500);
+      --accent: var(--k-accent);
       display: block;
       padding: 32px 40px;
       font-family: var(--fb);
@@ -144,7 +143,7 @@ import { Router } from '@angular/router';
 
     /* ── Hero ───────────────────────────────────────────────────── */
     .cp__hero {
-      background: var(--navy);
+      background: var(--k-chrome);
       border-radius: 24px;
       padding: 32px;
       margin-bottom: 24px;
@@ -158,27 +157,27 @@ import { Router } from '@angular/router';
     .cp__avatar {
       width: 72px; height: 72px;
       border-radius: 20px;
-      background: linear-gradient(135deg, #7DA87B, #5A8A58);
-      color: white;
+      background: linear-gradient(135deg, var(--k-accent), var(--k-accent-dk));
+      color: rgb(var(--k-on-chrome-rgb));
       font-family: var(--fd);
       font-size: 28px;
       font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(125,168,123,0.35);
+      box-shadow: 0 8px 20px rgba(var(--k-accent-rgb), 0.35);
     }
     .cp__hero-name {
       font-family: var(--fd);
       font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       margin: 0 0 4px;
     }
     .cp__hero-email {
       font-family: var(--fb);
       font-size: 13px;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       margin: 0 0 8px;
     }
     .cp__badge {
@@ -188,8 +187,8 @@ import { Router } from '@angular/router';
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--accent);
-      background: rgba(125,168,123,0.15);
-      border: 1px solid rgba(125,168,123,0.25);
+      background: rgba(var(--k-accent-rgb), 0.15);
+      border: 1px solid rgba(var(--k-accent-rgb), 0.25);
       border-radius: 6px;
       padding: 3px 10px;
     }
@@ -206,18 +205,18 @@ import { Router } from '@angular/router';
       gap: 12px;
       padding: 12px 14px;
       border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.07);
+      background: rgba(var(--k-on-chrome-rgb), 0.04);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.07);
       text-decoration: none;
-      color: rgba(255,255,255,0.7);
+      color: rgba(var(--k-on-chrome-rgb), 0.7);
       font-family: var(--fb);
       font-size: 13px;
       font-weight: 500;
       transition: all 0.18s ease;
     }
     .cp__shortcut:hover {
-      background: rgba(255,255,255,0.08);
-      color: white;
+      background: rgba(var(--k-on-chrome-rgb), 0.08);
+      color: rgb(var(--k-on-chrome-rgb));
     }
     .cp__shortcut span { flex: 1; }
     .cp__shortcut-icon {
@@ -227,23 +226,23 @@ import { Router } from '@angular/router';
       flex-shrink: 0;
     }
     .cp__shortcut-icon mat-icon { font-size: 16px !important; width: 16px !important; height: 16px !important; }
-    .cp__shortcut-icon--brand { background: rgba(224,123,57,0.15); }
+    .cp__shortcut-icon--brand { background: rgba(var(--k-primary-rgb), 0.15); }
     .cp__shortcut-icon--brand mat-icon { color: var(--brand); }
-    .cp__shortcut-icon--blue { background: rgba(59,130,246,0.15); }
-    .cp__shortcut-icon--blue mat-icon { color: #60A5FA; }
-    .cp__shortcut-icon--green { background: rgba(125,168,123,0.15); }
+    .cp__shortcut-icon--blue { background: rgba(var(--k-info-rgb), 0.15); }
+    .cp__shortcut-icon--blue mat-icon { color: var(--k-info-400); }
+    .cp__shortcut-icon--green { background: rgba(var(--k-accent-rgb), 0.15); }
     .cp__shortcut-icon--green mat-icon { color: var(--accent); }
-    .cp__shortcut-arrow { font-size: 14px !important; width: 14px !important; height: 14px !important; color: rgba(255,255,255,0.25); }
+    .cp__shortcut-arrow { font-size: 14px !important; width: 14px !important; height: 14px !important; color: rgba(var(--k-on-chrome-rgb), 0.25); }
 
     /* ── Sections ────────────────────────────────────────────────── */
     .cp__section {
-      background: white;
+      background: var(--k-card);
       border-radius: 20px;
       padding: 28px;
       margin-bottom: 16px;
-      border: 1px solid #EDE8E0;
+      border: 1px solid var(--k-card-border);
     }
-    .cp__section--danger { border-color: #FECACA; background: #FFFBFB; }
+    .cp__section--danger { border-color: var(--k-danger-border); background: var(--k-danger-bg); }
     .cp__section-head {
       display: flex;
       align-items: flex-start;
@@ -253,29 +252,29 @@ import { Router } from '@angular/router';
     .cp__section-icon {
       width: 44px; height: 44px;
       border-radius: 12px;
-      background: rgba(224,123,57,0.10);
+      background: rgba(var(--k-primary-rgb), 0.10);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
     .cp__section-icon mat-icon { color: var(--brand); font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .cp__section-icon--red { background: rgba(239,68,68,0.10); }
-    .cp__section-icon--red mat-icon { color: #EF4444; }
+    .cp__section-icon--red { background: rgba(var(--k-danger-rgb), 0.10); }
+    .cp__section-icon--red mat-icon { color: var(--k-danger); }
 
     .cp__section-title {
       font-family: var(--fd);
       font-size: 17px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--k-text-strong);
       margin: 0 0 4px;
     }
-    .cp__section-title--red { color: #B91C1C; }
-    .cp__section-sub { font-family: var(--fb); font-size: 13px; color: #B08060; margin: 0; }
+    .cp__section-title--red { color: var(--k-danger-strong); }
+    .cp__section-sub { font-family: var(--fb); font-size: 13px; color: var(--k-text-3); margin: 0; }
 
     /* Form */
     .cp__form { display: flex; flex-direction: column; gap: 8px; }
     .cp__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .cp__field { width: 100%; }
-    .cp__fi { color: #B08060 !important; }
+    .cp__fi { color: var(--k-text-3) !important; }
 
     .cp__form-actions { display: flex; margin-top: 4px; }
     .cp__btn-save {
@@ -284,13 +283,13 @@ import { Router } from '@angular/router';
       font-size: 14px !important;
       font-weight: 700 !important;
       border-radius: 14px !important;
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
       display: flex !important;
       align-items: center !important;
       gap: 8px;
       padding: 0 24px !important;
-      box-shadow: 0 4px 16px rgba(224,123,57,0.25) !important;
+      box-shadow: 0 4px 16px rgba(var(--k-primary-rgb), 0.25) !important;
       transition: all 0.2s ease !important;
     }
     .cp__btn-save:hover:not([disabled]) { transform: translateY(-1px); }
@@ -303,8 +302,8 @@ import { Router } from '@angular/router';
       font-weight: 600 !important;
       height: 44px !important;
       border-radius: 12px !important;
-      color: #EF4444 !important;
-      border-color: #FECACA !important;
+      color: var(--k-danger) !important;
+      border-color: var(--k-danger-border) !important;
       display: flex !important;
       align-items: center !important;
       gap: 8px;

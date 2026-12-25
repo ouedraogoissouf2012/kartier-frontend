@@ -5,6 +5,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { environment } from '../../../../../environments/environment';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { appliquerThemeDeTest, couleurDe } from '../../../../core/theme/testing/theme-de-test';
 
 describe('ExplorerComponent', () => {
   let fixture: ComponentFixture<ExplorerComponent>;
@@ -260,5 +261,53 @@ describe('ExplorerComponent', () => {
 
     const btns = fixture.nativeElement.querySelectorAll('.k-btn-card');
     expect(btns.length).toBe(6);
+  });
+});
+
+/** L'explorer consomme les jetons « vitrine » du design system : son rendu suit le thème (issue #2). */
+describe('ExplorerComponent — thème', () => {
+  let fixture: ComponentFixture<ExplorerComponent>;
+  let rendu: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ExplorerComponent, NoopAnimationsModule],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ExplorerComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(`${environment.apiUrl}/services`).flush([]);
+    fixture.detectChanges();
+    rendu = fixture.nativeElement;
+  });
+
+  afterEach(() => appliquerThemeDeTest(false));
+
+  it('propose la bascule de thème dans la barre de navigation, visible aussi sur mobile', () => {
+    expect(rendu.querySelector('.k-nav__ctas app-theme-toggle button[aria-label="Thème sombre"]')).not.toBeNull();
+  });
+
+  it('thème clair : héros, titres, sections et cartes gardent leurs couleurs d’origine', () => {
+    appliquerThemeDeTest(false);
+    expect(couleurDe(rendu, '.k-hero', 'backgroundColor')).toBe('rgb(26, 26, 46)');
+    expect(couleurDe(rendu, '.k-section__title', 'color')).toBe('rgb(26, 26, 46)');
+    expect(couleurDe(rendu, '.k-svc-section', 'backgroundColor')).toBe('rgb(247, 245, 240)');
+    expect(couleurDe(rendu, '.k-card', 'backgroundColor')).toBe('rgb(255, 255, 255)');
+    expect(couleurDe(rendu, '.k-card__desc', 'color')).toBe('rgb(107, 107, 128)');
+  });
+
+  it('thème sombre : fond sombre, titres clairs, cartes en verre', () => {
+    appliquerThemeDeTest(true);
+    expect(couleurDe(rendu, '.k-hero', 'backgroundColor')).toBe('rgb(10, 10, 15)');
+    expect(couleurDe(rendu, '.k-section__title', 'color')).toBe('rgb(240, 240, 255)');
+    expect(couleurDe(rendu, '.k-svc-section', 'backgroundColor')).toBe('rgb(16, 16, 24)');
+    expect(couleurDe(rendu, '.k-card', 'backgroundColor')).toBe('rgba(255, 255, 255, 0.08)');
+    expect(couleurDe(rendu, '.k-card__desc', 'color')).toBe('rgb(160, 160, 184)');
+  });
+
+  it('thème sombre : le bouton de carte (fond inversé) garde un texte lisible', () => {
+    appliquerThemeDeTest(true);
+    expect(couleurDe(rendu, '.k-btn-card', 'backgroundColor')).toBe('rgb(240, 240, 255)');
+    expect(couleurDe(rendu, '.k-btn-card', 'color')).toBe('rgb(10, 10, 15)');
   });
 });

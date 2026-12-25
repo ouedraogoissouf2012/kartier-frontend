@@ -13,6 +13,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthUseCase } from '../../domain/usecases/auth.usecase';
 import { AuthRepository } from '../../data/repositories/auth.repository';
+import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
   const password = control.get('password')?.value;
@@ -26,7 +27,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   imports: [
     CommonModule, ReactiveFormsModule, RouterLink,
     MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatProgressSpinnerModule, MatSnackBarModule, MatIconModule,
+    MatProgressSpinnerModule, MatSnackBarModule, MatIconModule, ThemeToggleComponent,
   ],
   template: `
     <div class="rp">
@@ -43,6 +44,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
           </div>
           <span>Kartier</span>
         </a>
+        <app-theme-toggle class="rp__theme"></app-theme-toggle>
         <a routerLink="/auth/login" class="rp__back-link">
           Déjà un compte ?
           <mat-icon>arrow_forward</mat-icon>
@@ -185,16 +187,14 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --navy: #0D0D1A;
-      --brand: #E07B39;
-      --brand-dk: #C0622A;
-      --amber: #F4A851;
+      --brand: var(--k-primary-500);
+      --brand-dk: var(--k-primary-600);
     }
 
     /* ── Page ─────────────────────────────────────────────────────── */
     .rp {
       min-height: 100vh;
-      background: var(--navy);
+      background: var(--k-chrome);
       display: flex;
       flex-direction: column;
       position: relative;
@@ -211,12 +211,12 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
     }
     .rp__glow--1 {
       width: 600px; height: 600px;
-      background: rgba(224,123,57,0.13);
+      background: rgba(var(--k-primary-rgb), 0.13);
       top: -200px; right: -150px;
     }
     .rp__glow--2 {
       width: 400px; height: 400px;
-      background: rgba(244,168,81,0.07);
+      background: rgba(var(--k-amber-rgb), 0.07);
       bottom: -100px; left: -80px;
     }
 
@@ -238,18 +238,18 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       font-family: var(--fd);
       font-size: 20px;
       font-weight: 700;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       letter-spacing: -0.03em;
     }
     .rp__logo-icon {
       width: 38px; height: 38px;
       border-radius: 11px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(var(--k-on-chrome-rgb), 0.08);
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid rgba(255,255,255,0.12);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.12);
     }
     .rp__logo-icon mat-icon {
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       font-size: 20px !important;
       width: 20px !important; height: 20px !important;
     }
@@ -261,10 +261,11 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       font-family: var(--fb);
       font-size: 14px;
       font-weight: 500;
-      color: rgba(255,255,255,0.5);
+      color: rgba(var(--k-on-chrome-rgb), 0.5);
       text-decoration: none;
       transition: color 0.2s;
     }
+    .rp__theme { margin-left: auto; margin-right: 8px; color: rgba(var(--k-on-chrome-rgb), 0.5); }
     .rp__back-link mat-icon { font-size: 16px !important; width: 16px !important; height: 16px !important; }
     .rp__back-link:hover { color: var(--brand); }
 
@@ -283,8 +284,8 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
     .rp__card {
       width: 100%;
       max-width: 640px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(var(--k-on-chrome-rgb), 0.03);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.08);
       border-radius: 28px;
       padding: 40px;
       backdrop-filter: blur(16px);
@@ -297,13 +298,13 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       font-size: 28px;
       font-weight: 700;
       letter-spacing: -0.04em;
-      color: white;
+      color: rgb(var(--k-on-chrome-rgb));
       margin: 0 0 6px;
     }
     .rp__sub {
       font-family: var(--fb);
       font-size: 14px;
-      color: rgba(255,255,255,0.45);
+      color: rgba(var(--k-on-chrome-rgb), 0.45);
       margin: 0;
     }
 
@@ -313,7 +314,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       font-family: var(--fb);
       font-size: 13px;
       font-weight: 600;
-      color: rgba(255,255,255,0.5);
+      color: rgba(var(--k-on-chrome-rgb), 0.5);
       text-transform: uppercase;
       letter-spacing: 0.06em;
       margin: 0 0 12px;
@@ -329,32 +330,32 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       align-items: center;
       gap: 12px;
       padding: 14px 16px;
-      border: 1.5px solid rgba(255,255,255,0.10);
+      border: 1.5px solid rgba(var(--k-on-chrome-rgb), 0.10);
       border-radius: 16px;
-      background: rgba(255,255,255,0.03);
+      background: rgba(var(--k-on-chrome-rgb), 0.03);
       cursor: pointer;
       transition: all 0.2s ease;
       text-align: left;
     }
     .rp__role-card:hover {
-      border-color: rgba(224,123,57,0.35);
-      background: rgba(224,123,57,0.05);
+      border-color: rgba(var(--k-primary-rgb), 0.35);
+      background: rgba(var(--k-primary-rgb), 0.05);
     }
     .rp__role-card--active {
       border-color: var(--brand) !important;
-      background: rgba(224,123,57,0.10) !important;
-      box-shadow: 0 0 0 1px rgba(224,123,57,0.25);
+      background: rgba(var(--k-primary-rgb), 0.10) !important;
+      box-shadow: 0 0 0 1px rgba(var(--k-primary-rgb), 0.25);
     }
 
     .rp__role-icon {
       width: 40px; height: 40px;
       border-radius: 12px;
-      background: rgba(255,255,255,0.07);
+      background: rgba(var(--k-on-chrome-rgb), 0.07);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
-    .rp__role-icon--prestataire { background: rgba(224,123,57,0.15); }
-    .rp__role-icon mat-icon { color: rgba(255,255,255,0.55); font-size: 20px !important; width: 20px !important; height: 20px !important; }
+    .rp__role-icon--prestataire { background: rgba(var(--k-primary-rgb), 0.15); }
+    .rp__role-icon mat-icon { color: rgba(var(--k-on-chrome-rgb), 0.55); font-size: 20px !important; width: 20px !important; height: 20px !important; }
     .rp__role-card--active .rp__role-icon mat-icon { color: var(--brand); }
 
     .rp__role-text { flex: 1; min-width: 0; }
@@ -363,14 +364,14 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       font-family: var(--fb);
       font-size: 14px;
       font-weight: 600;
-      color: rgba(255,255,255,0.75);
+      color: rgba(var(--k-on-chrome-rgb), 0.75);
     }
-    .rp__role-card--active .rp__role-name { color: white; }
+    .rp__role-card--active .rp__role-name { color: rgb(var(--k-on-chrome-rgb)); }
     .rp__role-desc {
       display: block;
       font-family: var(--fb);
       font-size: 11px;
-      color: rgba(255,255,255,0.35);
+      color: rgba(var(--k-on-chrome-rgb), 0.35);
       margin-top: 2px;
     }
 
@@ -395,25 +396,25 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
     }
     .rp__field { width: 100%; }
     .rp__field--full { width: 100%; }
-    .rp__fi { color: rgba(255,255,255,0.35) !important; }
+    .rp__fi { color: rgba(var(--k-on-chrome-rgb), 0.35) !important; }
 
     /* Override Material pour fond sombre */
     :host ::ng-deep .rp__field .mdc-text-field {
-      background: rgba(255,255,255,0.04) !important;
+      background: rgba(var(--k-on-chrome-rgb), 0.04) !important;
     }
     :host ::ng-deep .rp__field .mdc-notched-outline__leading,
     :host ::ng-deep .rp__field .mdc-notched-outline__notch,
     :host ::ng-deep .rp__field .mdc-notched-outline__trailing {
-      border-color: rgba(255,255,255,0.12) !important;
+      border-color: rgba(var(--k-on-chrome-rgb), 0.12) !important;
     }
     :host ::ng-deep .rp__field .mdc-text-field--focused .mdc-notched-outline__leading,
     :host ::ng-deep .rp__field .mdc-text-field--focused .mdc-notched-outline__notch,
     :host ::ng-deep .rp__field .mdc-text-field--focused .mdc-notched-outline__trailing {
       border-color: var(--brand) !important;
     }
-    :host ::ng-deep .rp__field input { color: white !important; }
-    :host ::ng-deep .rp__field .mat-mdc-floating-label { color: rgba(255,255,255,0.45) !important; }
-    :host ::ng-deep .rp__field .mat-icon-button .mat-icon { color: rgba(255,255,255,0.45) !important; }
+    :host ::ng-deep .rp__field input { color: rgb(var(--k-on-chrome-rgb)) !important; }
+    :host ::ng-deep .rp__field .mat-mdc-floating-label { color: rgba(var(--k-on-chrome-rgb), 0.45) !important; }
+    :host ::ng-deep .rp__field .mat-icon-button .mat-icon { color: rgba(var(--k-on-chrome-rgb), 0.45) !important; }
 
     /* Bouton */
     .rp__btn-submit {
@@ -424,18 +425,18 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       font-weight: 700 !important;
       border-radius: 16px !important;
       margin-top: 12px;
-      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
-      color: white !important;
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
+      color: var(--k-on-primary) !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       gap: 8px;
-      box-shadow: 0 6px 24px rgba(224,123,57,0.40) !important;
+      box-shadow: 0 6px 24px rgba(var(--k-primary-rgb), 0.40) !important;
       transition: all 0.25s cubic-bezier(0.4,0,0.2,1) !important;
     }
     .rp__btn-submit:hover:not([disabled]) {
       transform: translateY(-2px);
-      box-shadow: 0 10px 32px rgba(224,123,57,0.50) !important;
+      box-shadow: 0 10px 32px rgba(var(--k-primary-rgb), 0.50) !important;
     }
     .rp__btn-submit[disabled] { opacity: 0.45; }
     .rp__btn-arrow {
@@ -449,7 +450,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
       text-align: center;
       font-family: var(--fb);
       font-size: 14px;
-      color: rgba(255,255,255,0.4);
+      color: rgba(var(--k-on-chrome-rgb), 0.4);
     }
     .rp__login-link {
       color: var(--brand);

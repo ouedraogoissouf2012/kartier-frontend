@@ -148,20 +148,20 @@ export class CreerDemandeDialogComponent {
     .page-header h2 { margin: 0; }
     .filters { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
     .cat-filter { min-width: 220px; }
-    .location-label { display: flex; align-items: center; gap: 4px; color: #666; font-size: 14px; }
+    .location-label { display: flex; align-items: center; gap: 4px; color: var(--k-text-2); font-size: 14px; }
     .location-label mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .center { display: flex; justify-content: center; padding: 48px; }
-    .empty { display: flex; flex-direction: column; align-items: center; padding: 64px; color: #999; }
+    .empty { display: flex; flex-direction: column; align-items: center; padding: 64px; color: var(--k-text-3); }
     .empty mat-icon { font-size: 64px; width: 64px; height: 64px; margin-bottom: 16px; }
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
-    .avatar { background: #1E6B4A; color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; border-radius: 50%; width: 40px; height: 40px; }
-    .verifie-icon { color: #388E3C; font-size: 18px; vertical-align: middle; margin-left: 4px; }
+    .avatar { background: var(--k-primary-600); color: var(--k-on-primary); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; border-radius: 50%; width: 40px; height: 40px; }
+    .verifie-icon { color: var(--k-success); font-size: 18px; vertical-align: middle; margin-left: 4px; }
     .categorie-chip { font-size: 11px; height: 22px; }
     .titre { font-weight: 600; margin: 8px 0 4px; }
-    .description { color: #555; font-size: 13px; margin: 4px 0; }
+    .description { color: var(--k-text-2); font-size: 13px; margin: 4px 0; }
     .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-    .tarif { color: #1E6B4A; font-weight: 600; font-size: 14px; }
-    .distance { display: flex; align-items: center; gap: 2px; font-size: 12px; color: #888; }
+    .tarif { color: var(--k-primary-600); font-weight: 600; font-size: 14px; }
+    .distance { display: flex; align-items: center; gap: 2px; font-size: 12px; color: var(--k-text-3); }
     .distance mat-icon { font-size: 14px; width: 14px; height: 14px; }
   `],
 })
