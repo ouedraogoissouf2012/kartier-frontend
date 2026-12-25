@@ -121,6 +121,8 @@ $ombre-claire: #1A0A00;
   --k-chrome:        #0D0D1A;
   --k-chrome-shadow: 4px 0 32px rgba(0, 0, 0, 0.25);
   --k-on-chrome-rgb: 255, 255, 255;   // texte posé sur le chrome (invariant)
+  --k-chrome-page:   #0D0D1A;          // page entière sur fond sombre (inscription)
+  --k-amber-on-chrome: #F4A851;        // texte secondaire (ambre / violet) posé sur un fond sombre
 
   // ── Rôles : verre (spécification Glassmorphism) ────────────────────────────
   --k-glass-bg:   rgba(255, 255, 255, 0.08);   // invariant : la valeur de la spécification
@@ -257,6 +259,8 @@ $ombre-claire: #1A0A00;
   // ── Rôles : chrome en verre ────────────────────────────────────────────────
   --k-chrome:        rgba(255, 255, 255, 0.04);
   --k-chrome-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
+  --k-chrome-page:   var(--k-bg);      // opaque : le verre éclaircirait le fond des textes translucides
+  --k-amber-on-chrome: #B99AF9;        // le violet #9B5CF6 n'atteint que 4,1:1 sur le héros
   --k-glass-blur:    blur(20px);
 
   // ── Rôles : statuts (teintes translucides, textes éclaircis) ───────────────

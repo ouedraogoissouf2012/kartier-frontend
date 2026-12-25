@@ -292,7 +292,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       font-weight: 700;
       letter-spacing: -0.04em;
       line-height: 0.9;
-      background: linear-gradient(110deg, var(--k-primary-500) 0%, var(--k-amber-500) 40%, var(--k-highlight) 60%, var(--k-primary-500) 100%);
+      background: linear-gradient(110deg, var(--k-primary-500), var(--k-amber-500) 40%, var(--k-highlight) 60%, var(--k-primary-500));
       background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;

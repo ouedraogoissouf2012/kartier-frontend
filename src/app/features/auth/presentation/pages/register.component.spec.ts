@@ -33,9 +33,9 @@ describe('RegisterComponent — thème', () => {
     expect(couleurDe(rendu, '.rp__login-link', 'color')).toBe('rgb(224, 123, 57)');
   });
 
-  it('thème sombre : fond en verre et accent cyan', () => {
+  it('thème sombre : fond opaque sombre (lisibilité des textes translucides) et accent cyan', () => {
     appliquerThemeDeTest(true);
-    expect(couleurDe(rendu, '.rp', 'backgroundColor')).toBe('rgba(255, 255, 255, 0.04)');
+    expect(couleurDe(rendu, '.rp', 'backgroundColor')).toBe('rgb(10, 10, 15)');
     expect(couleurDe(rendu, '.rp__login-link', 'color')).toBe('rgb(0, 212, 255)');
   });
 });

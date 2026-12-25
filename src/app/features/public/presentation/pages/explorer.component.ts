@@ -666,7 +666,7 @@ interface CategoryItem {
       padding: 6px 16px; border-radius: 40px;
       font-family: var(--fb);
       font-size: 12px; font-weight: 500;
-      color: var(--accent2);
+      color: var(--k-amber-on-chrome);
       letter-spacing: 0.06em; text-transform: uppercase;
       margin-bottom: 28px; width: fit-content;
     }
@@ -696,7 +696,7 @@ interface CategoryItem {
       font-weight: 700;
       letter-spacing: -0.04em;
       line-height: 0.9;
-      background: linear-gradient(110deg, var(--k-primary-500) 0%, var(--k-amber-500) 40%, var(--k-highlight) 60%, var(--k-primary-500) 100%);
+      background: linear-gradient(110deg, var(--k-primary-500), var(--k-amber-500) 40%, var(--k-highlight) 60%, var(--k-primary-500));
       background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -928,7 +928,7 @@ interface CategoryItem {
       color: var(--accent); margin-bottom: 10px;
     }
     .k-eyebrow--center { text-align: center; }
-    .k-eyebrow--orange { color: var(--accent2); }
+    .k-eyebrow--orange { color: var(--k-amber-on-chrome); }
     .k-section__head {
       display: flex; align-items: flex-end;
       justify-content: space-between; margin-bottom: 36px;

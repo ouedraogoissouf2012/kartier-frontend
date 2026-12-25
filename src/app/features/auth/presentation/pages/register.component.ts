@@ -194,7 +194,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
     /* ── Page ─────────────────────────────────────────────────────── */
     .rp {
       min-height: 100vh;
-      background: var(--k-chrome);
+      background: var(--k-chrome-page);
       display: flex;
       flex-direction: column;
       position: relative;

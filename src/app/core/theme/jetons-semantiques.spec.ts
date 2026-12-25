@@ -21,6 +21,8 @@ const ROLES: readonly Attendu[] = [
   ['--k-text-strong', 'rgb(13, 13, 26)', 'rgb(240, 240, 255)'],
   ['--k-text-3', 'rgb(176, 128, 96)', 'rgb(148, 148, 180)'],
   ['--k-chrome', 'rgb(13, 13, 26)', 'rgba(255, 255, 255, 0.04)'],
+  ['--k-chrome-page', 'rgb(13, 13, 26)', 'rgb(10, 10, 15)'],
+  ['--k-amber-on-chrome', 'rgb(244, 168, 81)', 'rgb(185, 154, 249)'],
   ['--k-inverse', 'rgb(13, 13, 26)', 'rgb(240, 240, 255)'],
   ['--k-on-inverse', 'rgb(255, 255, 255)', 'rgb(10, 10, 15)'],
   ['--k-on-primary', 'rgb(255, 255, 255)', 'rgb(10, 10, 15)'],
@@ -146,6 +148,7 @@ describe('Contraste des jetons (WCAG 2.x)', () => {
     ['--k-vitrine-muted', ['--k-card', '--k-vitrine-surface']],
     ['--k-vitrine-tag-text', ['--k-vitrine-tag-bg', '--k-card', '--k-vitrine-surface']],
     ['--k-on-vitrine-inverse', ['--k-vitrine-inverse']],
+    ['--k-amber-on-chrome', ['--k-vitrine-hero']],
   ];
 
   for (const [texte, couches] of PAIRES_SOMBRES) {
