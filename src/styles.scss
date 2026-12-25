@@ -20,8 +20,8 @@ body {
 // ── Scrollbar ─────────────────────────────────────────────────────────────────
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-thumb { background: var(--k-scrollbar); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--k-scrollbar-hover); }
 
 // ── Material overrides ────────────────────────────────────────────────────────
 .mat-mdc-card {
@@ -45,7 +45,7 @@ body {
 }
 .mat-mdc-raised-button:hover, .mat-mdc-unelevated-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(224,123,57,0.3) !important;
+  box-shadow: 0 6px 20px rgba(var(--k-primary-rgb), 0.3) !important;
 }
 
 .mat-mdc-outlined-button {
@@ -84,7 +84,7 @@ body {
   background: var(--k-green-50) !important;
 }
 .mat-mdc-header-cell {
-  color: var(--k-green-700) !important;
+  color: var(--k-on-primary-tint-2) !important;
   font-weight: 600 !important;
   font-size: 13px !important;
   letter-spacing: 0.03em !important;
@@ -109,12 +109,12 @@ body {
 // ── Toolbar gradient ──────────────────────────────────────────────────────────
 .k-toolbar {
   background: linear-gradient(135deg, var(--k-green-700) 0%, var(--k-green-600) 100%) !important;
-  box-shadow: 0 2px 20px rgba(224,123,57,0.3) !important;
-  color: white !important;
+  box-shadow: 0 2px 20px rgba(var(--k-primary-rgb), 0.3) !important;
+  color: var(--k-on-primary) !important;
 }
 .k-toolbar .mat-icon,
 .k-toolbar button,
-.k-toolbar span { color: white !important; }
+.k-toolbar span { color: var(--k-on-primary) !important; }
 
 // ── Sidenav layout ────────────────────────────────────────────────────────────
 .k-layout {
@@ -259,18 +259,18 @@ body {
 // ── Bouton primaire stylisé ────────────────────────────────────────────────────
 .k-btn-primary {
   background: linear-gradient(135deg, var(--k-green-600), var(--k-green-700)) !important;
-  color: white !important;
+  color: var(--k-on-primary) !important;
   border: none !important;
   border-radius: var(--k-radius) !important;
   font-weight: 600 !important;
   height: 44px !important;
   padding: 0 24px !important;
-  box-shadow: 0 2px 8px rgba(224,123,57,0.3) !important;
+  box-shadow: 0 2px 8px rgba(var(--k-primary-rgb), 0.3) !important;
   transition: all var(--k-transition) !important;
 }
 .k-btn-primary:hover {
   transform: translateY(-1px) !important;
-  box-shadow: 0 6px 20px rgba(224,123,57,0.4) !important;
+  box-shadow: 0 6px 20px rgba(var(--k-primary-rgb), 0.4) !important;
 }
 .k-btn-primary:disabled { opacity: 0.6 !important; transform: none !important; }
 
