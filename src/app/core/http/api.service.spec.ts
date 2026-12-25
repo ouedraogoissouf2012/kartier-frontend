@@ -1,0 +1,96 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse, HttpParams, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApiService } from './api.service';
+import { environment } from '../../../environments/environment';
+
+/**
+ * ApiService est la passerelle HTTP unique vers l'API Kartier : chaque repository et page
+ * passe par elle. Son contrat : préfixer le chemin par `environment.apiUrl`, utiliser le
+ * bon verbe, transmettre corps et paramètres sans les altérer, et propager les erreurs.
+ */
+describe('ApiService', () => {
+  let service: ApiService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(ApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it("get() appelle l'URL de l'API préfixée et émet le corps de la réponse", () => {
+    let recu: unknown;
+
+    service.get<{ id: number }>('/services/42').subscribe((r) => (recu = r));
+
+    const req = http.expectOne({ method: 'GET', url: `${environment.apiUrl}/services/42` });
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush({ id: 42 });
+    expect(recu).toEqual({ id: 42 });
+  });
+
+  it('get() transmet les paramètres de requête tels quels', () => {
+    const params = new HttpParams().set('lat', 5.35).set('lon', -4.01).set('rayon', 5);
+
+    service.get('/services/search', params).subscribe();
+
+    const req = http.expectOne(
+      (r) => r.method === 'GET' && r.url === `${environment.apiUrl}/services/search`,
+    );
+    expect(req.request.urlWithParams).toBe(
+      `${environment.apiUrl}/services/search?lat=5.35&lon=-4.01&rayon=5`,
+    );
+    req.flush([]);
+  });
+
+  it('post() envoie le corps inchangé et émet la réponse', () => {
+    const corps = { email: 'client@exemple.ci', password: 'valeur-factice' };
+    let recu: unknown;
+
+    service.post<{ token: string }>('/auth/login', corps).subscribe((r) => (recu = r));
+
+    const req = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/auth/login` });
+    expect(req.request.body).toEqual(corps);
+    req.flush({ token: 'jeton' });
+    expect(recu).toEqual({ token: 'jeton' });
+  });
+
+  it('put() envoie le corps inchangé', () => {
+    const corps = { statut: 'ACCEPTEE' };
+
+    service.put('/demandes/7/statut', corps).subscribe();
+
+    const req = http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/demandes/7/statut` });
+    expect(req.request.body).toEqual(corps);
+    req.flush(null);
+  });
+
+  it('delete() appelle le verbe DELETE sans corps', () => {
+    service.delete('/services/7').subscribe();
+
+    const req = http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/services/7` });
+    expect(req.request.body).toBeNull();
+    req.flush(null);
+  });
+
+  it("propage l'erreur HTTP à l'appelant au lieu de l'avaler", () => {
+    let erreur: HttpErrorResponse | undefined;
+    let succes = false;
+
+    service.get('/users/me').subscribe({
+      next: () => (succes = true),
+      error: (e: HttpErrorResponse) => (erreur = e),
+    });
+
+    http
+      .expectOne({ method: 'GET', url: `${environment.apiUrl}/users/me` })
+      .flush({ message: 'indisponible' }, { status: 503, statusText: 'Service Unavailable' });
+    expect(succes).toBeFalse();
+    expect(erreur?.status).toBe(503);
+  });
+});
