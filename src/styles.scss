@@ -1,46 +1,57 @@
 @use '@angular/material' as mat;
 
-// ── Palette personnalisée ─────────────────────────────────────────────────────
-$kartier-emerald: (
-  50:  #ecfdf5,
-  100: #d1fae5,
-  200: #a7f3d0,
-  300: #6ee7b7,
-  400: #34d399,
-  500: #10b981,
-  600: #059669,
-  700: #047857,
-  800: #065f46,
-  900: #064e3b,
+// ── Palette Warm Community — Terracotta (Light primary) ──────────────────────
+$kartier-terracotta: (
+  50:   #FCF0E8,
+  100:  #F9D5BC,
+  200:  #F4B88E,
+  300:  #EF9A60,
+  400:  #EA8345,
+  500:  #E07B39,
+  600:  #C0622A,
+  700:  #A15020,
+  800:  #813F18,
+  900:  #612E11,
+  A100: #FFD0B0,
+  A200: #FFB585,
+  A400: #E07B39,
+  A700: #C0622A,
   contrast: (
     50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
     300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: white,
     600: white, 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: white, A700: white,
   ),
 );
 
-$kartier-amber: (
-  50:  #fffbeb,
-  100: #fef3c7,
-  200: #fde68a,
-  300: #fcd34d,
-  400: #fbbf24,
-  500: #f59e0b,
-  600: #d97706,
-  700: #b45309,
-  800: #92400e,
-  900: #78350f,
+// ── Palette Ambre Chaud (Light secondary) ────────────────────────────────────
+$kartier-amber-warm: (
+  50:   #FFF8EE,
+  100:  #FDEECE,
+  200:  #FBDFA0,
+  300:  #F9CF72,
+  400:  #F7C054,
+  500:  #F4A851,
+  600:  #E09038,
+  700:  #C07820,
+  800:  #9F6010,
+  900:  #7F4800,
+  A100: #FFE4B0,
+  A200: #FFD085,
+  A400: #F4A851,
+  A700: #E09038,
   contrast: (
     50: rgba(black, 0.87), 100: rgba(black, 0.87), 200: rgba(black, 0.87),
     300: rgba(black, 0.87), 400: rgba(black, 0.87), 500: rgba(black, 0.87),
-    600: white, 700: white, 800: white, 900: white,
+    600: rgba(black, 0.87), 700: white, 800: white, 900: white,
+    A100: rgba(black, 0.87), A200: rgba(black, 0.87), A400: rgba(black, 0.87), A700: white,
   ),
 );
 
 @include mat.core();
 
-$primary: mat.define-palette($kartier-emerald, 600, 400, 800);
-$accent:  mat.define-palette($kartier-amber, 500, 300, 700);
+$primary: mat.define-palette($kartier-terracotta, 500, 300, 700);
+$accent:  mat.define-palette($kartier-amber-warm, 500, 300, 700);
 $warn:    mat.define-palette(mat.$red-palette, 600);
 
 $theme: mat.define-light-theme((
@@ -59,36 +70,52 @@ $theme: mat.define-light-theme((
 
 @include mat.all-component-themes($theme);
 
-// ── Design tokens ─────────────────────────────────────────────────────────────
+// ── Design tokens — Warm Community (Light) ────────────────────────────────────
 :root {
-  // Brand
-  --k-green-50:  #ecfdf5;
-  --k-green-100: #d1fae5;
-  --k-green-500: #10b981;
-  --k-green-600: #059669;
-  --k-green-700: #047857;
-  --k-green-800: #065f46;
-  --k-amber-400: #fbbf24;
-  --k-amber-500: #f59e0b;
-  --k-amber-600: #d97706;
+  // Brand terracotta
+  --k-primary-50:  #FCF0E8;
+  --k-primary-100: #F9D5BC;
+  --k-primary-300: #EF9A60;
+  --k-primary-500: #E07B39;
+  --k-primary-600: #C0622A;
+  --k-primary-700: #A15020;
+  --k-primary-800: #813F18;
 
-  // Surfaces
-  --k-bg:          #f4fdf9;
-  --k-surface:     #ffffff;
-  --k-surface-2:   #f0fdf4;
-  --k-border:      #e2e8f0;
-  --k-border-soft: rgba(0,0,0,0.06);
+  // Aliases rétro-compat (composants existants utilisent --k-green-*)
+  --k-green-50:  var(--k-primary-50);
+  --k-green-100: var(--k-primary-100);
+  --k-green-300: var(--k-primary-300);
+  --k-green-500: var(--k-primary-500);
+  --k-green-600: var(--k-primary-600);
+  --k-green-700: var(--k-primary-700);
+  --k-green-800: var(--k-primary-800);
+
+  // Ambre chaud
+  --k-amber-400: #F7C054;
+  --k-amber-500: #F4A851;
+  --k-amber-600: #E09038;
+
+  // Accent vert sauge
+  --k-accent:    #7DA87B;
+  --k-accent-dk: #5A8A58;
+
+  // Surfaces — Warm Community
+  --k-bg:          #FDF6EC;
+  --k-surface:     #FFFFFF;
+  --k-surface-2:   #FFF3E0;
+  --k-border:      #E8D5C0;
+  --k-border-soft: rgba(224, 123, 57, 0.10);
 
   // Text
-  --k-text:     #0f172a;
-  --k-text-2:   #475569;
-  --k-text-3:   #94a3b8;
+  --k-text:   #1A0A00;
+  --k-text-2: #6B4226;
+  --k-text-3: #B08060;
 
-  // Shadows
-  --k-shadow-sm: 0 1px 3px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
-  --k-shadow:    0 4px 12px rgba(15,23,42,0.10), 0 2px 4px rgba(15,23,42,0.05);
-  --k-shadow-lg: 0 12px 30px rgba(5,150,105,0.18), 0 4px 8px rgba(5,150,105,0.08);
-  --k-shadow-xl: 0 20px 50px rgba(15,23,42,0.15);
+  // Shadows (terracotta tinted)
+  --k-shadow-sm: 0 1px 3px rgba(26,10,0,0.08), 0 1px 2px rgba(26,10,0,0.04);
+  --k-shadow:    0 4px 12px rgba(26,10,0,0.10), 0 2px 4px rgba(26,10,0,0.05);
+  --k-shadow-lg: 0 12px 30px rgba(224,123,57,0.18), 0 4px 8px rgba(224,123,57,0.08);
+  --k-shadow-xl: 0 20px 50px rgba(26,10,0,0.15);
 
   // Radii
   --k-radius-sm: 8px;
@@ -99,6 +126,63 @@ $theme: mat.define-light-theme((
   // Transitions
   --k-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+// ── Design tokens — Glassmorphism Dark ────────────────────────────────────────
+[data-theme="dark"] {
+  // Brand cyan électrique
+  --k-primary-50:  #003D4D;
+  --k-primary-100: #00566B;
+  --k-primary-300: #00A8CC;
+  --k-primary-500: #00D4FF;
+  --k-primary-600: #00B8E0;
+  --k-primary-700: #0090B5;
+  --k-primary-800: #006A8A;
+
+  // Aliases rétro-compat
+  --k-green-50:  var(--k-primary-50);
+  --k-green-100: var(--k-primary-100);
+  --k-green-300: var(--k-primary-300);
+  --k-green-500: var(--k-primary-500);
+  --k-green-600: var(--k-primary-600);
+  --k-green-700: var(--k-primary-700);
+  --k-green-800: var(--k-primary-800);
+
+  // Violet (secondary dark)
+  --k-amber-400: #B07AF8;
+  --k-amber-500: #9B5CF6;
+  --k-amber-600: #7C3AED;
+
+  // Accent vert sauge (même que light)
+  --k-accent:    #7DA87B;
+  --k-accent-dk: #5A8A58;
+
+  // Surfaces — Glassmorphism
+  --k-bg:          #0A0A0F;
+  --k-surface:     #12121A;
+  --k-surface-2:   #1A1A28;
+  --k-border:      rgba(255, 255, 255, 0.10);
+  --k-border-soft: rgba(255, 255, 255, 0.06);
+
+  // Text
+  --k-text:   #F0F0FF;
+  --k-text-2: #B0B0CC;
+  --k-text-3: #606080;
+
+  // Shadows
+  --k-shadow-sm: 0 1px 3px rgba(0,0,0,0.30);
+  --k-shadow:    0 4px 12px rgba(0,0,0,0.40);
+  --k-shadow-lg: 0 12px 30px rgba(0,212,255,0.15), 0 4px 8px rgba(0,0,0,0.20);
+  --k-shadow-xl: 0 20px 50px rgba(0,0,0,0.50);
+
+  // Statut chips dark
+  .k-chip-ouverte  { background: #1A2540; color: #60A5FA; }
+  .k-chip-en_cours { background: #0A2030; color: #00D4FF; }
+  .k-chip-terminee { background: #0A2018; color: #10B981; }
+  .k-chip-annulee  { background: #18181E; color: #606080; }
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #303050; }
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #505080; }
 
 // ── Reset & base ──────────────────────────────────────────────────────────────
 * { box-sizing: border-box; }
@@ -142,7 +226,7 @@ body {
 }
 .mat-mdc-raised-button:hover, .mat-mdc-unelevated-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(5,150,105,0.3) !important;
+  box-shadow: 0 6px 20px rgba(224,123,57,0.3) !important;
 }
 
 .mat-mdc-outlined-button {
@@ -206,7 +290,7 @@ body {
 // ── Toolbar gradient ──────────────────────────────────────────────────────────
 .k-toolbar {
   background: linear-gradient(135deg, var(--k-green-700) 0%, var(--k-green-600) 100%) !important;
-  box-shadow: 0 2px 20px rgba(5,150,105,0.3) !important;
+  box-shadow: 0 2px 20px rgba(224,123,57,0.3) !important;
   color: white !important;
 }
 .k-toolbar .mat-icon,
@@ -344,7 +428,7 @@ body {
   white-space: nowrap;
 }
 .k-chip-ouverte  { background: #dbeafe; color: #1d4ed8; }
-.k-chip-en_cours { background: #dcfce7; color: #15803d; }
+.k-chip-en_cours { background: var(--k-primary-50); color: var(--k-primary-700); }
 .k-chip-terminee { background: #ede9fe; color: #6d28d9; }
 .k-chip-annulee  { background: #fee2e2; color: #b91c1c; }
 .k-chip-green  { background: var(--k-green-100); color: var(--k-green-700); }
@@ -362,12 +446,12 @@ body {
   font-weight: 600 !important;
   height: 44px !important;
   padding: 0 24px !important;
-  box-shadow: 0 2px 8px rgba(5,150,105,0.3) !important;
+  box-shadow: 0 2px 8px rgba(224,123,57,0.3) !important;
   transition: all var(--k-transition) !important;
 }
 .k-btn-primary:hover {
   transform: translateY(-1px) !important;
-  box-shadow: 0 6px 20px rgba(5,150,105,0.4) !important;
+  box-shadow: 0 6px 20px rgba(224,123,57,0.4) !important;
 }
 .k-btn-primary:disabled { opacity: 0.6 !important; transform: none !important; }
 

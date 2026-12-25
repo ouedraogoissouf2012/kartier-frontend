@@ -20,180 +20,544 @@ import { AuthRepository } from '../../data/repositories/auth.repository';
     MatProgressSpinnerModule, MatSnackBarModule, MatIconModule,
   ],
   template: `
-    <div class="auth-layout">
+    <div class="lp">
 
-      <!-- Panneau gauche : branding -->
-      <div class="auth-brand">
-        <div class="brand-content">
-          <div class="brand-logo">
-            <mat-icon>location_city</mat-icon>
-          </div>
-          <h1 class="brand-name">Kartier</h1>
-          <p class="brand-tagline">La marketplace de services<br>de votre quartier</p>
+      <!-- ── Panneau gauche — Marque ─────────────────────────────── -->
+      <aside class="lp__brand">
+        <div class="lp__brand-inner">
 
-          <div class="brand-features">
-            <div class="feature-item">
-              <mat-icon>search</mat-icon>
-              <span>Trouvez des prestataires locaux</span>
+          <!-- Logo -->
+          <a routerLink="/explorer" class="lp__logo">
+            <div class="lp__logo-icon">
+              <mat-icon>location_city</mat-icon>
             </div>
-            <div class="feature-item">
-              <mat-icon>verified</mat-icon>
-              <span>Prestataires vérifiés et notés</span>
+            <span>Kartier</span>
+          </a>
+
+          <!-- Titre principal -->
+          <div class="lp__brand-copy">
+            <p class="lp__brand-pre">Bienvenue sur</p>
+            <h1 class="lp__brand-h1">
+              <span class="lp__brand-h1-light">La plateforme des</span>
+              <span class="lp__brand-h1-big">services</span>
+              <span class="lp__brand-h1-light">de votre quartier.</span>
+            </h1>
+          </div>
+
+          <!-- Témoignages / trust -->
+          <div class="lp__trust">
+            <div class="lp__trust-avatars">
+              <div class="lp__av lp__av--1">A</div>
+              <div class="lp__av lp__av--2">K</div>
+              <div class="lp__av lp__av--3">M</div>
+              <div class="lp__av lp__av--4">F</div>
             </div>
-            <div class="feature-item">
-              <mat-icon>chat_bubble</mat-icon>
-              <span>Communication directe</span>
+            <div class="lp__trust-text">
+              <strong>200+ prestataires</strong> vérifiés
+              <div class="lp__stars">★★★★★ <span>4.8 / 5</span></div>
             </div>
           </div>
+
+          <!-- Déco cartes flottantes -->
+          <div class="lp__deco">
+            <div class="lp__deco-card lp__deco-card--1">
+              <div class="lp__deco-icon">🔧</div>
+              <div class="lp__deco-info">
+                <span class="lp__deco-titre">Réparation robinet</span>
+                <span class="lp__deco-prestataire">Kouamé A. • Plombier</span>
+              </div>
+              <span class="lp__deco-badge">Vérifié</span>
+            </div>
+            <div class="lp__deco-card lp__deco-card--2">
+              <div class="lp__deco-icon">⚡</div>
+              <div class="lp__deco-info">
+                <span class="lp__deco-titre">Installation électrique</span>
+                <span class="lp__deco-prestataire">Ama S. • Électricien</span>
+              </div>
+              <span class="lp__deco-badge">Top</span>
+            </div>
+          </div>
+
         </div>
-        <div class="brand-decoration">
-          <div class="circle c1"></div>
-          <div class="circle c2"></div>
-          <div class="circle c3"></div>
-        </div>
-      </div>
 
-      <!-- Panneau droit : formulaire -->
-      <div class="auth-form-panel">
-        <div class="auth-form-card k-animate">
-          <div class="form-header">
-            <h2>Bon retour !</h2>
-            <p>Connectez-vous à votre espace Kartier</p>
+        <!-- Vagues déco fond -->
+        <div class="lp__brand-glow lp__brand-glow--1"></div>
+        <div class="lp__brand-glow lp__brand-glow--2"></div>
+      </aside>
+
+      <!-- ── Panneau droit — Formulaire ──────────────────────────── -->
+      <main class="lp__form-panel">
+
+        <!-- Header mobile uniquement -->
+        <div class="lp__mobile-header">
+          <a routerLink="/explorer" class="lp__logo lp__logo--dark">
+            <div class="lp__logo-icon lp__logo-icon--sm">
+              <mat-icon>location_city</mat-icon>
+            </div>
+            <span>Kartier</span>
+          </a>
+        </div>
+
+        <div class="lp__form-wrap k-animate">
+
+          <!-- En-tête formulaire -->
+          <div class="lp__form-head">
+            <h2 class="lp__form-title">Bon retour !</h2>
+            <p class="lp__form-sub">Connectez-vous à votre espace Kartier</p>
           </div>
 
-          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-body">
-            <mat-form-field appearance="outline" class="full-width">
+          <!-- Formulaire -->
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="lp__form">
+
+            <mat-form-field appearance="outline" class="lp__field">
               <mat-label>Adresse email</mat-label>
-              <mat-icon matPrefix>mail_outline</mat-icon>
-              <input matInput type="email" formControlName="email" placeholder="vous@exemple.com" />
+              <mat-icon matPrefix class="lp__field-icon">mail_outline</mat-icon>
+              <input matInput type="email" formControlName="email" autocomplete="email" />
               <mat-error *ngIf="form.get('email')?.hasError('required')">Email requis</mat-error>
               <mat-error *ngIf="form.get('email')?.hasError('email')">Email invalide</mat-error>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="full-width">
+            <mat-form-field appearance="outline" class="lp__field">
               <mat-label>Mot de passe</mat-label>
-              <mat-icon matPrefix>lock_outline</mat-icon>
-              <input matInput [type]="showPassword ? 'text' : 'password'" formControlName="password" />
-              <button mat-icon-button matSuffix type="button" (click)="showPassword = !showPassword">
+              <mat-icon matPrefix class="lp__field-icon">lock_outline</mat-icon>
+              <input
+                matInput
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+              />
+              <button mat-icon-button matSuffix type="button"
+                      (click)="showPassword = !showPassword" tabindex="-1">
                 <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
               <mat-error *ngIf="form.get('password')?.hasError('required')">Mot de passe requis</mat-error>
             </mat-form-field>
 
             <button
-              mat-flat-button class="k-btn-primary submit-btn full-width"
-              type="submit" [disabled]="loading || form.invalid"
+              mat-flat-button
+              class="lp__btn-submit"
+              type="submit"
+              [disabled]="loading || form.invalid"
             >
-              <mat-spinner *ngIf="loading" diameter="20" style="display:inline-block"></mat-spinner>
+              <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
               <span *ngIf="!loading">Se connecter</span>
+              <mat-icon *ngIf="!loading" class="lp__btn-arrow">arrow_forward</mat-icon>
             </button>
+
           </form>
 
-          <div class="form-footer">
-            <p>Pas encore de compte ? <a routerLink="/auth/register" class="link">Créer un compte</a></p>
-          </div>
+          <!-- Séparateur -->
+          <div class="lp__divider"><span>ou</span></div>
+
+          <!-- Continuer sans compte -->
+          <a routerLink="/explorer" class="lp__btn-guest">
+            <mat-icon>explore</mat-icon>
+            Parcourir sans compte
+          </a>
+
+          <!-- Inscription -->
+          <p class="lp__register-hint">
+            Pas encore de compte ?
+            <a routerLink="/auth/register" class="lp__register-link">S'inscrire gratuitement</a>
+          </p>
+
         </div>
-      </div>
+      </main>
+
     </div>
   `,
   styles: [`
-    .auth-layout {
-      display: flex;
-      min-height: 100vh;
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap');
+
+    :host { display: block; }
+
+    /* ── Tokens ───────────────────────────────────────────────────── */
+    :host {
+      --fd: 'Space Grotesk', sans-serif;
+      --fb: 'Plus Jakarta Sans', sans-serif;
+      --navy: #0D0D1A;
+      --navy-2: #141428;
+      --brand: #E07B39;
+      --brand-dk: #C0622A;
+      --amber: #F4A851;
     }
 
-    /* ── Panneau gauche ─────────────────────────── */
-    .auth-brand {
-      flex: 1;
-      background: linear-gradient(150deg, #047857 0%, #059669 50%, #10b981 100%);
+    /* ── Layout split-screen ──────────────────────────────────────── */
+    .lp {
+      display: flex;
+      min-height: 100vh;
+      font-family: var(--fb);
+    }
+
+    /* ── Panneau gauche ───────────────────────────────────────────── */
+    .lp__brand {
+      width: 52%;
+      flex-shrink: 0;
+      background: var(--navy);
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 48px;
+    }
+
+    .lp__brand-glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+    }
+    .lp__brand-glow--1 {
+      width: 500px; height: 500px;
+      background: rgba(224,123,57,0.18);
+      top: -150px; right: -100px;
+    }
+    .lp__brand-glow--2 {
+      width: 350px; height: 350px;
+      background: rgba(244,168,81,0.10);
+      bottom: -80px; left: -60px;
+    }
+
+    .lp__brand-inner {
       position: relative;
-      overflow: hidden;
+      z-index: 2;
+      width: 100%;
+      max-width: 500px;
     }
-    .brand-content { position: relative; z-index: 2; color: white; max-width: 380px; }
-    .brand-logo {
-      width: 72px; height: 72px; border-radius: 22px;
-      background: rgba(255,255,255,0.2);
+
+    /* Logo */
+    .lp__logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-family: var(--fd);
+      font-size: 22px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: -0.03em;
+      margin-bottom: 56px;
+    }
+    .lp__logo--dark { color: var(--navy); }
+    .lp__logo--dark .lp__logo-icon { background: linear-gradient(135deg, var(--brand), var(--brand-dk)); }
+
+    .lp__logo-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.12);
       display: flex; align-items: center; justify-content: center;
-      margin-bottom: 24px;
-      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.15);
     }
-    .brand-logo mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: white; }
-    .brand-name {
-      font-size: 48px; font-weight: 800;
-      letter-spacing: -0.03em; margin: 0 0 12px; line-height: 1;
-    }
-    .brand-tagline {
-      font-size: 18px; opacity: 0.9; line-height: 1.5;
-      margin: 0 0 48px; font-weight: 300;
-    }
-    .brand-features { display: flex; flex-direction: column; gap: 20px; }
-    .feature-item {
-      display: flex; align-items: center; gap: 16px;
-      font-size: 15px; font-weight: 500; opacity: 0.95;
-    }
-    .feature-item mat-icon {
-      width: 40px !important; height: 40px !important;
-      font-size: 20px !important; flex-shrink: 0;
-      background: rgba(255,255,255,0.15);
-      border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      padding: 10px;
+    .lp__logo-icon--sm { width: 34px; height: 34px; border-radius: 10px; }
+    .lp__logo-icon mat-icon {
+      color: white;
+      font-size: 22px !important;
+      width: 22px !important;
+      height: 22px !important;
     }
 
-    /* Cercles décoratifs */
-    .brand-decoration { position: absolute; inset: 0; z-index: 1; }
-    .circle {
-      position: absolute; border-radius: 50%;
-      background: rgba(255,255,255,0.06);
-    }
-    .c1 { width: 400px; height: 400px; right: -150px; top: -100px; }
-    .c2 { width: 280px; height: 280px; right: -60px; bottom: 60px; }
-    .c3 { width: 160px; height: 160px; left: 40px; bottom: -40px; }
+    /* Copie principale */
+    .lp__brand-copy { margin-bottom: 40px; }
 
-    /* ── Panneau droit ──────────────────────────── */
-    .auth-form-panel {
-      width: 520px;
+    .lp__brand-pre {
+      font-family: var(--fb);
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0 0 12px;
+    }
+
+    .lp__brand-h1 {
+      margin: 0;
+      line-height: 1;
+    }
+    .lp__brand-h1-light {
+      display: block;
+      font-family: var(--fb);
+      font-size: clamp(14px, 1.5vw, 20px);
+      font-weight: 300;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.01em;
+      line-height: 2;
+    }
+    .lp__brand-h1-big {
+      display: block;
+      font-family: var(--fd);
+      font-size: clamp(52px, 6vw, 88px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 0.9;
+      background: linear-gradient(110deg, #E07B39 0%, #F4A851 40%, #FFD080 60%, #E07B39 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: 200% center; } }
+
+    /* Trust bar */
+    .lp__trust {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 48px;
+    }
+    .lp__trust-avatars {
+      display: flex;
+    }
+    .lp__av {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--navy);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--fd);
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      margin-left: -8px;
+    }
+    .lp__av:first-child { margin-left: 0; }
+    .lp__av--1 { background: #E07B39; }
+    .lp__av--2 { background: #7DA87B; }
+    .lp__av--3 { background: #F4A851; }
+    .lp__av--4 { background: #3B82F6; }
+
+    .lp__trust-text {
+      font-family: var(--fb);
+      font-size: 13px;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.4;
+    }
+    .lp__trust-text strong { color: rgba(255,255,255,0.9); font-weight: 600; }
+    .lp__stars {
+      font-size: 12px;
+      color: var(--amber);
+    }
+    .lp__stars span { color: rgba(255,255,255,0.5); }
+
+    /* Cartes déco */
+    .lp__deco { position: relative; height: 140px; }
+
+    .lp__deco-card {
+      position: absolute;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+      width: 280px;
+      animation: float 6s ease-in-out infinite;
+    }
+    .lp__deco-card--1 { top: 0; left: 0; transform: rotate(-2deg); animation-delay: 0s; }
+    .lp__deco-card--2 { top: 60px; left: 30px; transform: rotate(1.5deg); animation-delay: -3s; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(var(--r, -2deg)); }
+      50%       { transform: translateY(-8px) rotate(var(--r, -2deg)); }
+    }
+    .lp__deco-card--1 { --r: -2deg; }
+    .lp__deco-card--2 { --r: 1.5deg; }
+
+    .lp__deco-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      background: rgba(224,123,57,0.18);
+      border: 1px solid rgba(224,123,57,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
       flex-shrink: 0;
+    }
+    .lp__deco-info { flex: 1; min-width: 0; }
+    .lp__deco-titre {
+      display: block;
+      font-family: var(--fb);
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lp__deco-prestataire {
+      display: block;
+      font-family: var(--fb);
+      font-size: 11px;
+      color: rgba(255,255,255,0.45);
+      margin-top: 2px;
+    }
+    .lp__deco-badge {
+      font-family: var(--fb);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--brand);
+      background: rgba(224,123,57,0.15);
+      border: 1px solid rgba(224,123,57,0.25);
+      border-radius: 6px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ── Panneau droit — Form ─────────────────────────────────────── */
+    .lp__form-panel {
+      flex: 1;
+      background: #FDFAF7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 40px;
+      position: relative;
+    }
+
+    .lp__mobile-header {
+      display: none;
+      width: 100%;
+      margin-bottom: 32px;
+    }
+
+    .lp__form-wrap {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .lp__form-head {
+      margin-bottom: 32px;
+    }
+    .lp__form-title {
+      font-family: var(--fd);
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--navy);
+      margin: 0 0 8px;
+    }
+    .lp__form-sub {
+      font-family: var(--fb);
+      font-size: 14px;
+      color: #6B4226;
+      margin: 0;
+    }
+
+    /* Form */
+    .lp__form {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .lp__field { width: 100%; }
+    .lp__field-icon { color: #B08060 !important; }
+
+    .lp__btn-submit {
+      width: 100%;
+      height: 54px !important;
+      font-family: var(--fb) !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      border-radius: 16px !important;
+      margin-top: 12px;
+      background: linear-gradient(135deg, #E07B39, #C0622A) !important;
+      color: white !important;
+      letter-spacing: 0.01em;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px;
+      box-shadow: 0 6px 24px rgba(224,123,57,0.40) !important;
+      transition: all 0.25s cubic-bezier(0.4,0,0.2,1) !important;
+    }
+    .lp__btn-submit:hover:not([disabled]) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 32px rgba(224,123,57,0.50) !important;
+    }
+    .lp__btn-submit[disabled] { opacity: 0.55; }
+    .lp__btn-arrow {
+      font-size: 18px !important;
+      width: 18px !important;
+      height: 18px !important;
+    }
+
+    /* Divider */
+    .lp__divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0;
+      font-family: var(--fb);
+      font-size: 13px;
+      color: #B08060;
+    }
+    .lp__divider::before, .lp__divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #E8D5C0;
+    }
+
+    /* Guest btn */
+    .lp__btn-guest {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f4fdf9;
-      padding: 48px 40px;
-    }
-    .auth-form-card {
+      gap: 8px;
       width: 100%;
-      max-width: 420px;
+      height: 50px;
+      border: 1.5px solid #E8D5C0;
+      border-radius: 16px;
       background: white;
-      border-radius: 24px;
-      padding: 40px;
-      box-shadow: 0 12px 40px rgba(15,23,42,0.1);
-      border: 1px solid rgba(0,0,0,0.04);
+      color: #6B4226;
+      font-family: var(--fb);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s ease;
     }
-    .form-header { margin-bottom: 32px; }
-    .form-header h2 {
-      font-size: 26px; font-weight: 700;
-      letter-spacing: -0.02em; margin: 0 0 6px; color: #0f172a;
+    .lp__btn-guest mat-icon {
+      font-size: 18px !important;
+      width: 18px !important;
+      height: 18px !important;
+      color: #B08060;
     }
-    .form-header p { margin: 0; color: #64748b; font-size: 14px; }
-
-    .form-body { display: flex; flex-direction: column; gap: 16px; }
-    .full-width { width: 100%; }
-    .submit-btn { width: 100%; height: 50px !important; font-size: 15px !important; margin-top: 4px; }
-
-    .form-footer {
-      margin-top: 24px; text-align: center;
-      font-size: 14px; color: #64748b;
+    .lp__btn-guest:hover {
+      border-color: #E07B39;
+      background: #FCF0E8;
+      color: #C0622A;
     }
-    .form-footer p { margin: 0; }
-    .link { color: #059669; font-weight: 600; text-decoration: none; }
-    .link:hover { text-decoration: underline; }
+    .lp__btn-guest:hover mat-icon { color: #E07B39; }
 
+    /* Register hint */
+    .lp__register-hint {
+      margin: 20px 0 0;
+      text-align: center;
+      font-family: var(--fb);
+      font-size: 14px;
+      color: #6B4226;
+    }
+    .lp__register-link {
+      color: #E07B39;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .lp__register-link:hover { text-decoration: underline; }
+
+    /* ── Responsive ───────────────────────────────────────────────── */
     @media (max-width: 900px) {
-      .auth-brand { display: none; }
-      .auth-form-panel { width: 100%; }
+      .lp__brand { width: 44%; padding: 32px; }
+      .lp__brand-h1-big { font-size: clamp(44px, 7vw, 70px); }
+      .lp__deco { display: none; }
+    }
+
+    @media (max-width: 680px) {
+      .lp { flex-direction: column; }
+      .lp__brand { display: none; }
+      .lp__form-panel { justify-content: flex-start; padding: 24px 24px 48px; }
+      .lp__mobile-header { display: flex; }
     }
   `],
 })
@@ -222,9 +586,9 @@ export class LoginComponent {
     this.authUseCase.login(this.form.value).subscribe({
       next: () => {
         const user = this.authRepository.getCurrentUser();
-        if (user?.role === 'ADMIN')        this.router.navigate(['/dashboard']);
-        else if (user?.role === 'PRESTATAIRE') this.router.navigate(['/prestataire']);
-        else                                this.router.navigate(['/client']);
+        if (user?.role === 'ADMIN')             this.router.navigate(['/dashboard']);
+        else if (user?.role === 'PRESTATAIRE')  this.router.navigate(['/prestataire']);
+        else                                    this.router.navigate(['/client']);
       },
       error: (err) => {
         this.loading = false;
