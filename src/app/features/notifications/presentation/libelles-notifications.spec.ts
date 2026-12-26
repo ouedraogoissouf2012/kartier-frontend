@@ -6,7 +6,7 @@ import {
   messageResultat,
   texteBoiteVide,
   textePastille,
-  texteMasqueLien,
+  nomLienNotifications,
 } from './libelles-notifications';
 
 describe('Libellés des notifications (alignés sur le client mobile)', () => {
@@ -24,9 +24,11 @@ describe('Libellés des notifications (alignés sur le client mobile)', () => {
       expect(textePastille(1500)).toBe('99+');
     });
 
-    it('texteMasqueLien complète « Notifications » pour les lecteurs d’écran avec le nombre exact', () => {
-      expect(texteMasqueLien(1)).toBe(', 1 non lue');
-      expect(texteMasqueLien(150)).toBe(', 150 non lues');
+    it('nomLienNotifications : le nom du lien dit le nombre exact, comme l’infobulle de la cloche du mobile', () => {
+      expect(nomLienNotifications(null)).toBe('Notifications');
+      expect(nomLienNotifications(0)).toBe('Notifications');
+      expect(nomLienNotifications(1)).toBe('Notifications, 1 non lue');
+      expect(nomLienNotifications(150)).toBe('Notifications, 150 non lues');
     });
   });
 

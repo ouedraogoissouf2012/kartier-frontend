@@ -59,11 +59,11 @@ export function decrirePastilleDeCoque(nom: string, coque: Type<unknown>, role: 
       return trouve;
     };
     const chiffre = (): HTMLElement | null => lien().querySelector('.pnl__chiffre');
-    /** Nom du lien tel qu'un lecteur d'écran le lit (sans ligature d'icône ni chiffre caché). */
+    /** Nom accessible du lien : son `aria-label` (posé par la coque), qui commence par le libellé visible. */
     const nomLu = (): string => {
-      const copie = lien().cloneNode(true) as Element;
-      copie.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
-      return (copie.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const nom = lien().getAttribute('aria-label') ?? '';
+      expect(nom.startsWith((lien().querySelector('span')?.textContent ?? '').trim())).withContext('WCAG 2.5.3').toBeTrue();
+      return nom;
     };
     const annonce = (): string => rendu.querySelector('app-annonce-non-lues [role="status"]')?.textContent?.trim() ?? '';
     const recevoir = (nombre: number): void => {
@@ -87,10 +87,8 @@ export function decrirePastilleDeCoque(nom: string, coque: Type<unknown>, role: 
       expect(nomLu()).toBe('Notifications, 3 non lues');
     });
 
-    it('le texte masqué de la pastille reste dans le lien (il défile avec le menu, sans faire déborder la page)', () => {
-      recevoir(3);
-      const masque = lien().querySelector<HTMLElement>('.pnl__masque')!;
-      expect(lien().contains(masque.offsetParent)).toBeTrue();
+    it('nomme le lien « Notifications » tant que le nombre est inconnu', () => {
+      expect(nomLu()).toBe('Notifications');
     });
 
     it('ne montre rien quand tout est lu, ni après un échec de lecture', () => {

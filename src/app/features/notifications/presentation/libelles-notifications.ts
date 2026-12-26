@@ -15,9 +15,12 @@ export function textePastille(nombre: number): string {
   return nombre > 99 ? '99+' : String(nombre);
 }
 
-/** Complément masqué du lien « Notifications » : son nom accessible devient « Notifications, 3 non lues ». */
-export function texteMasqueLien(nombre: number): string {
-  return `, ${libelleNonLues(nombre)}`;
+/**
+ * Nom accessible du lien « Notifications » du menu (l'infobulle de la cloche du client mobile) : « Notifications » tant
+ * que le nombre est inconnu ou nul, « Notifications, 3 non lues » sinon. Il commence par le libellé visible (WCAG 2.5.3).
+ */
+export function nomLienNotifications(nombre: number | null): string {
+  return nombre === null || nombre === 0 ? 'Notifications' : `Notifications, ${libelleNonLues(nombre)}`;
 }
 
 /**

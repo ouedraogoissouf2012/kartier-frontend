@@ -55,12 +55,8 @@ describe('Centre de notifications dans les vraies routes', () => {
   const rendu = (): HTMLElement => harnais.routeNativeElement!;
   const lienNotifications = (): HTMLAnchorElement =>
     Array.from(rendu().querySelectorAll<HTMLAnchorElement>('nav a')).find((a) => a.getAttribute('href')?.endsWith('/notifications'))!;
-  /** Nom du lien tel qu'un lecteur d'écran le lit : sans les nœuds cachés (ligature de l'icône, chiffre de la pastille). */
-  const nomLu = (element: Element): string => {
-    const copie = element.cloneNode(true) as Element;
-    copie.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
-    return (copie.textContent ?? '').replace(/\s+/g, ' ').trim();
-  };
+  /** Nom accessible du lien, posé par la coque. */
+  const nomLu = (element: Element): string | null => element.getAttribute('aria-label');
 
   it('espace client : pastille de la coque, boîte de la page, puis « Tout marquer comme lu » qui relit les deux', async () => {
     await ouvrir('CLIENT', '/client/notifications');

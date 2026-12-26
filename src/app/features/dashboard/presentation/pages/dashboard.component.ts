@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -7,6 +7,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
 import { CompteurNotifications } from '../../../notifications/presentation/compteur-notifications';
 import { AnnonceNonLuesComponent } from '../../../notifications/presentation/components/annonce-non-lues.component';
 import { PastilleNonLuesComponent } from '../../../notifications/presentation/components/pastille-non-lues.component';
+import { nomLienNotifications } from '../../../notifications/presentation/libelles-notifications';
 
 /**
  * Coque de l'espace administrateur : barre latérale « chrome » (sombre en clair, verre en sombre), devenue sur
@@ -63,7 +64,8 @@ import { PastilleNonLuesComponent } from '../../../notifications/presentation/co
             <span>Conversations</span>
           </a>
 
-          <a routerLink="/dashboard/notifications" routerLinkActive="ad-nav-item--active" class="ad-nav-item">
+          <a routerLink="/dashboard/notifications" routerLinkActive="ad-nav-item--active" class="ad-nav-item"
+             [attr.aria-label]="nomLienNotifications()">
             <div class="ad-nav-icon"><mat-icon>notifications_none</mat-icon></div>
             <span>Notifications</span>
             <app-pastille-non-lues class="ad-nav-pastille" [nombre]="nonLues()"></app-pastille-non-lues>
@@ -308,6 +310,8 @@ export class DashboardComponent {
   nom: string;
   initial: string;
   readonly nonLues = inject(CompteurNotifications).nonLues;
+  /** « Notifications, 3 non lues » : le nombre exact, dit aux lecteurs d'écran par le nom du lien. */
+  readonly nomLienNotifications = computed(() => nomLienNotifications(this.nonLues()));
 
   constructor(private auth: AuthRepository, private router: Router) {
     this.nom     = this.auth.getCurrentUser()?.nom ?? 'Admin';
