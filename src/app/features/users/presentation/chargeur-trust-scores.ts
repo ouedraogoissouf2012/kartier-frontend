@@ -37,11 +37,11 @@ export class ChargeurTrustScores {
     return this.resultats().get(prestataireId) ?? EN_CHARGEMENT;
   }
 
-  /** Prestataires désormais affichés (dans l'ordre) ; un affichage identique au précédent est ignoré. */
+  /**
+   * Prestataires désormais affichés (dans l'ordre). Seuls ceux sans résultat ni lecture en cours sont lus : un
+   * affichage identique au précédent ne relance rien.
+   */
   afficher(prestataireIds: readonly string[]): void {
-    if (memesIdentifiants(prestataireIds, this.affiches)) {
-      return;
-    }
     this.affiches = prestataireIds;
     const visibles = new Set(prestataireIds);
     for (const id of [...this.enCours.keys()]) {
@@ -68,8 +68,8 @@ export class ChargeurTrustScores {
   }
 
   /**
-   * Oublie tout (actualisation) : résultats, affichage courant et lectures en cours. Le prochain affichage relit ses
-   * prestataires, même identique au précédent.
+   * Oublie tout (actualisation) : résultats, lectures en cours et affichage courant (rien n'est plus réputé affiché
+   * avant le prochain `afficher`, qui relit ses prestataires).
    */
   vider(): void {
     this.annulerTout();
@@ -129,8 +129,4 @@ export class ChargeurTrustScores {
       return suivant;
     });
   }
-}
-
-function memesIdentifiants(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id, i) => id === b[i]);
 }

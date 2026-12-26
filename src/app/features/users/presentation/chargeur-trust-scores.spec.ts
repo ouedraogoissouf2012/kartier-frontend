@@ -55,7 +55,7 @@ describe('ChargeurTrustScores', () => {
     expect(demandes()).toEqual(['p1', 'p2']);
   });
 
-  it('ignore un nouvel affichage identique au précédent', () => {
+  it('un nouvel affichage identique ne relance aucune lecture', () => {
     chargeur.afficher(['p1', 'p2']);
     chargeur.afficher(['p1', 'p2']);
     expect(demandes()).toEqual(['p1', 'p2']);
@@ -130,6 +130,16 @@ describe('ChargeurTrustScores', () => {
     expect(chargeur.etatDe('p3')).toEqual(EN_CHARGEMENT);
     chargeur.afficher(['p1', 'p2', 'p3']);
     expect(demandes()).toEqual(['p1', 'p2', 'p3', 'p1', 'p2', 'p3']);
+  });
+
+  it('après l’actualisation, rien n’est réputé affiché : une relecture attend le prochain affichage', () => {
+    chargeur.afficher(['p1']);
+    repondre(0);
+    chargeur.vider();
+    chargeur.relire('p1');
+    expect(demandes()).toEqual(['p1']);
+    chargeur.afficher(['p1']);
+    expect(demandes()).toEqual(['p1', 'p1']);
   });
 
   it('cesse toute lecture une fois détruit', () => {

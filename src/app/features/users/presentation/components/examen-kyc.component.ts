@@ -53,11 +53,13 @@ export type ResultatExamen =
   | { readonly statut: 'decide'; readonly dossier: DossierKyc }
   | { readonly statut: 'perime'; readonly message: string };
 
-/** Pièce prête à montrer : comment, et son adresse locale (`blob:`), révoquée à la fermeture. */
-interface PieceAffichee {
-  readonly affichage: AffichagePiece;
-  readonly url: string;
-}
+/**
+ * Pièce reçue : montrable (image ou PDF) avec son adresse locale (`blob:`, révoquée à la fermeture), ou non montrable
+ * — aucune adresse n'est alors créée.
+ */
+type PieceAffichee =
+  | { readonly affichage: Exclude<AffichagePiece, 'non-pris-en-charge'>; readonly url: string }
+  | { readonly affichage: 'non-pris-en-charge' };
 
 /**
  * Examen d'une pièce d'identité en attente. La pièce est lue en flux binaire à l'ouverture (chaque lecture est
@@ -270,9 +272,12 @@ export class ExamenKycComponent implements OnInit, OnDestroy {
       .subscribe({
         next: ({ contenu, typeMime }) => {
           const affichage = affichagePiece(typeMime);
+          if (affichage === 'non-pris-en-charge') {
+            this.piece.set(etatPret({ affichage }));
+            return;
+          }
           // Le type du Blob est fixé à celui reconnu : le navigateur ne devine rien (jamais d'interprétation en HTML).
-          const type = affichage === 'non-pris-en-charge' ? 'application/octet-stream' : typeMimeNormalise(typeMime);
-          const url = URL.createObjectURL(new Blob([contenu], { type }));
+          const url = URL.createObjectURL(new Blob([contenu], { type: typeMimeNormalise(typeMime) }));
           this.piece.set(etatPret({ affichage, url }));
         },
         error: (erreur: unknown) =>
@@ -345,7 +350,7 @@ export class ExamenKycComponent implements OnInit, OnDestroy {
   /** Oublie l'adresse locale de la pièce : son contenu n'est plus joignable dans la page. */
   private liberer(): void {
     const piece = this.pieceAffichee();
-    if (piece !== null) {
+    if (piece !== null && piece.affichage !== 'non-pris-en-charge') {
       URL.revokeObjectURL(piece.url);
     }
   }

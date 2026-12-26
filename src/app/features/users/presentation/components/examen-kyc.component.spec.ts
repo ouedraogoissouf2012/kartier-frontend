@@ -102,8 +102,10 @@ describe('ExamenKycComponent', () => {
       expect(contenu.type).toBe('application/pdf');
     });
 
-    it('ne montre jamais un format inattendu (SVG, HTML…), et ne permet alors que le refus', async () => {
+    it('ne montre jamais un format inattendu (SVG, HTML…), sans même lui donner d’adresse, et ne permet alors que le refus', async () => {
+      const creer = spyOn(URL, 'createObjectURL').and.callThrough();
       recevoirPiece('text/html', new Blob(['<script>alert(1)</script>'], { type: 'text/html' }));
+      expect(creer).not.toHaveBeenCalled();
       expect(rendu.querySelector('img, a.ek__ouvrir, a.ek__ouvrir-pdf, iframe')).toBeNull();
       expect(lisible(rendu.querySelector('.ek__non-pris')?.textContent)).toContain('n’est pas montrée');
       expect(bouton('ek__valider').disabled).toBeTrue();
