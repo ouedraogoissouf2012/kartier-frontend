@@ -1,6 +1,7 @@
 // Feuille de style globale Kartier. Ordre : thème Material, jetons CSS, puis base et utilitaires.
 @use 'styles/material';
 @use 'styles/jetons';
+@use 'styles/categories';
 
 
 // ── Reset & base ──────────────────────────────────────────────────────────────
@@ -219,10 +220,11 @@ body {
 }
 
 .k-stat-card {
-  background: var(--k-surface);
+  background: var(--k-card);
+  backdrop-filter: var(--k-glass-blur);
   border-radius: var(--k-radius-lg);
   padding: 24px;
-  border: 1px solid var(--k-border-soft);
+  border: 1px solid var(--k-card-border);
   box-shadow: var(--k-shadow-sm);
   display: flex;
   flex-direction: column;
@@ -236,20 +238,22 @@ body {
   margin-bottom: 4px;
   mat-icon, .mat-icon { font-size: 24px !important; width: 24px !important; height: 24px !important; }
 }
-.k-stat-value { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.k-stat-value { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--k-text-strong); }
 .k-stat-label { font-size: 13px; font-weight: 500; color: var(--k-text-2); }
 
 // ── Statut chips ──────────────────────────────────────────────────────────────
+// Les statuts d'une demande ont les mêmes couleurs sémantiques dans les deux thèmes (#3) : ouverte = information,
+// en cours = marque, terminée = succès, annulée = neutre. Chaque couple texte/fond atteint AA (jetons-semantiques.spec).
 .k-chip {
   display: inline-flex; align-items: center;
   padding: 4px 12px; border-radius: 20px;
   font-size: 12px; font-weight: 600; line-height: 1.5;
   white-space: nowrap;
 }
-.k-chip-ouverte  { background: #dbeafe; color: #1d4ed8; }
-.k-chip-en_cours { background: var(--k-primary-50); color: var(--k-primary-700); }
-.k-chip-terminee { background: #ede9fe; color: #6d28d9; }
-.k-chip-annulee  { background: #fee2e2; color: #b91c1c; }
+.k-chip-ouverte  { background: var(--k-info-bg);    color: var(--k-info-text); }
+.k-chip-en_cours { background: var(--k-primary-50); color: var(--k-on-primary-tint-2); }
+.k-chip-terminee { background: var(--k-success-bg); color: var(--k-success-text); }
+.k-chip-annulee  { background: var(--k-neutral-bg); color: var(--k-neutral-text); }
 .k-chip-green  { background: var(--k-green-100); color: var(--k-green-700); }
 .k-chip-amber  { background: #fef3c7; color: #92400e; }
 .k-chip-blue   { background: #dbeafe; color: #1d4ed8; }
