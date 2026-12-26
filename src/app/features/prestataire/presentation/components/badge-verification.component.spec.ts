@@ -3,7 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
 import { composer, couleurCalculee, ratioContraste } from '../../../../core/theme/testing/contraste';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
-import { DossierKyc, StatutKyc } from '../../domain/models/verification.model';
+import { StatutKyc } from '../../../../shared/kyc/statut-kyc';
+import { DossierKyc } from '../../domain/models/verification.model';
 import { unDossierKyc } from '../../testing/donnees';
 import { BadgeVerificationComponent } from './badge-verification.component';
 

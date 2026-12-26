@@ -1,4 +1,5 @@
-import { StatutKyc, presentationVerification } from './verification.model';
+import { StatutKyc } from '../../../../shared/kyc/statut-kyc';
+import { presentationVerification } from './verification.model';
 
 describe('Vérification d’identité (KYC) — badge', () => {
   it("accorde le badge « Identité vérifiée » seulement quand l'équipe a validé la pièce (APPROVED)", () => {

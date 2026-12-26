@@ -1,3 +1,5 @@
+import { StatutKyc } from '../../../../shared/kyc/statut-kyc';
+
 /**
  * Vérification d'identité du prestataire (backend #8, `GET /prestataires/kyc`, `StatutKycResponse`).
  *
@@ -5,8 +7,6 @@
  * `verifie` du compte (bascule administrateur), qui alimente la métrique « vérification » du Trust Score : les deux ne
  * sont pas encore reliés côté backend (`DeciderKycService`, unification prévue par le badge « Artisan Certifié », #38).
  */
-export type StatutKyc = 'NOT_SUBMITTED' | 'PENDING' | 'APPROVED' | 'REJECTED';
-
 export interface DossierKyc {
   readonly statut: StatutKyc;
   readonly typeDocument: string | null;

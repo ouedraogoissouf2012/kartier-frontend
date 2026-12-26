@@ -6,7 +6,8 @@ import {
   ServicePrestataire,
   StatistiquesPrestataire,
 } from '../../domain/models/profil-prestataire.model';
-import { DossierKyc, StatutKyc } from '../../domain/models/verification.model';
+import { StatutKyc } from '../../../../shared/kyc/statut-kyc';
+import { DossierKyc } from '../../domain/models/verification.model';
 
 /**
  * Contrats JSON de l'API (records `web/dto/response` du backend, branche main) et leur traduction en modèles du domaine.
