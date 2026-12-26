@@ -93,7 +93,7 @@ describe('SuiviVerificationIdentite', () => {
       const fichier = unFichier();
       suivi.choisir(fichier);
       expect(etape()).toEqual({ type: 'preparation' });
-      expect(preparateur.preparerAppels.parametres()).toEqual([fichier]);
+      expect(preparateur.preparerAppels.parametres()[0]).toBe(fichier);
       preparateur.preparerAppels.repondre(unePiecePreparee());
       expect(etape()).toEqual({ type: 'prete', piece: unePiecePreparee(), echec: null });
     });

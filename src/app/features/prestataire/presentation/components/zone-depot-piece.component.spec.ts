@@ -69,7 +69,8 @@ describe('ZoneDepotPieceComponent', () => {
     donnees.items.add(fichier);
     champ().files = donnees.files;
     champ().dispatchEvent(new Event('change'));
-    expect(choisis).toEqual([fichier]);
+    expect(choisis.length).toBe(1);
+    expect(choisis[0]).toBe(fichier);
     expect(champ().value).toBe('');
   });
 
@@ -90,14 +91,17 @@ describe('ZoneDepotPieceComponent', () => {
     zone().dispatchEvent(depot);
     fixture.detectChanges();
     expect(depot.defaultPrevented).withContext('le navigateur n’ouvre pas le fichier').toBeTrue();
-    expect(choisis).toEqual([fichier]);
+    expect(choisis.length).toBe(1);
+    expect(choisis[0]).toBe(fichier);
     expect(zone().classList).not.toContain('zd--survol');
   });
 
   it('ne garde que le premier de plusieurs fichiers déposés (une seule pièce par dossier)', () => {
     const premier = unFichier('recto.jpg');
     zone().dispatchEvent(glisser('drop', [premier, unFichier('verso.jpg')]));
-    expect(choisis).toEqual([premier]);
+    // (Jasmine juge égaux deux File distincts : on compare l'identité et le nom.)
+    expect(choisis.map((f) => f.name)).toEqual(['recto.jpg']);
+    expect(choisis[0]).toBe(premier);
   });
 
   it('ignore le survol et le dépôt d’autre chose qu’un fichier (texte sélectionné)', () => {
