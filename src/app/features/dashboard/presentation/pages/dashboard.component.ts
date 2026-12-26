@@ -5,6 +5,11 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
 import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
 
+/**
+ * Coque de l'espace administrateur : barre latérale « chrome » (sombre en clair, verre en sombre), devenue sur
+ * téléphone une barre du haut avec un menu horizontal défilant (comme les coques prestataire et client, #5). Le contenu
+ * porte une marge intérieure, mêmes valeurs que les pages des autres espaces (#31).
+ */
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -61,7 +66,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
             </div>
           </div>
           <app-theme-toggle class="ad-theme"></app-theme-toggle>
-          <button mat-icon-button class="ad-logout" (click)="logout()" title="Déconnexion">
+          <button mat-icon-button class="ad-logout" (click)="logout()" title="Déconnexion" aria-label="Déconnexion">
             <mat-icon>logout</mat-icon>
           </button>
         </div>
@@ -253,8 +258,31 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
     .ad-main {
       flex: 1;
       overflow-y: auto;
+      padding: 32px 40px;
       background-color: var(--k-canvas);
       background-image: var(--k-ambiance);
+    }
+
+    /* ── Téléphone (#5, comme les coques prestataire et client) : barre du haut (marque, thème, déconnexion) et menu défilant ── */
+    @media (max-width: 767px) {
+      .ad-shell { flex-direction: column; height: 100dvh; }
+      .ad-sidebar { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; box-shadow: none; }
+      .ad-brand { order: 1; flex: 1; min-width: 0; padding: 12px 16px; border-bottom: 0; }
+      .ad-brand-icon { width: 36px; height: 36px; }
+      .ad-footer { order: 2; padding: 8px 12px; border-top: 0; }
+      .ad-user { display: none; }
+      .ad-nav {
+        order: 3;
+        flex: 1 0 100%;
+        flex-direction: row;
+        gap: 4px;
+        padding: 0 12px 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .ad-nav-label { display: none; }
+      .ad-nav-item { flex-shrink: 0; gap: 8px; padding: 8px 10px; font-size: 13px; }
+      .ad-main { min-height: 0; padding: 20px 16px; }
     }
   `],
 })

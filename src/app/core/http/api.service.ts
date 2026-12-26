@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -11,6 +11,14 @@ export class ApiService {
 
   get<T>(path: string, params?: HttpParams): Observable<T> {
     return this.http.get<T>(`${this.baseUrl}${path}`, { params });
+  }
+
+  /**
+   * Fichier binaire (pièce jointe) : le corps en `Blob` et la réponse entière, pour lire le type que le serveur
+   * annonce. En cas d'erreur, le corps JSON du serveur arrive lui aussi en `Blob` (voir `relireErreurBinaire`).
+   */
+  fichier(path: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.baseUrl}${path}`, { observe: 'response', responseType: 'blob' });
   }
 
   post<T>(path: string, body: unknown): Observable<T> {

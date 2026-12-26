@@ -1,4 +1,5 @@
 import { CategorieService, presentationCategorie } from '../../../../shared/categories/categorie-service';
+import { texteComparable } from '../../../../shared/format/texte-comparable';
 import { Coordonnees } from '../../../../shared/geo/coordonnees';
 
 /**
@@ -149,23 +150,18 @@ export function explicationClassement(service: ServiceTrouve): readonly LigneExp
   }));
 }
 
-/** Texte comparable : minuscules, sans accents ni espaces superflus. */
-function normaliser(texte: string): string {
-  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-}
-
 /**
  * Affine des résultats déjà reçus par mot-clé (le backend ne cherche pas dans le texte) : chaque mot doit apparaître
  * dans le titre, la description, le nom du prestataire ou le libellé de la catégorie, sans tenir compte de la casse
  * ni des accents. L'ordre du serveur (score de matching) est conservé. Un mot-clé vide rend tous les résultats.
  */
 export function filtrerParMotCle(services: readonly ServiceTrouve[], motCle: string): readonly ServiceTrouve[] {
-  const mots = normaliser(motCle).split(/\s+/).filter((mot) => mot !== '');
+  const mots = texteComparable(motCle).split(/\s+/).filter((mot) => mot !== '');
   if (mots.length === 0) {
     return services;
   }
   return services.filter((service) => {
-    const texte = normaliser(
+    const texte = texteComparable(
       [service.titre, service.description ?? '', service.prestataireNom, presentationCategorie(service.categorie).libelle].join(' '),
     );
     return mots.every((mot) => texte.includes(mot));
