@@ -1,0 +1,56 @@
+// Couleurs des catégories de service (issue #3) : une teinte par catégorie, pour reconnaître une catégorie d'un coup
+// d'œil (cartes de services, demandes reçues). Les codes sont ceux de `CategorieService` (backend) ; le lien code →
+// classe est dans `src/app/shared/categories/categorie-service.ts`.
+//
+// Jetons : --k-categorie-<nom> (texte, icône, trait) et --k-categorie-<nom>-bg (teinte de fond), par thème.
+//   - clair : texte nuance 700/800, fond nuance 100 opaque ;
+//   - sombre : texte nuance 300, fond = nuance 400 à 16 % (verre teinté).
+// Chaque couple atteint AA (4,5:1) dans les deux thèmes, fond de carte compris (mesures dans categories.spec.ts).
+//
+// Classes : .k-cat-<nom> pose --k-cat et --k-cat-bg sur l'élément ; .k-chip-categorie s'en sert.
+@use 'sass:color';
+@use 'sass:map';
+
+$opacite-fond-sombre: 0.16;
+
+$categories: (
+  'plomberie':          (texte-clair: #1D4ED8, fond-clair: #DBEAFE, texte-sombre: #93C5FD, teinte-sombre: #60A5FA),
+  'electricite':        (texte-clair: #92400E, fond-clair: #FEF3C7, texte-sombre: #FCD34D, teinte-sombre: #FBBF24),
+  'jardinage':          (texte-clair: #166534, fond-clair: #DCFCE7, texte-sombre: #86EFAC, teinte-sombre: #4ADE80),
+  'menage':             (texte-clair: #0F766E, fond-clair: #CCFBF1, texte-sombre: #5EEAD4, teinte-sombre: #2DD4BF),
+  'gardiennage':        (texte-clair: #3730A3, fond-clair: #E0E7FF, texte-sombre: #A5B4FC, teinte-sombre: #818CF8),
+  'cours-particuliers': (texte-clair: #6D28D9, fond-clair: #EDE9FE, texte-sombre: #C4B5FD, teinte-sombre: #A78BFA),
+  'demenagement':       (texte-clair: #9A3412, fond-clair: #FFEDD5, texte-sombre: #FDBA74, teinte-sombre: #FB923C),
+  'peinture':           (texte-clair: #BE185D, fond-clair: #FCE7F3, texte-sombre: #F9A8D4, teinte-sombre: #F472B6),
+  'informatique':       (texte-clair: #0369A1, fond-clair: #E0F2FE, texte-sombre: #7DD3FC, teinte-sombre: #38BDF8),
+  'cuisine':            (texte-clair: #B91C1C, fond-clair: #FEE2E2, texte-sombre: #FCA5A5, teinte-sombre: #F87171),
+  'baby-sitting':       (texte-clair: #A21CAF, fond-clair: #FAE8FF, texte-sombre: #F0ABFC, teinte-sombre: #E879F9),
+  'autre':              (texte-clair: #334155, fond-clair: #F1F5F9, texte-sombre: #CBD5E1, teinte-sombre: #94A3B8),
+);
+
+:root {
+  @each $nom, $c in $categories {
+    --k-categorie-#{$nom}: #{map.get($c, texte-clair)};
+    --k-categorie-#{$nom}-bg: #{map.get($c, fond-clair)};
+  }
+}
+
+[data-theme="dark"] {
+  @each $nom, $c in $categories {
+    --k-categorie-#{$nom}: #{map.get($c, texte-sombre)};
+    --k-categorie-#{$nom}-bg: #{color.change(map.get($c, teinte-sombre), $alpha: $opacite-fond-sombre)};
+  }
+}
+
+@each $nom, $c in $categories {
+  .k-cat-#{$nom} {
+    --k-cat: var(--k-categorie-#{$nom});
+    --k-cat-bg: var(--k-categorie-#{$nom}-bg);
+  }
+}
+
+// Puce de catégorie : à combiner avec .k-chip et une classe .k-cat-<nom> (sur elle ou un parent).
+.k-chip-categorie {
+  background: var(--k-cat-bg);
+  color: var(--k-cat);
+}

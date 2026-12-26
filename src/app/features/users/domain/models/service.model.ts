@@ -1,7 +1,7 @@
-export type CategorieService =
-  | 'PLOMBERIE' | 'ELECTRICITE' | 'JARDINAGE' | 'MENAGE'
-  | 'GARDIENNAGE' | 'COURS_PARTICULIERS' | 'DEMENAGEMENT'
-  | 'PEINTURE' | 'INFORMATIQUE' | 'CUISINE' | 'BABY_SITTING' | 'AUTRE';
+import type { CategorieService } from '../../../../shared/categories/categorie-service';
+
+// Source unique des codes de catégorie : le catalogue partagé (shared/categories).
+export type { CategorieService };
 
 export const CATEGORIE_LABELS: Record<CategorieService, string> = {
   PLOMBERIE: 'Plomberie',

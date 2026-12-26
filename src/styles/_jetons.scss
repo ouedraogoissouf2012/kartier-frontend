@@ -139,11 +139,14 @@ $ombre-claire: #1A0A00;
   --k-success-rgb:   #{canaux($succes-clair)};
   --k-success-bg:    #F0FDF4;
   --k-success-dk:    #047857;
+  --k-success-text:  #047857;   // texte « succès » sur --k-success-bg (#059669 n'y atteint que 3,7:1)
   --k-on-success:    #FFFFFF;
+  --k-success-on-chrome: #34D399;   // vert posé sur le chrome (invariant)
   --k-disponible:     #{$disponible};   // badge « Disponible » (invariant)
   --k-disponible-rgb: #{canaux($disponible)};
   --k-neutral:       #94A3B8;   // statut annulé (invariant)
   --k-neutral-bg:    #F1F5F9;
+  --k-neutral-text:  #475569;   // texte neutre sur --k-neutral-bg (#94A3B8 n'y atteint que 2,4:1)
   --k-danger:        #{$danger-clair};
   --k-danger-rgb:    #{canaux($danger-clair)};
   --k-danger-border: #FECACA;
@@ -273,8 +276,10 @@ $ombre-claire: #1A0A00;
   --k-success-rgb:   #{canaux($succes-sombre)};
   --k-success-bg:    rgba(52, 211, 153, 0.14);
   --k-success-dk:    #10B981;
+  --k-success-text:  #{$succes-sombre};
   --k-on-success:    #0A0A0F;
   --k-neutral-bg:    rgba(148, 163, 184, 0.14);
+  --k-neutral-text:  #94A3B8;
   --k-danger:        #{$danger-sombre};
   --k-danger-rgb:    #{canaux($danger-sombre)};
   --k-danger-border: rgba(248, 113, 113, 0.35);
@@ -306,10 +311,4 @@ $ombre-claire: #1A0A00;
   --k-vitrine-tuile-marque: rgba(0, 212, 255, 0.12);
   --k-vitrine-tuile-succes: rgba(52, 211, 153, 0.14);
   --k-vitrine-tuile-violet: rgba(155, 92, 246, 0.16);
-
-  // Statut chips dark
-  .k-chip-ouverte  { background: #1A2540; color: #60A5FA; }
-  .k-chip-en_cours { background: #0A2030; color: #00D4FF; }
-  .k-chip-terminee { background: #0A2018; color: #10B981; }
-  .k-chip-annulee  { background: #18181E; color: #606080; }
 }
