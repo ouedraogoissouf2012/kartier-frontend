@@ -227,6 +227,15 @@ describe('SuiviNotifications', () => {
     });
   });
 
+  it('détruit pendant le premier chargement, il abandonne la lecture : rien n’est affiché ni relu ensuite', () => {
+    suivi.charger();
+    injecteur.destroy();
+    detruit = true;
+    depot.boiteAppels.repondre(deuxNonLues);
+    expect(suivi.etat()).toEqual({ statut: 'chargement' });
+    expect(compteur.actualiser).not.toHaveBeenCalled();
+  });
+
   it('détruit (page quittée), il abandonne les appels en cours sans plus rien changer ni annoncer', () => {
     afficher(deuxNonLues);
     suivi.toutMarquerLu();

@@ -61,6 +61,10 @@ describe('DashboardComponent — thème', () => {
     expect([marge.paddingLeft, marge.paddingRight]).toEqual([horizontale, horizontale]);
   });
 
+  it('demande aux pages partagées (notifications) de ne pas ajouter leur marge à la sienne (--marge-page: 0)', () => {
+    expect(getComputedStyle(rendu.querySelector('.ad-main')!).getPropertyValue('--marge-page').trim()).toBe('0px');
+  });
+
   it('devient sur téléphone une barre du haut avec un menu horizontal défilant (barre latérale sinon)', () => {
     const coque = getComputedStyle(rendu.querySelector('.ad-shell')!);
     const menu = getComputedStyle(rendu.querySelector('.ad-nav')!);

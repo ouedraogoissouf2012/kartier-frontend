@@ -101,5 +101,12 @@ describe('Contrat de l’API des notifications', () => {
         expect(() => versNombreNonLues(corps)).toThrowError(ContratNotificationsInvalide);
       });
     }
+
+    it('dit, pour le diagnostic, qu’un corps qui n’est pas un objet n’est pas un compteur', () => {
+      for (const corps of [null, 3, [3], 'nonLues']) {
+        expect(() => versNombreNonLues(corps)).withContext(String(corps)).toThrowError(ContratNotificationsInvalide, /objet attendu/);
+      }
+      expect(() => versNombreNonLues({ nonLues: -1 })).toThrowError(ContratNotificationsInvalide, /entier positif ou nul/);
+    });
   });
 });
