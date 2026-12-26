@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AvatarComponent } from '../../../../shared/avatar/avatar.component';
 import { PresentationCategorie, presentationCategorie } from '../../../../shared/categories/categorie-service';
 import { libelleTarif } from '../../../../shared/format/montant-fcfa';
+import { LIBELLE_COMPTE_VERIFIE } from '../../../../shared/trust-score/trust-score.model';
 import {
   LigneExplication,
   ServiceTrouve,
@@ -14,22 +16,25 @@ import {
 } from '../../domain/models/service-trouve.model';
 
 /**
- * Carte d'un résultat de recherche, aux couleurs de sa catégorie : prestataire (photo, compte vérifié), service, tarif,
- * distance, et pertinence avec son explication (score de matching du serveur, jamais recalculé).
+ * Carte d'un résultat de recherche, aux couleurs de sa catégorie : prestataire (photo, compte vérifié, lien vers sa fiche
+ * publique), service, tarif, distance, et pertinence avec son explication (score de matching du serveur, jamais
+ * recalculé).
  */
 @Component({
   selector: 'app-carte-resultat',
   standalone: true,
-  imports: [NgFor, NgIf, MatButtonModule, MatIconModule, AvatarComponent],
+  imports: [NgFor, NgIf, RouterLink, MatButtonModule, MatIconModule, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="cr" [class]="'cr ' + categorie.classe" [attr.aria-labelledby]="'cr-titre-' + service.id">
       <header class="cr__prestataire">
         <app-avatar class="cr__avatar" [nom]="service.prestataireNom" [photoUrl]="service.prestatairePhotoUrl"></app-avatar>
         <div class="cr__identite">
-          <p class="cr__nom">{{ service.prestataireNom }}</p>
+          <p class="cr__nom">
+            <a class="cr__lien-fiche" [routerLink]="['/client/prestataires', service.prestataireId]">{{ service.prestataireNom }}</a>
+          </p>
           <p *ngIf="service.prestataireVerifie" class="cr__verifie">
-            <mat-icon aria-hidden="true">verified</mat-icon>Compte vérifié par Kartier
+            <mat-icon aria-hidden="true">verified</mat-icon>{{ libelleCompteVerifie }}
           </p>
         </div>
         <span class="cr__score"><span class="cr__masque">Pertinence : </span>{{ score }}</span>
@@ -101,10 +106,21 @@ import {
       font-weight: 700;
     }
     .cr__identite { flex: 1; min-width: 0; }
-    .cr__nom {
-      margin: 0; font-size: 14px; font-weight: 700; color: var(--k-text-strong);
+    .cr__nom { margin: 0; font-size: 14px; font-weight: 700; color: var(--k-text-strong); }
+    /* Lien vers la fiche publique : couleur de lien lisible (AA) et soulignement discret. L'ellipse est portée par le
+       lien lui-même (et non par le paragraphe) pour que son contour de focus ne soit pas rogné ; la marge basse garde le
+       soulignement dans la boîte du lien, que l'ellipse (overflow: hidden) rognerait sinon. */
+    .cr__lien-fiche {
+      display: inline-block; max-width: 100%; vertical-align: top;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      padding-bottom: 3px;
+      color: var(--k-on-primary-tint-2);
+      text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
+      text-decoration-color: rgba(var(--k-primary-rgb), 0.45);
+      border-radius: 4px;
     }
+    .cr__lien-fiche:hover { text-decoration-color: currentColor; }
+    .cr__lien-fiche:focus-visible { outline: 2px solid var(--k-primary-500); outline-offset: 2px; }
     .cr__verifie {
       margin: 2px 0 0; display: flex; align-items: center; gap: 4px;
       font-size: 12px; font-weight: 600; color: var(--k-success-text);
@@ -176,6 +192,8 @@ import {
 export class CarteResultatComponent {
   @Input({ required: true }) service!: ServiceTrouve;
   @Output() readonly demander = new EventEmitter<ServiceTrouve>();
+
+  readonly libelleCompteVerifie = LIBELLE_COMPTE_VERIFIE;
 
   get categorie(): PresentationCategorie {
     return presentationCategorie(this.service.categorie);

@@ -1,6 +1,7 @@
 import { Facultatif, nombreFacultatif, texteFacultatif } from '../../../../core/http/champs-facultatifs';
 import { DemandeClient } from '../../domain/models/demande-client.model';
 import { Devis } from '../../domain/models/devis.model';
+import { FichePrestataire, ServiceFiche } from '../../domain/models/fiche-prestataire.model';
 import { AvisRecu, ProfilClient } from '../../domain/models/profil-client.model';
 import { Sequestre } from '../../domain/models/sequestre.model';
 import { MetriqueMatching, ServiceTrouve } from '../../domain/models/service-trouve.model';
@@ -8,7 +9,7 @@ import { MetriqueMatching, ServiceTrouve } from '../../domain/models/service-tro
 /**
  * Contrats JSON de l'API (records `web/dto/response` du backend, branche main) et leur traduction en modèles du
  * domaine. Un champ facultatif absent ou vide devient `null`. Les champs que les pages client n'utilisent pas
- * (coordonnées du prestataire, services d'un profil) sont déclarés mais pas repris.
+ * (coordonnées du prestataire dans la recherche, services du profil du client) sont déclarés mais pas repris.
  */
 
 /** `ServiceTrouveResponse` (`GET /services/search`). */
@@ -87,6 +88,15 @@ export interface SequestreApi {
   liberationAutomatiqueLe?: Facultatif<string>;
 }
 
+/** `PrestataireProfileResponse.EvaluationItem` : une évaluation reçue, déjà révélée (double aveugle). */
+export interface EvaluationApi {
+  id: string;
+  evaluateurNom: string;
+  note: number;
+  commentaire?: Facultatif<string>;
+  createdAt: string;
+}
+
 /** `PrestataireProfileResponse` (`GET /users/me`, `PUT /users/me`), le contrat de profil de tous les rôles. */
 export interface ProfilApi {
   id: string;
@@ -98,7 +108,33 @@ export interface ProfilApi {
   noteMoyenne?: Facultatif<number>;
   nbEvaluations: number;
   services?: Facultatif<unknown[]>;
-  evaluations?: Facultatif<{ id: string; evaluateurNom: string; note: number; commentaire?: Facultatif<string>; createdAt: string }[]>;
+  evaluations?: Facultatif<EvaluationApi[]>;
+}
+
+/** `PrestataireProfileResponse.ServiceItem`. */
+export interface ServiceItemApi {
+  id: string;
+  categorie: string;
+  titre: string;
+  description?: Facultatif<string>;
+  tarif?: Facultatif<number>;
+  disponible: boolean;
+}
+
+/**
+ * `PrestataireProfileResponse` d'un autre utilisateur (`GET /users/{id}/profile`), réduit à ce qu'un client a le droit
+ * de voir. Le serveur y met aussi `email` et `telephone` (backend #81) : ils ne sont volontairement pas déclarés ici, et
+ * `versFichePrestataire` ne recopie que les champs nommés, jamais la réponse entière.
+ */
+export interface FichePrestataireApi {
+  id: string;
+  nom: string;
+  photoUrl?: Facultatif<string>;
+  quartierNom?: Facultatif<string>;
+  noteMoyenne?: Facultatif<number>;
+  nbEvaluations: number;
+  services?: Facultatif<ServiceItemApi[]>;
+  evaluations?: Facultatif<EvaluationApi[]>;
 }
 
 export function versServiceTrouve(s: ServiceTrouveApi): ServiceTrouve {
@@ -174,6 +210,35 @@ export function versSequestre(s: SequestreApi): Sequestre {
   };
 }
 
+function versAvis(e: EvaluationApi): AvisRecu {
+  return { id: e.id, evaluateurNom: e.evaluateurNom, note: e.note, commentaire: texteFacultatif(e.commentaire), createdAt: e.createdAt };
+}
+
+function versServiceFiche(s: ServiceItemApi): ServiceFiche {
+  return {
+    id: s.id,
+    categorie: s.categorie,
+    titre: s.titre,
+    description: texteFacultatif(s.description),
+    tarif: nombreFacultatif(s.tarif),
+    disponible: s.disponible,
+  };
+}
+
+/** Fiche publique : seuls les champs nommés sont repris, aucune coordonnée (backend #81). */
+export function versFichePrestataire(p: FichePrestataireApi): FichePrestataire {
+  return {
+    id: p.id,
+    nom: p.nom,
+    photoUrl: texteFacultatif(p.photoUrl),
+    quartierNom: texteFacultatif(p.quartierNom),
+    noteMoyenne: nombreFacultatif(p.noteMoyenne),
+    nbEvaluations: p.nbEvaluations,
+    services: (p.services ?? []).map(versServiceFiche),
+    avis: (p.evaluations ?? []).map(versAvis),
+  };
+}
+
 export function versProfil(p: ProfilApi): ProfilClient {
   return {
     id: p.id,
@@ -184,8 +249,6 @@ export function versProfil(p: ProfilApi): ProfilClient {
     quartierNom: texteFacultatif(p.quartierNom),
     noteMoyenne: nombreFacultatif(p.noteMoyenne),
     nbEvaluations: p.nbEvaluations,
-    avis: (p.evaluations ?? []).map(
-      (e): AvisRecu => ({ id: e.id, evaluateurNom: e.evaluateurNom, note: e.note, commentaire: texteFacultatif(e.commentaire), createdAt: e.createdAt }),
-    ),
+    avis: (p.evaluations ?? []).map(versAvis),
   };
 }

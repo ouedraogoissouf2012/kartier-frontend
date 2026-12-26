@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { couleurCalculeeTexte } from '../../../../core/theme/testing/contraste';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { ServiceTrouve } from '../../domain/models/service-trouve.model';
 import { unServiceTrouve } from '../../testing/donnees';
@@ -29,6 +31,7 @@ describe('CarteResultatComponent', () => {
   };
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     fixture = TestBed.createComponent(HoteComponent);
     hote = fixture.componentInstance;
     rendu = fixture.nativeElement;
@@ -54,6 +57,24 @@ describe('CarteResultatComponent', () => {
     expect(lisible(rendu.querySelector('.cr__verifie')?.textContent)).toContain('Compte vérifié par Kartier');
     afficher(unServiceTrouve({ prestataireVerifie: false }));
     expect(rendu.querySelector('.cr__verifie')).toBeNull();
+  });
+
+  it('ouvre la fiche publique du prestataire depuis son nom, par un vrai lien', () => {
+    const lien = rendu.querySelector<HTMLAnchorElement>('.cr__nom a.cr__lien-fiche')!;
+    expect(lien.getAttribute('href')).toBe('/client/prestataires/p1');
+    expect(lisible(lien.textContent)).toBe('Awa Koné');
+    afficher(unServiceTrouve({ prestataireId: 'p 1/x' }));
+    expect(rendu.querySelector('a.cr__lien-fiche')?.getAttribute('href')).toBe('/client/prestataires/p%201%2Fx');
+  });
+
+  it('distingue le lien du nom par sa couleur, lisible (AA) dans les deux thèmes', () => {
+    for (const sombre of [false, true]) {
+      appliquerThemeDeTest(sombre);
+      fixture.detectChanges();
+      const lien = rendu.querySelector<HTMLElement>('a.cr__lien-fiche')!;
+      expect(getComputedStyle(lien).color).toBe(couleurCalculeeTexte('var(--k-on-primary-tint-2)'));
+      expect(contrasteDe(lien)).withContext(`thème ${sombre ? 'sombre' : 'clair'}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('montre la photo du prestataire, ou ses initiales', () => {

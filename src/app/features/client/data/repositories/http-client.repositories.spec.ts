@@ -5,6 +5,7 @@ import { environment } from '../../../../../environments/environment';
 import {
   DEMANDES_CLIENT_REPOSITORY,
   DEVIS_REPOSITORY,
+  FICHES_PRESTATAIRES_REPOSITORY,
   PROFIL_CLIENT_REPOSITORY,
   RECHERCHE_SERVICES_REPOSITORY,
   SEQUESTRE_REPOSITORY,
@@ -12,6 +13,7 @@ import {
 import { provideDepotsClient } from '../provide-depots-client';
 import { HttpDemandesClientRepository } from './http-demandes-client.repository';
 import { HttpDevisRepository } from './http-devis.repository';
+import { HttpFichesPrestatairesRepository } from './http-fiches-prestataires.repository';
 import { HttpProfilClientRepository } from './http-profil-client.repository';
 import { HttpRechercheServicesRepository } from './http-recherche-services.repository';
 import { HttpSequestreRepository } from './http-sequestre.repository';
@@ -57,6 +59,32 @@ const PROFIL_API = {
   evaluations: [{ id: 'e1', evaluateurNom: 'Awa Koné', note: 5, commentaire: '  ', createdAt: '2026-12-16T09:00:00' }],
 };
 
+/**
+ * Réponse réelle de `GET /users/{id}/profile` (`PrestataireProfileResponse`, backend main) pour un prestataire : elle
+ * contient son e-mail et son téléphone (backend #81), qu'une fiche publique ne doit jamais reprendre.
+ */
+const FICHE_API = {
+  id: 'p1', nom: 'Awa Koné', email: 'awa.kone@exemple.ci', telephone: '+225 01 02 03 04 05',
+  photoUrl: 'https://exemple.ci/awa.jpg', quartierNom: 'Cocody, Abidjan', noteMoyenne: 4.3, nbEvaluations: 3,
+  services: [
+    { id: 's1', categorie: 'PLOMBERIE', titre: 'Réparation de fuites', description: 'À domicile', tarif: 5000, disponible: true },
+    { id: 's2', categorie: 'ELECTRICITE', titre: 'Dépannage', description: null, tarif: null, disponible: false },
+  ],
+  evaluations: [{ id: 'e1', evaluateurNom: 'Koffi A.', note: 4, commentaire: 'Travail soigné', createdAt: '2026-12-16T09:00:00' }],
+};
+
+/** Réponse réelle de `GET /prestataires/{id}/trust-score` (`TrustScoreResponse`, backend main). */
+const TRUST_SCORE_API = {
+  prestataireId: 'p1', statut: 'CALCULE', score: 81, couverture: 70,
+  metriques: [
+    { code: 'NOTE', poids: 30, statut: 'DISPONIBLE', valeur: 75, observations: 3 },
+    { code: 'COMPLETION', poids: 25, statut: 'DISPONIBLE', valeur: 100, observations: 3 },
+    { code: 'TEMPS_REPONSE', poids: 15, statut: 'INDISPONIBLE', valeur: null, observations: null },
+    { code: 'VERIFICATION', poids: 15, statut: 'DISPONIBLE', valeur: 100, observations: 1 },
+    { code: 'LITIGES', poids: 15, statut: 'INSUFFISANT', valeur: null, observations: 0 },
+  ],
+};
+
 describe('Dépôts HTTP de la feature client', () => {
   let http: HttpTestingController;
 
@@ -75,6 +103,7 @@ describe('Dépôts HTTP de la feature client', () => {
     expect(TestBed.inject(DEVIS_REPOSITORY)).toBeInstanceOf(HttpDevisRepository);
     expect(TestBed.inject(SEQUESTRE_REPOSITORY)).toBeInstanceOf(HttpSequestreRepository);
     expect(TestBed.inject(PROFIL_CLIENT_REPOSITORY)).toBeInstanceOf(HttpProfilClientRepository);
+    expect(TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY)).toBeInstanceOf(HttpFichesPrestatairesRepository);
   });
 
   describe('recherche', () => {
@@ -293,6 +322,65 @@ describe('Dépôts HTTP de la feature client', () => {
       expect(req.request.body).toEqual({ nom: 'Koffi Aka', telephone: '' });
       req.flush({ ...PROFIL_API, telephone: null });
       expect(profil).toEqual(jasmine.objectContaining({ nom: 'Koffi Aka', telephone: null }));
+    });
+  });
+
+  describe('fiche d’un prestataire', () => {
+    it('lit le profil public sur /users/{id}/profile, identifiant encodé', () => {
+      let fiche: unknown;
+      TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY).fiche('p 1').subscribe((f) => (fiche = f));
+      const req = http.expectOne(`${API}/users/p%201/profile`);
+      expect(req.request.method).toBe('GET');
+      req.flush(FICHE_API);
+      expect(fiche).toEqual({
+        id: 'p1', nom: 'Awa Koné', photoUrl: 'https://exemple.ci/awa.jpg', quartierNom: 'Cocody, Abidjan',
+        noteMoyenne: 4.3, nbEvaluations: 3,
+        services: [
+          { id: 's1', categorie: 'PLOMBERIE', titre: 'Réparation de fuites', description: 'À domicile', tarif: 5000, disponible: true },
+          { id: 's2', categorie: 'ELECTRICITE', titre: 'Dépannage', description: null, tarif: null, disponible: false },
+        ],
+        avis: [{ id: 'e1', evaluateurNom: 'Koffi A.', note: 4, commentaire: 'Travail soigné', createdAt: '2026-12-16T09:00:00' }],
+      });
+    });
+
+    it('ne garde ni l’e-mail ni le téléphone que le serveur renvoie (backend #81) : aucune coordonnée dans la fiche', () => {
+      let fiche: object | undefined;
+      TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY).fiche('p1').subscribe((f) => (fiche = f));
+      http.expectOne(`${API}/users/p1/profile`).flush(FICHE_API);
+      expect(Object.keys(fiche!)).not.toContain('email');
+      expect(Object.keys(fiche!)).not.toContain('telephone');
+      const serialisee = JSON.stringify(fiche);
+      expect(serialisee).not.toContain(FICHE_API.email);
+      expect(serialisee).not.toContain(FICHE_API.telephone);
+    });
+
+    it('traite une photo, un quartier, une note, des services ou des avis absents comme absents', () => {
+      let fiche: unknown;
+      TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY).fiche('p1').subscribe((f) => (fiche = f));
+      http.expectOne(`${API}/users/p1/profile`).flush({
+        ...FICHE_API, photoUrl: ' ', quartierNom: null, noteMoyenne: null, nbEvaluations: 0, services: null, evaluations: null,
+      });
+      expect(fiche).toEqual(jasmine.objectContaining({
+        photoUrl: null, quartierNom: null, noteMoyenne: null, nbEvaluations: 0, services: [], avis: [],
+      }));
+    });
+
+    it('lit le Trust Score complet du prestataire sur /prestataires/{id}/trust-score', () => {
+      let trustScore: unknown;
+      TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY).trustScore('p 1').subscribe((t) => (trustScore = t));
+      const req = http.expectOne(`${API}/prestataires/p%201/trust-score`);
+      expect(req.request.method).toBe('GET');
+      req.flush(TRUST_SCORE_API);
+      expect(trustScore).toEqual(jasmine.objectContaining({ prestataireId: 'p1', statut: 'CALCULE', score: 81, couverture: 70 }));
+      expect((trustScore as { metriques: unknown[] }).metriques.length).toBe(5);
+    });
+
+    it('laisse passer un refus du serveur (404 : pas un prestataire) pour que la page le dise', () => {
+      let erreur: HttpErrorResponse | undefined;
+      TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY).trustScore('c1').subscribe({ error: (e: HttpErrorResponse) => (erreur = e) });
+      http.expectOne(`${API}/prestataires/c1/trust-score`)
+        .flush({ status: 404, message: 'Prestataire introuvable' }, { status: 404, statusText: 'Not Found' });
+      expect(erreur?.status).toBe(404);
     });
   });
 });

@@ -51,3 +51,21 @@ describe('AvisRecusComponent', () => {
     expect(rendu.querySelector('.ar__commentaire')).toBeNull();
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [AvisRecusComponent],
+  template: `<app-avis-recus [avis]="avis" vide="Aucun avis révélé pour ce prestataire."></app-avis-recus>`,
+})
+class HoteAvecMessageComponent {
+  avis: readonly AvisRecu[] = [];
+}
+
+describe('AvisRecusComponent — message sans avis donné par la page', () => {
+  it('affiche le message de la page qui l’utilise (fiche d’un prestataire), à la place du message du profil client', () => {
+    const fixture = TestBed.createComponent(HoteAvecMessageComponent);
+    fixture.detectChanges();
+    const rendu: HTMLElement = fixture.nativeElement;
+    expect(lisible(rendu.querySelector('.ar__vide')?.textContent)).toBe('Aucun avis révélé pour ce prestataire.');
+  });
+});

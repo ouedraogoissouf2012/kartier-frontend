@@ -14,16 +14,19 @@ import {
 } from '../../features/prestataire/domain/repositories/prestataire.repositories';
 import { HttpDemandesClientRepository } from '../../features/client/data/repositories/http-demandes-client.repository';
 import { HttpDevisRepository } from '../../features/client/data/repositories/http-devis.repository';
+import { HttpFichesPrestatairesRepository } from '../../features/client/data/repositories/http-fiches-prestataires.repository';
 import { HttpProfilClientRepository } from '../../features/client/data/repositories/http-profil-client.repository';
 import { HttpRechercheServicesRepository } from '../../features/client/data/repositories/http-recherche-services.repository';
 import { HttpSequestreRepository } from '../../features/client/data/repositories/http-sequestre.repository';
 import {
   DEMANDES_CLIENT_REPOSITORY,
   DEVIS_REPOSITORY,
+  FICHES_PRESTATAIRES_REPOSITORY,
   PROFIL_CLIENT_REPOSITORY,
   RECHERCHE_SERVICES_REPOSITORY,
   SEQUESTRE_REPOSITORY,
 } from '../../features/client/domain/repositories/client.repositories';
+import { FichePrestataireComponent } from '../../features/client/presentation/pages/fiche-prestataire.component';
 import { HttpComptesRepository } from '../../features/users/data/repositories/http-comptes.repository';
 import { HttpKycAdminRepository } from '../../features/users/data/repositories/http-kyc-admin.repository';
 import { HttpProfilsPublicsRepository } from '../../features/users/data/repositories/http-profils-publics.repository';
@@ -69,13 +72,22 @@ describe('Routes — espace client', () => {
     expect(injecteur.get(DEVIS_REPOSITORY)).toBeInstanceOf(HttpDevisRepository);
     expect(injecteur.get(SEQUESTRE_REPOSITORY)).toBeInstanceOf(HttpSequestreRepository);
     expect(injecteur.get(PROFIL_CLIENT_REPOSITORY)).toBeInstanceOf(HttpProfilClientRepository);
+    expect(injecteur.get(FICHES_PRESTATAIRES_REPOSITORY)).toBeInstanceOf(HttpFichesPrestatairesRepository);
     injecteur.destroy();
   });
 
   it('garde les pages client sous la garde de rôle, sans changer leurs chemins', () => {
     const route = routes.find((r) => r.path === 'client');
     expect(route?.canActivate?.length).toBe(1);
-    expect(route?.children?.map((c) => c.path)).toEqual(['', 'recherche', 'demandes', 'profil', 'notifications']);
+    expect(route?.children?.map((c) => c.path)).toEqual(['', 'recherche', 'prestataires/:id', 'demandes', 'profil', 'notifications']);
+  });
+
+  it('ouvre la fiche publique d’un prestataire dans l’espace client (ports liés par la route client)', async () => {
+    const route = routes.find((r) => r.path === 'client');
+    const fiche = route?.children?.find((c) => c.path === 'prestataires/:id');
+    expect(fiche?.loadComponent).toBeDefined();
+    const composant = await fiche!.loadComponent!();
+    expect(composant).toBe(FichePrestataireComponent);
   });
 });
 

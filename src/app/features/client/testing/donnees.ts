@@ -1,5 +1,6 @@
 import { DemandeClient } from '../domain/models/demande-client.model';
 import { Devis } from '../domain/models/devis.model';
+import { FichePrestataire, ServiceFiche } from '../domain/models/fiche-prestataire.model';
 import { AvisRecu, ProfilClient } from '../domain/models/profil-client.model';
 import { Sequestre } from '../domain/models/sequestre.model';
 import { DetailMatching, ServiceTrouve } from '../domain/models/service-trouve.model';
@@ -107,6 +108,33 @@ export function unProfilClient(champs: Partial<ProfilClient> = {}): ProfilClient
     noteMoyenne: 4.5,
     nbEvaluations: 2,
     avis: [unAvis(), unAvis({ id: 'e2', evaluateurNom: 'Kouadio O.', note: 4, commentaire: null, createdAt: '2026-12-02T09:00:00' })],
+    ...champs,
+  };
+}
+
+export function unServiceFiche(champs: Partial<ServiceFiche> = {}): ServiceFiche {
+  return {
+    id: 's1',
+    categorie: 'PLOMBERIE',
+    titre: 'Réparation de fuites',
+    description: 'Intervention rapide à domicile.',
+    tarif: 5000,
+    disponible: true,
+    ...champs,
+  };
+}
+
+/** Fiche publique d'un prestataire : jamais de coordonnées (le modèle n'en a pas). */
+export function uneFiche(champs: Partial<FichePrestataire> = {}): FichePrestataire {
+  return {
+    id: 'p1',
+    nom: 'Awa Koné',
+    photoUrl: null,
+    quartierNom: 'Cocody, Abidjan',
+    noteMoyenne: 4.3,
+    nbEvaluations: 3,
+    services: [unServiceFiche()],
+    avis: [unAvis({ evaluateurNom: 'Koffi A.', note: 4, commentaire: 'Travail soigné, à l’heure.' })],
     ...champs,
   };
 }
