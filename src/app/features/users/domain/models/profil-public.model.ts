@@ -1,3 +1,5 @@
+import { disponiblesDabord } from '../../../../shared/services-publies/disponibilite';
+
 /**
  * Profil public d'un prestataire, consulté par l'administration (`GET /users/{id}/profile`,
  * `PrestataireProfileResponse`) : ce que les clients voient de lui. Courriel et téléphone sont déjà dans l'annuaire.
@@ -30,5 +32,5 @@ export function libelleNote(profil: ProfilPublic): string {
 
 /** Services disponibles d'abord ; l'ordre du serveur est conservé dans chaque groupe (tri stable). */
 export function servicesDisponiblesDabord(profil: ProfilPublic): readonly ServicePublie[] {
-  return [...profil.services].sort((a, b) => Number(b.disponible) - Number(a.disponible));
+  return disponiblesDabord(profil.services);
 }

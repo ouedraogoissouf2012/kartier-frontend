@@ -4,7 +4,7 @@ import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-te
 import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
 import { ResumeTrustScore } from '../../domain/models/trust-score.model';
 import { unTrustScore } from '../../testing/donnees';
-import { contrasteDe } from '../../testing/lisibilite';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { BadgeTrustScoreComponent } from './badge-trust-score.component';
 
 const lisible = (texte: string | null | undefined): string => (texte ?? '').replace(/\s+/g, ' ').trim();

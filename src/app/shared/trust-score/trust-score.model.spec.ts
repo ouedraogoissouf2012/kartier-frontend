@@ -1,7 +1,10 @@
+import { unTrustScore, uneMetrique } from './testing/donnees';
 import {
   CodeMetrique,
+  LIBELLE_COMPTE_VERIFIE,
   MetriqueTrustScore,
   StatutMetrique,
+  compteVerifie,
   libelleMetrique,
   longueurArcJauge,
   resumeMetrique,
@@ -63,5 +66,52 @@ describe('Trust Score — jauge', () => {
     expect(scoreBorne(-5)).toBe(0);
     expect(longueurArcJauge(140, CIRCONFERENCE)).toBe(100);
     expect(longueurArcJauge(-5, CIRCONFERENCE)).toBe(0);
+  });
+});
+
+describe('Trust Score — compte vérifié par Kartier', () => {
+  const avecVerification = (verification: MetriqueTrustScore | null) =>
+    unTrustScore({
+      metriques: [
+        uneMetrique({ code: 'NOTE', valeur: 92 }),
+        ...(verification === null ? [] : [verification]),
+      ],
+    });
+
+  it('lit le drapeau « vérifié » du compte dans la métrique VERIFICATION : 100 vérifié, 0 non vérifié', () => {
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', poids: 15, valeur: 100, observations: 1 })))).toBeTrue();
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', poids: 15, valeur: 0, observations: 1 })))).toBeFalse();
+  });
+
+  it('le lit aussi quand le score n’est pas encore calculé (nouveau prestataire vérifié)', () => {
+    const nouveau = unTrustScore({
+      statut: 'NON_CALCULE',
+      score: null,
+      metriques: [uneMetrique({ code: 'VERIFICATION', poids: 15, valeur: 100, observations: 1 })],
+    });
+    expect(compteVerifie(nouveau)).toBeTrue();
+  });
+
+  it("ne tient pour vérifié qu'une valeur de 100 exactement", () => {
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', valeur: 99.9 })))).toBeFalse();
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', valeur: 50 })))).toBeFalse();
+  });
+
+  it("ne conclut rien quand la réponse ne le dit pas : l'absence d'information n'est pas un refus", () => {
+    expect(compteVerifie(avecVerification(null))).withContext('métrique absente').toBeNull();
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', statut: 'INDISPONIBLE', valeur: null, observations: null }))))
+      .withContext('métrique indisponible')
+      .toBeNull();
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', statut: 'DISPONIBLE', valeur: null }))))
+      .withContext('disponible sans valeur')
+      .toBeNull();
+    expect(compteVerifie(avecVerification(uneMetrique({ code: 'VERIFICATION', statut: 'INSUFFISANT', valeur: 100 }))))
+      .withContext('valeur hors statut disponible')
+      .toBeNull();
+  });
+
+  it('nomme le badge comme la métrique et les résultats de recherche', () => {
+    expect(LIBELLE_COMPTE_VERIFIE).toBe('Compte vérifié par Kartier');
+    expect(libelleMetrique('VERIFICATION')).toBe(LIBELLE_COMPTE_VERIFIE);
   });
 });

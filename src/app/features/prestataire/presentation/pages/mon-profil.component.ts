@@ -18,14 +18,14 @@ import {
   urlHttps,
 } from '../../../../shared/formulaires/validateurs';
 import { CONTRAINTES, ProfilPrestataire, StatistiquesPrestataire } from '../../domain/models/profil-prestataire.model';
-import { TrustScore } from '../../domain/models/trust-score.model';
+import { TrustScoreComponent } from '../../../../shared/trust-score/trust-score.component';
+import { TrustScore } from '../../../../shared/trust-score/trust-score.model';
 import { DossierKyc } from '../../domain/models/verification.model';
 import {
   CONFIANCE_PRESTATAIRE_REPOSITORY,
   PROFIL_PRESTATAIRE_REPOSITORY,
 } from '../../domain/repositories/prestataire.repositories';
 import { BadgeVerificationComponent } from '../components/badge-verification.component';
-import { TrustScoreComponent } from '../components/trust-score.component';
 
 const FORMAT_NOTE = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ETOILES = [1, 2, 3, 4, 5] as const;
@@ -103,7 +103,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
 
         <!-- ── Confiance et activité ─────────────────────────────────────────────── -->
         <div class="mp__grille">
-          <app-trust-score [etat]="trustScore()" (reessayer)="chargerTrustScore(p.id)"></app-trust-score>
+          <app-trust-score perspective="prestataire" [etat]="trustScore()" (reessayer)="chargerTrustScore(p.id)"></app-trust-score>
 
           <section class="mp__activite" aria-labelledby="mp-activite">
             <h2 id="mp-activite" class="mp__titre-section">Statistiques d'activité</h2>

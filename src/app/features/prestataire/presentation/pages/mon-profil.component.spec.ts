@@ -10,7 +10,8 @@ import {
   ConfiancePrestataireRepositoryFactice,
   ProfilPrestataireRepositoryFactice,
 } from '../../testing/depots-factices';
-import { unDossierKyc, unProfil, unService, unTrustScore } from '../../testing/donnees';
+import { unTrustScore } from '../../../../shared/trust-score/testing/donnees';
+import { unDossierKyc, unProfil, unService } from '../../testing/donnees';
 import { MonProfilComponent } from './mon-profil.component';
 
 const PHOTO =
@@ -135,6 +136,15 @@ describe('MonProfilComponent', () => {
       confiance.trustScoreAppels.repondre(unTrustScore({ score: 81 }));
       fixture.detectChanges();
       expect(lisible(rendu.querySelector('app-trust-score .ts__score'))).toBe('81');
+    });
+
+    it('s’adresse au prestataire lui-même, sans la lecture en niveaux destinée aux clients', () => {
+      afficherProfil();
+      confiance.trustScoreAppels.repondre(unTrustScore({ score: 81 }));
+      fixture.detectChanges();
+      expect(lisible(rendu.querySelector('app-trust-score .ts__sous-titre'))).toContain('votre activité');
+      expect(rendu.querySelector('app-trust-score app-niveau-confiance')).toBeNull();
+      expect(rendu.querySelector('app-trust-score .ts__reperes')).toBeNull();
     });
 
     it("affiche l'échec du Trust Score sans masquer le reste du profil, et le recharge à la demande", () => {

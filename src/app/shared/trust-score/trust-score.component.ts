@@ -3,26 +3,55 @@ import { NgFor, NgIf, NgSwitch, NgSwitchCase } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { EtatChargement } from '../../../../shared/etat/etat-chargement';
+import { EtatChargement } from '../etat/etat-chargement';
+import { REPERES_NIVEAUX } from './niveau-confiance';
+import { NiveauConfianceComponent } from './niveau-confiance.component';
 import {
   MetriqueTrustScore,
   TrustScore,
   libelleMetrique,
   longueurArcJauge,
   resumeMetrique,
-} from '../../domain/models/trust-score.model';
+} from './trust-score.model';
 
 const RAYON_JAUGE = 52;
 export const CIRCONFERENCE_JAUGE = 2 * Math.PI * RAYON_JAUGE;
 
 /**
- * Trust Score du prestataire (backend #6) : jauge circulaire, part des critères appuyée sur des données, et détail des
- * cinq métriques. Le score vient du serveur ; une métrique sans données est dite telle, jamais comptée pour zéro.
+ * Qui regarde le score : le prestataire sur son propre profil, ou un client sur le profil public du prestataire. Les
+ * textes s'adressent à lui, et seul le client reçoit la lecture en niveaux (« Confiance élevée ») qui l'aide à choisir.
+ */
+export type PerspectiveTrustScore = 'prestataire' | 'client';
+
+interface TextesPerspective {
+  readonly sousTitre: string;
+  readonly sansScore: string;
+  readonly lectureNiveau: boolean;
+}
+
+const TEXTES: Readonly<Record<PerspectiveTrustScore, TextesPerspective>> = {
+  prestataire: {
+    sousTitre: 'Indice de confiance calculé par Kartier à partir de votre activité',
+    sansScore: 'Pas encore de Trust Score : il se calcule dès que vos premières prestations sont évaluées ou clôturées.',
+    lectureNiveau: false,
+  },
+  client: {
+    sousTitre: "Indice de confiance calculé par Kartier à partir de l'activité du prestataire",
+    sansScore: "Pas encore de score : ce prestataire n'a pas encore assez d'activité sur Kartier. Son Trust Score se calcule "
+      + 'dès que ses premières prestations sont évaluées ou clôturées.',
+    lectureNiveau: true,
+  },
+};
+
+/**
+ * Trust Score d'un prestataire (backend #6) : jauge circulaire, part des critères appuyée sur des données, et détail des
+ * cinq métriques. Le score vient du serveur ; une métrique sans données est dite telle, jamais comptée pour zéro. Vu par
+ * un client, le score est aussi lu en niveau de confiance, avec les seuils de cette lecture.
  */
 @Component({
   selector: 'app-trust-score',
   standalone: true,
-  imports: [NgIf, NgFor, NgSwitch, NgSwitchCase, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [NgIf, NgFor, NgSwitch, NgSwitchCase, MatButtonModule, MatIconModule, MatProgressSpinnerModule, NiveauConfianceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="k-stat-card ts" aria-labelledby="ts-titre">
@@ -30,7 +59,7 @@ export const CIRCONFERENCE_JAUGE = 2 * Math.PI * RAYON_JAUGE;
         <div class="ts__icone" aria-hidden="true"><mat-icon>shield</mat-icon></div>
         <div>
           <h2 id="ts-titre" class="ts__titre">Trust Score</h2>
-          <p class="ts__sous-titre">Indice de confiance calculé par Kartier à partir de votre activité</p>
+          <p class="ts__sous-titre">{{ textes.sousTitre }}</p>
         </div>
       </header>
 
@@ -65,13 +94,13 @@ export const CIRCONFERENCE_JAUGE = 2 * Math.PI * RAYON_JAUGE;
                 <span class="ts__sur">/ 100</span>
               </div>
             </div>
-            <div class="ts__explication">
-              <p *ngIf="score === null">
-                Pas encore de Trust Score : il se calcule dès que vos premières prestations sont évaluées ou clôturées.
-              </p>
+            <div class="ts__explication" [class.ts__explication--lecture]="textes.lectureNiveau">
+              <app-niveau-confiance *ngIf="textes.lectureNiveau" [score]="score"></app-niveau-confiance>
+              <p *ngIf="score === null">{{ textes.sansScore }}</p>
               <p *ngIf="score !== null && couverture < 100">
                 Calculé sur {{ couverture }} % des critères ; les autres manquent encore de données.
               </p>
+              <p *ngIf="textes.lectureNiveau && score !== null" class="ts__reperes">{{ reperes }}</p>
             </div>
           </div>
 
@@ -138,6 +167,8 @@ export const CIRCONFERENCE_JAUGE = 2 * Math.PI * RAYON_JAUGE;
     .ts__sur { font-size: 12px; color: var(--k-text-2); margin-top: 2px; }
     .ts__explication { flex: 1 1 180px; font-size: 13px; line-height: 1.5; color: var(--k-text-2); }
     .ts__explication p { margin: 0; }
+    .ts__explication--lecture { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .ts__reperes { font-size: 12px; }
 
     .ts__metriques { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
     .ts__m-ligne { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
@@ -151,10 +182,16 @@ export const CIRCONFERENCE_JAUGE = 2 * Math.PI * RAYON_JAUGE;
 })
 export class TrustScoreComponent {
   @Input({ required: true }) etat!: EtatChargement<TrustScore>;
+  @Input({ required: true }) perspective!: PerspectiveTrustScore;
   @Output() readonly reessayer = new EventEmitter<void>();
 
   readonly rayon = RAYON_JAUGE;
   readonly circonference = CIRCONFERENCE_JAUGE;
+  readonly reperes = REPERES_NIVEAUX;
+
+  get textes(): TextesPerspective {
+    return TEXTES[this.perspective];
+  }
 
   get messageErreur(): string {
     return this.etat.statut === 'erreur' ? this.etat.message : '';

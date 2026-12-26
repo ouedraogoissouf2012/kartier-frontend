@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { CompteParVue, VueAnnuaire } from '../../domain/models/annuaire.model';
-import { contrasteDe } from '../../testing/lisibilite';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { FiltreAnnuaireComponent } from './filtre-annuaire.component';
 
 const lisible = (texte: string | null | undefined): string => (texte ?? '').replace(/\s+/g, ' ').trim();

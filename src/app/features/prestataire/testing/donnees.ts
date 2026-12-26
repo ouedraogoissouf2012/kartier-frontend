@@ -1,6 +1,5 @@
 import { DemandeRecue } from '../domain/models/demande-recue.model';
 import { ProfilPrestataire, ServicePrestataire } from '../domain/models/profil-prestataire.model';
-import { MetriqueTrustScore, TrustScore } from '../domain/models/trust-score.model';
 import { DossierKyc } from '../domain/models/verification.model';
 
 /** Jeux de données de test, valides par défaut ; chaque test ne précise que ce qui compte pour lui. */
@@ -47,27 +46,6 @@ export function uneDemande(champs: Partial<DemandeRecue> = {}): DemandeRecue {
     statut: 'OUVERTE',
     createdAt: '2026-12-20T10:30:00',
     updatedAt: '2026-12-20T10:30:00',
-    ...champs,
-  };
-}
-
-export function uneMetrique(champs: Partial<MetriqueTrustScore> = {}): MetriqueTrustScore {
-  return { code: 'NOTE', poids: 30, statut: 'DISPONIBLE', valeur: 92, observations: 12, ...champs };
-}
-
-export function unTrustScore(champs: Partial<TrustScore> = {}): TrustScore {
-  return {
-    prestataireId: 'u1',
-    statut: 'CALCULE',
-    score: 78,
-    couverture: 85,
-    metriques: [
-      uneMetrique({ code: 'NOTE', poids: 30, valeur: 92 }),
-      uneMetrique({ code: 'COMPLETION', poids: 25, valeur: 80, observations: 10 }),
-      uneMetrique({ code: 'TEMPS_REPONSE', poids: 15, statut: 'INDISPONIBLE', valeur: null, observations: null }),
-      uneMetrique({ code: 'VERIFICATION', poids: 15, valeur: 0, observations: 1 }),
-      uneMetrique({ code: 'LITIGES', poids: 15, valeur: 100, observations: 6 }),
-    ],
     ...champs,
   };
 }
