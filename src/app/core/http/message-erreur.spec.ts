@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { messageErreurHttp } from './message-erreur';
+import { messageErreurHttp, motifDuRefus } from './message-erreur';
 
 describe('messageErreurHttp', () => {
   const DEFAUT = 'Action impossible pour le moment.';
@@ -31,5 +31,26 @@ describe('messageErreurHttp', () => {
   it("se replie sur le message par défaut pour une erreur qui n'est pas HTTP", () => {
     expect(messageErreurHttp(new Error('boom'), DEFAUT)).toBe(DEFAUT);
     expect(messageErreurHttp(undefined, DEFAUT)).toBe(DEFAUT);
+  });
+});
+
+describe('motifDuRefus', () => {
+  const refus = (status: number, error: unknown): HttpErrorResponse => new HttpErrorResponse({ status, error });
+
+  it('reprend le message d’un refus 4xx, sans ses espaces de bord', () => {
+    expect(motifDuRefus(refus(409, { status: 409, message: '  Vous avez déjà évalué cette demande ' }))).toBe('Vous avez déjà évalué cette demande');
+    expect(motifDuRefus(refus(400, { message: 'La note est obligatoire' }))).toBe('La note est obligatoire');
+    expect(motifDuRefus(refus(499, { message: 'Bord haut' }))).toBe('Bord haut');
+  });
+
+  it('ne donne aucun motif hors des refus 4xx, ni pour un corps sans message lisible', () => {
+    expect(motifDuRefus(refus(500, { message: 'could not execute statement' }))).toBeNull();
+    expect(motifDuRefus(refus(399, { message: 'Redirection' }))).toBeNull();
+    expect(motifDuRefus(refus(0, new ProgressEvent('error')))).toBeNull();
+    expect(motifDuRefus(refus(409, { message: '   ' }))).toBeNull();
+    expect(motifDuRefus(refus(409, { message: 42 }))).toBeNull();
+    expect(motifDuRefus(refus(409, 'texte brut'))).toBeNull();
+    expect(motifDuRefus(refus(409, null))).toBeNull();
+    expect(motifDuRefus(new Error('boom'))).toBeNull();
   });
 });
