@@ -13,8 +13,12 @@ import { HttpFichesPrestatairesRepository } from './repositories/http-fiches-pre
 import { HttpProfilClientRepository } from './repositories/http-profil-client.repository';
 import { HttpRechercheServicesRepository } from './repositories/http-recherche-services.repository';
 import { HttpSequestreRepository } from './repositories/http-sequestre.repository';
+import { provideDepotRevue } from '../../revue/data/provide-depot-revue';
 
-/** Liaison des ports de la feature client à leurs implémentations HTTP (fournie par la route de l'espace). */
+/**
+ * Liaison des ports de la feature client à leurs implémentations HTTP (fournie par la route de l'espace), dont celui de la
+ * revue en double aveugle (#8), commun aux deux espaces.
+ */
 export function provideDepotsClient(): Provider[] {
   return [
     { provide: RECHERCHE_SERVICES_REPOSITORY, useExisting: HttpRechercheServicesRepository },
@@ -23,5 +27,6 @@ export function provideDepotsClient(): Provider[] {
     { provide: SEQUESTRE_REPOSITORY, useExisting: HttpSequestreRepository },
     { provide: PROFIL_CLIENT_REPOSITORY, useExisting: HttpProfilClientRepository },
     { provide: FICHES_PRESTATAIRES_REPOSITORY, useExisting: HttpFichesPrestatairesRepository },
+    ...provideDepotRevue(),
   ];
 }

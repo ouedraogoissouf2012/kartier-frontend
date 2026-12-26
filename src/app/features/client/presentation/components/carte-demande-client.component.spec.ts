@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Rgba, composer, couleurCalculee, couleurCalculeeTexte, ratioContraste } from '../../../../core/theme/testing/contraste';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { DemandeClient } from '../../domain/models/demande-client.model';
 import { uneDemandeClient } from '../../testing/donnees';
@@ -17,6 +18,7 @@ import { CarteDemandeClientComponent } from './carte-demande-client.component';
       [annulationEnCours]="annulationEnCours"
       (annuler)="evenements.push('annuler ' + $event.id)"
       (basculer)="evenements.push('basculer ' + $event.id)"
+      (evaluer)="evenements.push('evaluer ' + $event.id)"
     ><p class="contenu-projete">Suivi</p></app-carte-demande-client>
   `,
 })
@@ -40,6 +42,7 @@ describe('CarteDemandeClientComponent', () => {
   };
   const annuler = (): HTMLButtonElement | null => rendu.querySelector<HTMLButtonElement>('.cdc__annuler');
   const basculer = (): HTMLButtonElement => rendu.querySelector<HTMLButtonElement>('.cdc__basculer')!;
+  const evaluer = (): HTMLButtonElement | null => rendu.querySelector<HTMLButtonElement>('.cdc__evaluer');
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [NoopAnimationsModule] });
@@ -96,6 +99,27 @@ describe('CarteDemandeClientComponent', () => {
       expect(annuler()).withContext(statut).toBeNull();
     }
   });
+
+  it('propose l’évaluation d’une demande terminée seulement, avec un bouton nommé qui ouvre une boîte', () => {
+    for (const statut of ['OUVERTE', 'EN_COURS', 'ANNULEE', 'STATUT_FUTUR']) {
+      afficher({ statut });
+      expect(evaluer()).withContext(statut).toBeNull();
+    }
+    afficher({ id: 'd3', titre: 'Peinture du salon', statut: 'TERMINEE' });
+    expect(lisible(evaluer()?.textContent)).toBe('star_outline Évaluation');
+    expect(evaluer()!.getAttribute('aria-label')).toBe('Évaluation : Peinture du salon');
+    expect(evaluer()!.getAttribute('aria-haspopup')).toBe('dialog');
+    evaluer()!.click();
+    expect(hote.evenements).toEqual(['evaluer d3']);
+  });
+
+  for (const sombre of [false, true]) {
+    it(`garde le libellé « Évaluation » lisible (AA) en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+      appliquerThemeDeTest(sombre);
+      afficher({ statut: 'TERMINEE' });
+      expect(contrasteDe(evaluer()!)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 
   it('bloque le bouton d’annulation pendant l’appel', () => {
     hote.annulationEnCours = true;
