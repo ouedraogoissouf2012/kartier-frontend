@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse, HttpParams, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpParams, HttpResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
@@ -76,6 +76,19 @@ describe('ApiService', () => {
     const req = http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/services/7` });
     expect(req.request.body).toBeNull();
     req.flush(null);
+  });
+
+  it('fichier() lit un corps binaire et garde les en-têtes de la réponse (type annoncé par le serveur)', () => {
+    let recu: HttpResponse<Blob> | undefined;
+    const contenu = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
+
+    service.fichier('/admin/users/7/kyc-document').subscribe((r) => (recu = r));
+
+    const req = http.expectOne({ method: 'GET', url: `${environment.apiUrl}/admin/users/7/kyc-document` });
+    expect(req.request.responseType).toBe('blob');
+    req.flush(contenu, { headers: { 'Content-Type': 'image/png' } });
+    expect(recu?.body).toBe(contenu);
+    expect(recu?.headers.get('Content-Type')).toBe('image/png');
   });
 
   it("propage l'erreur HTTP à l'appelant au lieu de l'avaler", () => {

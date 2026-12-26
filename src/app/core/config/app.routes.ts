@@ -4,6 +4,7 @@ import { prestataireGuard } from '../auth/prestataire.guard';
 import { clientGuard } from '../auth/client.guard';
 import { provideDepotsPrestataire } from '../../features/prestataire/data/provide-depots-prestataire';
 import { provideDepotsClient } from '../../features/client/data/provide-depots-client';
+import { provideDepotsUtilisateurs } from '../../features/users/data/provide-depots-utilisateurs';
 
 export const routes: Routes = [
   // ── Routes publiques ──────────────────────────────────────────────────────
@@ -36,6 +37,8 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     canActivate: [adminGuard],
+    // Racine de composition de l'espace administrateur : ses pages dépendent de ports, liés ici à leurs implémentations HTTP.
+    providers: provideDepotsUtilisateurs(),
     loadComponent: () =>
       import('../../features/dashboard/presentation/pages/dashboard.component').then(
         m => m.DashboardComponent

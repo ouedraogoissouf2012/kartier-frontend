@@ -160,6 +160,7 @@ $ombre-claire: #1A0A00;
   --k-danger-bg:     #FFFBFB;
   --k-danger-strong: #B91C1C;
   --k-warning-bg:    #FFFBEB;
+  --k-warning-text:  #92400E;   // texte « en attente » sur --k-warning-bg (pièce d'identité à examiner, #5)
 
   // ── Rôles : vitrine publique (explorer), palette encre / crème de la maquette ─────
   --k-vitrine-hero:         #1A1A2E;
@@ -299,6 +300,7 @@ $ombre-claire: #1A0A00;
   --k-danger-bg:     rgba(248, 113, 113, 0.06);
   --k-danger-strong: #FCA5A5;
   --k-warning-bg:    rgba(251, 191, 36, 0.12);
+  --k-warning-text:  #FBBF24;
 
   // ── Rôles : vitrine publique ───────────────────────────────────────────────
   --k-vitrine-hero:         var(--k-bg);

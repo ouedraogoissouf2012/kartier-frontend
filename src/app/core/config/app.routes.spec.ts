@@ -24,6 +24,16 @@ import {
   RECHERCHE_SERVICES_REPOSITORY,
   SEQUESTRE_REPOSITORY,
 } from '../../features/client/domain/repositories/client.repositories';
+import { HttpComptesRepository } from '../../features/users/data/repositories/http-comptes.repository';
+import { HttpKycAdminRepository } from '../../features/users/data/repositories/http-kyc-admin.repository';
+import { HttpProfilsPublicsRepository } from '../../features/users/data/repositories/http-profils-publics.repository';
+import { HttpTrustScoresRepository } from '../../features/users/data/repositories/http-trust-scores.repository';
+import {
+  COMPTES_REPOSITORY,
+  KYC_ADMIN_REPOSITORY,
+  PROFILS_PUBLICS_REPOSITORY,
+  TRUST_SCORES_REPOSITORY,
+} from '../../features/users/domain/repositories/utilisateurs.repositories';
 import { routes } from './app.routes';
 
 describe('Routes — espace prestataire', () => {
@@ -66,5 +76,26 @@ describe('Routes — espace client', () => {
     const route = routes.find((r) => r.path === 'client');
     expect(route?.canActivate?.length).toBe(1);
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'recherche', 'demandes', 'profil', 'notifications']);
+  });
+});
+
+describe('Routes — espace administrateur', () => {
+  it("lie les ports de l'administration des utilisateurs à leurs implémentations HTTP pour toutes ses pages", () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const route = routes.find((r) => r.path === 'dashboard');
+    expect(route?.providers).toBeDefined();
+    const injecteur = createEnvironmentInjector(route!.providers!, TestBed.inject(EnvironmentInjector));
+
+    expect(injecteur.get(COMPTES_REPOSITORY)).toBeInstanceOf(HttpComptesRepository);
+    expect(injecteur.get(KYC_ADMIN_REPOSITORY)).toBeInstanceOf(HttpKycAdminRepository);
+    expect(injecteur.get(TRUST_SCORES_REPOSITORY)).toBeInstanceOf(HttpTrustScoresRepository);
+    expect(injecteur.get(PROFILS_PUBLICS_REPOSITORY)).toBeInstanceOf(HttpProfilsPublicsRepository);
+    injecteur.destroy();
+  });
+
+  it("garde les pages d'administration sous la garde de rôle, sans changer leurs chemins", () => {
+    const route = routes.find((r) => r.path === 'dashboard');
+    expect(route?.canActivate?.length).toBe(1);
+    expect(route?.children?.map((c) => c.path)).toEqual(['', 'home', 'users', 'services', 'conversations']);
   });
 });

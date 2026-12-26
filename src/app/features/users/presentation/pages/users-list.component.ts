@@ -1,215 +1,481 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MatTableModule } from '@angular/material/table';
-import { MatChipsModule } from '@angular/material/chips';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, inject, signal } from '@angular/core';
+import { NgIf } from '@angular/common';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { ApiService } from '../../../../core/http/api.service';
-import { User, UserRole } from '../../../auth/domain/models/user.model';
-import { ServiceOffert } from '../../domain/models/service.model';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { EMPTY, Observable, catchError, filter, switchMap, tap } from 'rxjs';
+import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import { Confirmation, DemandeConfirmation } from '../../../../shared/confirmation/confirmation';
+import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import {
+  DossiersParPrestataire,
+  VueAnnuaire,
+  compterParVue,
+  indexerDossiers,
+  kycDe,
+  libelleVue,
+  paginer,
+  selectionner,
+} from '../../domain/models/annuaire.model';
+import { Compte, estPrestataire } from '../../domain/models/compte.model';
+import { DossierKyc } from '../../domain/models/dossier-kyc.model';
+import { COMPTES_REPOSITORY, KYC_ADMIN_REPOSITORY } from '../../domain/repositories/utilisateurs.repositories';
+import {
+  confirmationActivation,
+  confirmationVerification,
+  messageApresActivation,
+  messageApresDecision,
+  messageApresVerification,
+} from '../actions-comptes';
+import { ChargeurTrustScores } from '../chargeur-trust-scores';
+import { DonneesExamen, ExamenKycComponent, ResultatExamen } from '../components/examen-kyc.component';
+import { FiltreAnnuaireComponent } from '../components/filtre-annuaire.component';
+import { PaginationComponent } from '../components/pagination.component';
+import { DonneesProfilPublic, ProfilPublicComponent } from '../components/profil-public.component';
+import { ActionCompte, ExamenDemande, LigneCompte, TableauComptesComponent } from '../components/tableau-comptes.component';
 
-interface PrestataireProfile {
-  id: string;
-  nom: string;
-  quartierNom?: string;
-  noteMoyenne?: number;
-  nbEvaluations: number;
-  services: ServiceOffert[];
-}
+const AUCUN_COMPTE: readonly Compte[] = [];
 
+/** Largeur des boîtes de l'annuaire : jamais plus large que l'écran, marges comprises. */
+const LARGEUR_MAX_BOITE = 'calc(100vw - 32px)';
+
+/**
+ * Annuaire des utilisateurs de l'administration : comptes de la plateforme, pièces d'identité des prestataires (examen
+ * et décision) et leur Trust Score. Chaque source a son état (chargement, échec, données) : l'échec de la lecture des
+ * dossiers KYC n'empêche pas d'administrer les comptes. Le serveur fait autorité : la ligne affichée après une action est
+ * celle qu'il renvoie, et toute action qui change un compte passe par une confirmation.
+ */
 @Component({
   selector: 'app-users-list',
   standalone: true,
   imports: [
-    CommonModule,
-    MatTableModule,
-    MatChipsModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-    MatSlideToggleModule,
-    MatSnackBarModule,
+    NgIf, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    FiltreAnnuaireComponent, PaginationComponent, TableauComptesComponent,
   ],
+  providers: [ChargeurTrustScores],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="page-header">
-      <h2>Gestion des utilisateurs</h2>
-      <span class="count">{{ users.length }} utilisateur(s)</span>
-    </div>
-
-    <div *ngIf="loading" class="center">
-      <mat-spinner diameter="48"></mat-spinner>
-    </div>
-
-    <table *ngIf="!loading" mat-table [dataSource]="users" class="full-width">
-
-      <ng-container matColumnDef="nom">
-        <th mat-header-cell *matHeaderCellDef>Nom</th>
-        <td mat-cell *matCellDef="let u">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <strong>{{ u.nom }}</strong>
-            <mat-icon *ngIf="u.verifie" class="verifie-icon"
-              title="Prestataire vérifié">verified</mat-icon>
-          </div>
-          <div class="email">{{ u.email }}</div>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="telephone">
-        <th mat-header-cell *matHeaderCellDef>Téléphone</th>
-        <td mat-cell *matCellDef="let u">{{ u.telephone || '—' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="role">
-        <th mat-header-cell *matHeaderCellDef>Rôle</th>
-        <td mat-cell *matCellDef="let u">
-          <mat-chip [color]="getRoleColor(u.role)" highlighted>
-            {{ getRoleLabel(u.role) }}
-          </mat-chip>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="actif">
-        <th mat-header-cell *matHeaderCellDef>Actif</th>
-        <td mat-cell *matCellDef="let u">
-          <mat-slide-toggle
-            [checked]="u.actif"
-            (change)="toggleActif(u)"
-            [disabled]="u.role === 'ADMIN'"
-          ></mat-slide-toggle>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="verifie">
-        <th mat-header-cell *matHeaderCellDef>Vérifié</th>
-        <td mat-cell *matCellDef="let u">
-          <button mat-icon-button *ngIf="u.role === 'PRESTATAIRE'"
-            (click)="toggleVerifie(u)"
-            [title]="u.verifie ? 'Retirer la vérification' : 'Marquer comme vérifié'"
-            [class.verifie-actif]="u.verifie" class="verifie-bouton">
-            <mat-icon>{{ u.verifie ? 'verified' : 'verified_outlined' }}</mat-icon>
-          </button>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="profil">
-        <th mat-header-cell *matHeaderCellDef>Profil</th>
-        <td mat-cell *matCellDef="let u">
-          <button mat-icon-button (click)="viewProfile(u.id)"
-              *ngIf="u.role === 'PRESTATAIRE'">
-            <mat-icon>visibility</mat-icon>
-          </button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"
-          [class.inactive-row]="!row.actif"></tr>
-    </table>
-
-    <!-- Panel profil prestataire -->
-    <div *ngIf="selectedProfile" class="profile-panel">
-      <div class="panel-header">
-        <h3>{{ selectedProfile.nom }}</h3>
-        <button mat-icon-button (click)="selectedProfile = null">
-          <mat-icon>close</mat-icon>
+    <div class="ul">
+      <header class="ul__entete">
+        <div>
+          <h1 class="ul__titre">Utilisateurs</h1>
+          <p class="ul__sous-titre">Comptes, pièces d’identité et confiance des prestataires</p>
+        </div>
+        <button
+          mat-stroked-button
+          type="button"
+          class="ul__actualiser"
+          [disabled]="comptes().statut === 'chargement'"
+          (click)="charger()"
+        >
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          Actualiser
         </button>
+      </header>
+
+      <div *ngIf="comptes().statut === 'chargement'" class="ul__attente" role="status">
+        <mat-spinner diameter="40"></mat-spinner>
+        <span>Chargement des comptes…</span>
       </div>
-      <p><mat-icon>place</mat-icon> {{ selectedProfile.quartierNom || 'Quartier non défini' }}</p>
-      <p>
-        <mat-icon>star</mat-icon>
-        {{ selectedProfile.noteMoyenne ? (selectedProfile.noteMoyenne | number:'1.1-1') + ' / 5' : 'Pas encore noté' }}
-        ({{ selectedProfile.nbEvaluations }} avis)
-      </p>
-      <div *ngFor="let s of selectedProfile.services" class="service-item">
-        <strong>{{ s.titre }}</strong> — {{ s.categorie }}
-        <span *ngIf="s.tarif"> — {{ s.tarif }} FCFA/h</span>
+
+      <div *ngIf="comptes().statut === 'erreur'" class="ul__erreur" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <p>{{ messageComptes() }}</p>
+        <button mat-stroked-button type="button" class="ul__reessayer" (click)="charger()">Réessayer</button>
       </div>
+
+      <ng-container *ngIf="comptes().statut === 'pret'">
+        <div *ngIf="dossiers().statut === 'erreur'" class="ul__alerte" role="alert">
+          <mat-icon aria-hidden="true">gpp_maybe</mat-icon>
+          <p>Les pièces d’identité n’ont pas pu être chargées : {{ messageDossiers() }}</p>
+          <button mat-stroked-button type="button" class="ul__reessayer" (click)="lireDossiers()">Réessayer</button>
+        </div>
+
+        <div *ngIf="piecesASignaler() as nombre" class="ul__file">
+          <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+          <p>{{ nombre }} {{ nombre > 1 ? 'pièces d’identité attendent' : 'pièce d’identité attend' }} un examen.</p>
+          <button mat-flat-button type="button" class="ul__examiner" (click)="changerVue('A_EXAMINER')">Les afficher</button>
+        </div>
+
+        <div *ngIf="tousLesComptes().length === 0; else annuaire" class="ul__vide">
+          <div class="ul__vide-icone" aria-hidden="true"><mat-icon>group</mat-icon></div>
+          <p class="ul__vide-titre">Aucun compte pour l’instant</p>
+          <p class="ul__vide-texte">Les inscriptions des clients et des prestataires apparaîtront ici.</p>
+        </div>
+
+        <ng-template #annuaire>
+          <app-filtre-annuaire
+            class="ul__filtre"
+            [compte]="compte()"
+            [vue]="vue()"
+            [recherche]="recherche()"
+            (vueChange)="changerVue($event)"
+            (rechercheChange)="rechercher($event)"
+          ></app-filtre-annuaire>
+
+          <p class="ul__masque" aria-live="polite">{{ annonceResultats() }}</p>
+
+          <app-tableau-comptes
+            *ngIf="page().total > 0; else aucun"
+            [lignes]="lignes()"
+            [actionsEnCours]="actionsEnCours()"
+            (activation)="basculerActivation($event)"
+            (verification)="basculerVerification($event)"
+            (examiner)="examiner($event)"
+            (profil)="voirProfil($event)"
+            (relancerTrustScore)="relancerTrustScore($event)"
+          ></app-tableau-comptes>
+
+          <ng-template #aucun>
+            <div class="ul__aucun">
+              <p>{{ messageAucun() }}</p>
+              <button *ngIf="recherche().trim() !== ''" mat-button type="button" class="ul__lien" (click)="rechercher('')">
+                Effacer la recherche
+              </button>
+              <button
+                *ngIf="recherche().trim() === '' && vue() !== 'TOUS'"
+                mat-button
+                type="button"
+                class="ul__lien"
+                (click)="changerVue('TOUS')"
+              >
+                Voir tous les comptes
+              </button>
+            </div>
+          </ng-template>
+
+          <app-pagination class="ul__pagination" [page]="page()" libelle="Pages de l’annuaire" (pageChange)="numeroPage.set($event)"></app-pagination>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .page-header { display:flex; align-items:center; gap:16px; margin-bottom:24px; }
-    .count { color: var(--k-text-3); font-size:14px; }
-    .verifie-icon { color: var(--k-success); font-size:18px; height:18px; width:18px; }
-    .email { font-size:12px; color: var(--k-text-3); }
-    .verifie-bouton { color: var(--k-text-3); }
-    .verifie-bouton.verifie-actif { color: var(--k-success); }
-    .full-width { width:100%; }
-    .center { display:flex; justify-content:center; padding:48px; }
-    .inactive-row { opacity: 0.5; }
-    .profile-panel {
-      margin-top: 24px; padding: 20px; border: 1px solid var(--k-card-border);
-      border-radius: 12px; background: var(--k-fill-2);
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+    :host {
+      --fd: 'Space Grotesk', sans-serif;
+      --fb: 'Plus Jakarta Sans', sans-serif;
+      display: block;
+      font-family: var(--fb);
     }
-    .panel-header { display:flex; justify-content:space-between; align-items:center; }
-    .panel-header h3 { margin:0; }
-    .service-item { padding: 8px 0; border-bottom: 1px solid var(--k-divider); font-size:14px; }
-    p { display:flex; align-items:center; gap:6px; color: var(--k-text-2); }
+
+    .ul { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .ul__entete { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .ul__titre {
+      font-family: var(--fd);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--k-text-strong);
+      margin: 0 0 4px;
+    }
+    .ul__sous-titre { font-size: 14px; color: var(--k-text-2); margin: 0; }
+    .ul__actualiser {
+      --mdc-outlined-button-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-button-outline-color: rgba(var(--k-primary-rgb), 0.45);
+    }
+
+    .ul__attente {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 64px 16px; color: var(--k-text-2); font-size: 14px;
+    }
+    .ul__erreur {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      padding: 48px 16px;
+      background: var(--k-danger-bg);
+      border: 1px solid var(--k-danger-border);
+      border-radius: 18px;
+      color: var(--k-danger-strong);
+    }
+    .ul__erreur p { margin: 0; font-size: 14px; }
+    .ul__alerte, .ul__file {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+    }
+    .ul__alerte p, .ul__file p { flex: 1 1 220px; margin: 0; }
+    .ul__alerte { background: var(--k-danger-bg); border: 1px solid var(--k-danger-border); color: var(--k-danger-strong); }
+    .ul__file { background: var(--k-warning-bg); color: var(--k-warning-text); font-weight: 600; }
+    /* Libellés de boutons Material lisibles (AA) dans les deux thèmes : la couleur primaire brute ne l'est pas (#32). */
+    .ul__reessayer {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
+    }
+    .ul__examiner {
+      --mdc-filled-button-container-color: var(--k-inverse);
+      --mdc-filled-button-label-text-color: var(--k-on-inverse);
+    }
+    .ul__lien { --mdc-text-button-label-text-color: var(--k-on-primary-tint-2); }
+
+    .ul__vide { display: flex; flex-direction: column; align-items: center; padding: 64px 16px; text-align: center; }
+    .ul__vide-icone {
+      width: 80px; height: 80px; border-radius: 24px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--k-fill);
+    }
+    .ul__vide-icone mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--k-text-2); }
+    .ul__vide-titre { font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--k-text-strong); margin: 0 0 8px; }
+    .ul__vide-texte { font-size: 14px; color: var(--k-text-2); margin: 0; }
+
+    .ul__aucun {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 40px 16px; text-align: center; color: var(--k-text-2); font-size: 14px;
+    }
+    .ul__aucun p { margin: 0; overflow-wrap: anywhere; }
+    .ul__masque {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    @media (min-width: 768px) {
+      .ul__titre { font-size: 24px; }
+    }
   `],
 })
 export class UsersListComponent implements OnInit {
-  users: User[] = [];
-  loading = false;
-  selectedProfile: PrestataireProfile | null = null;
-  columns = ['nom', 'telephone', 'role', 'actif', 'verifie', 'profil'];
+  private readonly comptesDepot = inject(COMPTES_REPOSITORY);
+  private readonly kycDepot = inject(KYC_ADMIN_REPOSITORY);
+  private readonly trustScores = inject(ChargeurTrustScores);
+  private readonly confirmation = inject(Confirmation);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private api: ApiService, private snackBar: MatSnackBar) {}
+  readonly comptes = signal<EtatChargement<readonly Compte[]>>(EN_CHARGEMENT);
+  readonly dossiers = signal<EtatChargement<DossiersParPrestataire>>(EN_CHARGEMENT);
+  readonly vue = signal<VueAnnuaire>('TOUS');
+  readonly recherche = signal('');
+  readonly numeroPage = signal(1);
+  /** Comptes dont une action attend la réponse du serveur, avec l'action. */
+  readonly actionsEnCours = signal<ReadonlyMap<string, ActionCompte>>(new Map());
+
+  readonly tousLesComptes = computed(() => {
+    const etat = this.comptes();
+    return etat.statut === 'pret' ? etat.donnees : AUCUN_COMPTE;
+  });
+  private readonly dossiersConnus = computed(() => {
+    const etat = this.dossiers();
+    return etat.statut === 'pret' ? etat.donnees : null;
+  });
+  readonly compte = computed(() => compterParVue(this.tousLesComptes(), this.dossiersConnus()));
+  private readonly selection = computed(() =>
+    selectionner(this.tousLesComptes(), { vue: this.vue(), recherche: this.recherche() }, this.dossiersConnus()),
+  );
+  readonly page = computed(() => paginer(this.selection(), this.numeroPage()));
+  readonly lignes = computed<readonly LigneCompte[]>(() =>
+    this.page().elements.map((compte) => ({
+      compte,
+      kyc: kycDe(compte, this.dossiers()),
+      trustScore: estPrestataire(compte) ? this.trustScores.etatDe(compte.id) : null,
+    })),
+  );
+  private readonly prestatairesAffiches = computed(() => this.page().elements.filter(estPrestataire).map((c) => c.id));
+
+  /** Pièces à examiner, signalées hors de leur vue ; `null` s'il n'y a rien à signaler. */
+  readonly piecesASignaler = computed(() => {
+    const nombre = this.compte().A_EXAMINER;
+    return nombre !== null && nombre > 0 && this.vue() !== 'A_EXAMINER' ? nombre : null;
+  });
+  readonly messageComptes = computed(() => {
+    const etat = this.comptes();
+    return etat.statut === 'erreur' ? etat.message : '';
+  });
+  readonly messageDossiers = computed(() => {
+    const etat = this.dossiers();
+    return etat.statut === 'erreur' ? etat.message : '';
+  });
+  readonly annonceResultats = computed(() => {
+    const total = this.page().total;
+    return `${total} ${total > 1 ? 'comptes' : 'compte'} : ${libelleVue(this.vue())}`;
+  });
+  readonly messageAucun = computed(() => {
+    const recherche = this.recherche().trim();
+    if (recherche !== '') {
+      return `Aucun compte ne correspond à « ${recherche} » dans « ${libelleVue(this.vue())} ».`;
+    }
+    return this.vue() === 'A_EXAMINER' ? 'Aucune pièce d’identité à examiner.' : 'Aucun compte dans cette vue.';
+  });
+
+  constructor() {
+    toObservable(this.prestatairesAffiches)
+      .pipe(takeUntilDestroyed())
+      .subscribe((ids) => this.trustScores.afficher(ids));
+  }
 
   ngOnInit(): void {
-    this.loadUsers();
+    this.charger();
   }
 
-  loadUsers(): void {
-    this.loading = true;
-    // Endpoint admin à créer côté backend
-    // Pour l'instant on simule avec un tableau vide
-    this.api.get<User[]>('/admin/users').subscribe({
-      next: (data) => { this.users = data; this.loading = false; },
-      error: () => { this.loading = false; },
+  /** Lit (ou relit) tout : comptes, pièces d'identité, et les Trust Scores affichés. */
+  charger(): void {
+    this.comptes.set(EN_CHARGEMENT);
+    this.comptesDepot
+      .lister()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (comptes) => this.comptes.set(etatPret(comptes)),
+        error: (erreur: unknown) => this.comptes.set(etatErreur(messageErreurHttp(erreur, 'Impossible de charger les comptes.'))),
+      });
+    this.lireDossiers();
+    this.trustScores.vider();
+  }
+
+  lireDossiers(): void {
+    this.dossiers.set(EN_CHARGEMENT);
+    this.kycDepot
+      .dossiers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (dossiers) => this.dossiers.set(etatPret(indexerDossiers(dossiers))),
+        error: (erreur: unknown) => this.dossiers.set(etatErreur(messageErreurHttp(erreur, 'serveur indisponible.'))),
+      });
+  }
+
+  changerVue(vue: VueAnnuaire): void {
+    this.vue.set(vue);
+    this.numeroPage.set(1);
+  }
+
+  rechercher(recherche: string): void {
+    this.recherche.set(recherche);
+    this.numeroPage.set(1);
+  }
+
+  basculerActivation(compte: Compte): void {
+    this.agir(compte, 'activation', confirmationActivation(compte), () => this.comptesDepot.basculerActivation(compte.id))
+      .subscribe((enregistre) => {
+        this.informer(messageApresActivation(compte, enregistre));
+        if (enregistre.actif === compte.actif) {
+          this.rechargerComptesSilencieusement();
+        }
+      });
+  }
+
+  basculerVerification(compte: Compte): void {
+    const dossier = kycDe(compte, this.dossiers());
+    const connu = dossier !== null && dossier.statut === 'pret' ? dossier.donnees : null;
+    this.agir(compte, 'verification', confirmationVerification(compte, connu), () => this.comptesDepot.basculerVerification(compte.id))
+      .subscribe((enregistre) => {
+        this.informer(messageApresVerification(compte, enregistre));
+        if (enregistre.verifie === compte.verifie) {
+          this.rechargerComptesSilencieusement();
+        }
+      });
+  }
+
+  examiner({ compte, dossier }: ExamenDemande): void {
+    this.dialog
+      .open<ExamenKycComponent, DonneesExamen, ResultatExamen>(ExamenKycComponent, {
+        data: { compte, dossier },
+        injector: this.injector,
+        width: '720px',
+        maxWidth: LARGEUR_MAX_BOITE,
+        autoFocus: 'first-tabbable',
+        restoreFocus: true,
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((resultat) => {
+        if (resultat?.statut === 'decide') {
+          this.remplacerDossier(resultat.dossier);
+          this.informer(messageApresDecision(compte, resultat.dossier));
+        } else if (resultat?.statut === 'perime') {
+          this.informer(resultat.message);
+          this.lireDossiers();
+        }
+      });
+  }
+
+  voirProfil(compte: Compte): void {
+    this.dialog.open<ProfilPublicComponent, DonneesProfilPublic>(ProfilPublicComponent, {
+      data: { compte },
+      injector: this.injector,
+      width: '560px',
+      maxWidth: LARGEUR_MAX_BOITE,
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
     });
   }
 
-  toggleActif(user: User): void {
-    // Appel PUT /api/v1/admin/users/{id}/toggle-actif
-    this.api.put(`/admin/users/${user.id}/toggle-actif`, {}).subscribe({
-      next: () => {
-        user.actif = !user.actif;
-        this.snackBar.open(
-          `Compte ${user.actif ? 'activé' : 'désactivé'}`,
-          'OK', { duration: 2000 }
-        );
-      },
-      error: () => this.snackBar.open('Erreur', 'OK', { duration: 2000 }),
+  relancerTrustScore(prestataireId: string): void {
+    this.trustScores.relire(prestataireId);
+  }
+
+  /**
+   * Action confirmée sur un compte : une seule à la fois par compte ; la ligne est remplacée par le compte enregistré,
+   * et le Trust Score d'un prestataire est relu (il dépend du badge « vérifié »). Un refus est montré tel quel (jamais
+   * le message d'une 5xx). Émet le compte enregistré.
+   */
+  private agir(
+    compte: Compte,
+    action: ActionCompte,
+    demande: DemandeConfirmation,
+    appel: () => Observable<Compte>,
+  ): Observable<Compte> {
+    if (this.actionsEnCours().has(compte.id)) {
+      return EMPTY;
+    }
+    return this.confirmation.demander(demande).pipe(
+      filter((confirme) => confirme && !this.actionsEnCours().has(compte.id)),
+      tap(() => this.marquerEnCours(compte.id, action)),
+      switchMap(() =>
+        appel().pipe(
+          tap((enregistre) => {
+            this.liberer(compte.id);
+            this.remplacer(enregistre);
+            if (estPrestataire(enregistre)) {
+              this.trustScores.relire(enregistre.id);
+            }
+          }),
+          catchError((erreur: unknown) => {
+            this.liberer(compte.id);
+            this.informer(messageErreurHttp(erreur, 'L’action n’a pas abouti. Réessayez.'));
+            return EMPTY;
+          }),
+        ),
+      ),
+      takeUntilDestroyed(this.destroyRef),
+    );
+  }
+
+  /** Relecture après un changement fait ailleurs : la liste reste affichée ; un échec n'efface rien. */
+  private rechargerComptesSilencieusement(): void {
+    this.comptesDepot
+      .lister()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (comptes) => this.comptes.set(etatPret(comptes)), error: () => undefined });
+  }
+
+  private remplacer(enregistre: Compte): void {
+    this.comptes.update((etat) =>
+      etat.statut === 'pret' ? etatPret(etat.donnees.map((c) => (c.id === enregistre.id ? enregistre : c))) : etat,
+    );
+  }
+
+  private remplacerDossier(dossier: DossierKyc): void {
+    this.dossiers.update((etat) =>
+      etat.statut === 'pret' ? etatPret(new Map(etat.donnees).set(dossier.prestataireId, dossier)) : etat,
+    );
+  }
+
+  private marquerEnCours(compteId: string, action: ActionCompte): void {
+    this.actionsEnCours.update((enCours) => new Map(enCours).set(compteId, action));
+  }
+
+  private liberer(compteId: string): void {
+    this.actionsEnCours.update((enCours) => {
+      const suivant = new Map(enCours);
+      suivant.delete(compteId);
+      return suivant;
     });
   }
 
-  toggleVerifie(user: any): void {
-    this.api.put(`/admin/users/${user.id}/toggle-verifie`, {}).subscribe({
-      next: (updated: any) => {
-        user.verifie = updated.verifie;
-        this.snackBar.open(
-          updated.verifie ? 'Prestataire vérifié' : 'Vérification retirée',
-          'OK', { duration: 2000 }
-        );
-      },
-      error: () => this.snackBar.open('Erreur', 'OK', { duration: 2000 }),
-    });
-  }
-
-  viewProfile(userId: string): void {
-    this.api.get<any>(`/users/${userId}/profile`).subscribe({
-      next: (profile: PrestataireProfile) => this.selectedProfile = profile,
-      error: () => this.snackBar.open('Profil introuvable', 'OK', { duration: 2000 }),
-    });
-  }
-
-  getRoleLabel(role: UserRole): string {
-    return ({ CLIENT: 'Client', PRESTATAIRE: 'Prestataire', ADMIN: 'Admin' } as Record<UserRole, string>)[role] ?? role;
-  }
-
-  getRoleColor(role: UserRole): string {
-    return ({ CLIENT: 'primary', PRESTATAIRE: 'accent', ADMIN: 'warn' } as Record<UserRole, string>)[role] ?? '';
+  private informer(message: string): void {
+    this.snackBar.open(message, 'OK', { duration: 4000 });
   }
 }
