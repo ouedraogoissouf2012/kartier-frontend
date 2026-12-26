@@ -86,6 +86,7 @@ describe('FichePrestataireComponent — fiche publique d’un prestataire vue pa
       rendu.querySelector<HTMLButtonElement>('.fp__reessayer')!.click();
       rafraichir();
       expect(depot.ficheAppels.nombre).toBe(2);
+      expect(depot.ficheAppels.parametres()).withContext('nouvel essai pour le même prestataire').toEqual(['p1']);
       expect(depot.trustScoreAppels.nombre).withContext('le Trust Score déjà lu n’est pas relu').toBe(1);
       expect(texte('[role="status"]')).toBe('Chargement du profil…');
       depot.ficheAppels.repondre(uneFiche());
@@ -101,7 +102,9 @@ describe('FichePrestataireComponent — fiche publique d’un prestataire vue pa
       rafraichir();
       rendu.querySelector<HTMLButtonElement>('.fp__reessayer')!.click();
       expect(depot.ficheAppels.nombre).toBe(2);
+      expect(depot.ficheAppels.parametres()).toEqual(['p1']);
       expect(depot.trustScoreAppels.nombre).toBe(2);
+      expect(depot.trustScoreAppels.parametres()).toEqual(['p1']);
     });
 
     it('change de prestataire quand l’adresse change, et ignore la réponse tardive de l’ancien', async () => {
