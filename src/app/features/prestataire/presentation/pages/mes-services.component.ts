@@ -97,8 +97,8 @@ const AUCUN_SERVICE: readonly ServicePrestataire[] = [];
 
           <div class="ms__actions">
             <button mat-flat-button type="submit" class="k-btn-primary ms__publier" [disabled]="publication()">
-              <mat-spinner *ngIf="publication(); else iconePublier" diameter="18"></mat-spinner>
-              <ng-template #iconePublier><mat-icon aria-hidden="true">publish</mat-icon></ng-template>
+              <mat-spinner *ngIf="publication()" diameter="18"></mat-spinner>
+              <mat-icon *ngIf="!publication()" aria-hidden="true">publish</mat-icon>
               {{ publication() ? 'Publication…' : 'Publier le service' }}
             </button>
           </div>

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { DatePipe, NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgFor, NgIf } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -31,7 +31,7 @@ const ORDRE_TON: Readonly<Record<TonAction, number>> = { danger: 0, succes: 1, p
 @Component({
   selector: 'app-tableau-demandes',
   standalone: true,
-  imports: [NgFor, NgIf, NgTemplateOutlet, DatePipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [NgFor, NgIf, DatePipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table class="td" role="table">
@@ -74,52 +74,52 @@ const ORDRE_TON: Readonly<Record<TonAction, number>> = { danger: 0, succes: 1, p
           </td>
           <td role="cell" class="td__c-actions" [class.td__c-actions--vide]="actions(d).length === 0">
             <div class="td__boutons">
-            <ng-container *ngFor="let a of actions(d)">
-              <button
-                *ngIf="a.ton === 'principal'"
-                mat-flat-button
-                type="button"
-                class="k-btn-primary td__action"
-                [disabled]="actionsEnCours.has(d.id)"
-                [attr.aria-label]="a.libelle + ' : ' + d.titre"
-                (click)="action.emit({ demande: d, cible: a.cible })"
-              >
-                <ng-container *ngTemplateOutlet="contenu; context: { $implicit: a, d: d }"></ng-container>
-              </button>
-              <button
-                *ngIf="a.ton === 'succes'"
-                mat-flat-button
-                type="button"
-                class="td__action td__action--succes"
-                [disabled]="actionsEnCours.has(d.id)"
-                [attr.aria-label]="a.libelle + ' : ' + d.titre"
-                (click)="action.emit({ demande: d, cible: a.cible })"
-              >
-                <ng-container *ngTemplateOutlet="contenu; context: { $implicit: a, d: d }"></ng-container>
-              </button>
-              <button
-                *ngIf="a.ton === 'danger'"
-                mat-stroked-button
-                type="button"
-                class="td__action td__action--danger"
-                [disabled]="actionsEnCours.has(d.id)"
-                [attr.aria-label]="a.libelle + ' : ' + d.titre"
-                (click)="action.emit({ demande: d, cible: a.cible })"
-              >
-                <ng-container *ngTemplateOutlet="contenu; context: { $implicit: a, d: d }"></ng-container>
-              </button>
-            </ng-container>
+              <ng-container *ngFor="let a of actions(d)">
+                <button
+                  *ngIf="a.ton === 'principal'"
+                  mat-flat-button
+                  type="button"
+                  class="k-btn-primary td__action"
+                  [disabled]="actionsEnCours.has(d.id)"
+                  [attr.aria-label]="a.libelle + ' : ' + d.titre"
+                  (click)="action.emit({ demande: d, cible: a.cible })"
+                >
+                  <mat-spinner *ngIf="actionsEnCours.get(d.id) === a.cible" diameter="16"></mat-spinner>
+                  <mat-icon *ngIf="actionsEnCours.get(d.id) !== a.cible" aria-hidden="true">{{ a.icone }}</mat-icon>
+                  {{ a.libelle }}
+                </button>
+                <button
+                  *ngIf="a.ton === 'succes'"
+                  mat-flat-button
+                  type="button"
+                  class="td__action td__action--succes"
+                  [disabled]="actionsEnCours.has(d.id)"
+                  [attr.aria-label]="a.libelle + ' : ' + d.titre"
+                  (click)="action.emit({ demande: d, cible: a.cible })"
+                >
+                  <mat-spinner *ngIf="actionsEnCours.get(d.id) === a.cible" diameter="16"></mat-spinner>
+                  <mat-icon *ngIf="actionsEnCours.get(d.id) !== a.cible" aria-hidden="true">{{ a.icone }}</mat-icon>
+                  {{ a.libelle }}
+                </button>
+                <button
+                  *ngIf="a.ton === 'danger'"
+                  mat-stroked-button
+                  type="button"
+                  class="td__action td__action--danger"
+                  [disabled]="actionsEnCours.has(d.id)"
+                  [attr.aria-label]="a.libelle + ' : ' + d.titre"
+                  (click)="action.emit({ demande: d, cible: a.cible })"
+                >
+                  <mat-spinner *ngIf="actionsEnCours.get(d.id) === a.cible" diameter="16"></mat-spinner>
+                  <mat-icon *ngIf="actionsEnCours.get(d.id) !== a.cible" aria-hidden="true">{{ a.icone }}</mat-icon>
+                  {{ a.libelle }}
+                </button>
+              </ng-container>
             </div>
           </td>
         </tr>
       </tbody>
     </table>
-
-    <ng-template #contenu let-a let-d="d">
-      <mat-spinner *ngIf="actionsEnCours.get(d.id) === a.cible; else icone" diameter="16"></mat-spinner>
-      <ng-template #icone><mat-icon aria-hidden="true">{{ a.icone }}</mat-icon></ng-template>
-      {{ a.libelle }}
-    </ng-template>
   `,
   styles: [`
     :host { display: block; container: demandes / inline-size; }

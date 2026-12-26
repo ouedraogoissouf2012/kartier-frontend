@@ -50,7 +50,9 @@ export const CIRCONFERENCE_JAUGE = 2 * Math.PI * RAYON_JAUGE;
             <div class="ts__jauge" role="img" [attr.aria-label]="libelleJauge">
               <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
                 <circle class="ts__piste" cx="60" cy="60" [attr.r]="rayon"></circle>
+                <!-- Pas d'arc de longueur nulle : son extrémité arrondie dessinerait un point trompeur. -->
                 <circle
+                  *ngIf="longueurArc > 0"
                   class="ts__arc"
                   cx="60"
                   cy="60"

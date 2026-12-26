@@ -27,7 +27,7 @@ import { CompteParFiltre, FILTRES_STATUT, FiltreStatut, libelleFiltre } from '..
   `,
   styles: [`
     :host { display: block; }
-    .fs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+    .fs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .fs__filtre {
       gap: 8px;
       min-height: 40px;

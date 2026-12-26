@@ -178,8 +178,8 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
                 class="k-btn-primary mp__enregistrer"
                 [disabled]="enregistrement() || formulaire.pristine"
               >
-                <mat-spinner *ngIf="enregistrement(); else iconeEnregistrer" diameter="18"></mat-spinner>
-                <ng-template #iconeEnregistrer><mat-icon aria-hidden="true">save</mat-icon></ng-template>
+                <mat-spinner *ngIf="enregistrement()" diameter="18"></mat-spinner>
+                <mat-icon *ngIf="!enregistrement()" aria-hidden="true">save</mat-icon>
                 {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
               </button>
             </div>
@@ -283,7 +283,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
     .mp__etoile--pleine { color: var(--k-star); }
 
     /* ── Confiance et activité ───────────────────────────────────────────────── */
-    .mp__grille { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: stretch; }
+    .mp__grille { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
     .mp__activite, .mp__section {
       background: var(--k-card);
       backdrop-filter: var(--k-glass-blur);

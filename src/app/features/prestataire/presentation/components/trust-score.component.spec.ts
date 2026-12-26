@@ -58,6 +58,12 @@ describe('TrustScoreComponent', () => {
     expect(longueurArc()).toBeCloseTo(0.78 * CIRCONFERENCE_JAUGE, 3);
   });
 
+  it("ne dessine aucun arc pour un score calculé de 0, mais affiche ce 0", () => {
+    afficher(etatPret(unTrustScore({ score: 0 })));
+    expect(texte('.ts__score')).toBe('0');
+    expect(rendu.querySelector('.ts__arc')).toBeNull();
+  });
+
   it("dit sur quelle part des critères le score repose quand elle n'est pas complète", () => {
     afficher(etatPret(unTrustScore({ couverture: 85 })));
     expect(texte('.ts__explication')).toContain('Calculé sur 85 % des critères');
@@ -68,7 +74,8 @@ describe('TrustScoreComponent', () => {
   it("n'invente pas de score quand il n'est pas encore calculé (NON_CALCULE) : jauge vide et explication", () => {
     afficher(etatPret(unTrustScore({ statut: 'NON_CALCULE', score: null, couverture: 15 })));
     expect(texte('.ts__score')).toBe('—');
-    expect(longueurArc()).toBe(0);
+    expect(rendu.querySelector('.ts__arc')).withContext("aucun arc, pas même le point d'une extrémité arrondie").toBeNull();
+    expect(rendu.querySelector('.ts__piste')).not.toBeNull();
     expect(rendu.querySelector('.ts__jauge')?.getAttribute('aria-label')).toBe('Trust Score pas encore calculé');
     expect(texte('.ts__explication')).toContain('Pas encore de Trust Score');
     expect(texte('.ts__explication')).not.toContain('Calculé sur');
