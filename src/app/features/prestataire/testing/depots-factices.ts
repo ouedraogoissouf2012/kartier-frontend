@@ -15,7 +15,7 @@ import {
   ProfilPrestataireRepository,
   ServicesPrestataireRepository,
 } from '../domain/repositories/prestataire.repositories';
-import { AppelsDifferes } from './appels-differes';
+import { AppelsDifferes } from '../../../shared/testing/appels-differes';
 
 /** Doubles en mémoire des ports de la feature prestataire : chaque appel attend la réponse que donne le test. */
 

@@ -1,11 +1,11 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AvatarPrestataireComponent, initiales } from './avatar-prestataire.component';
+import { AvatarComponent, initiales } from './avatar.component';
 
 @Component({
   standalone: true,
-  imports: [AvatarPrestataireComponent],
-  template: `<app-avatar-prestataire [nom]="nom" [photoUrl]="photoUrl"></app-avatar-prestataire>`,
+  imports: [AvatarComponent],
+  template: `<app-avatar [nom]="nom" [photoUrl]="photoUrl"></app-avatar>`,
 })
 class HoteComponent {
   nom = 'Awa Koné';
@@ -32,7 +32,7 @@ describe('initiales', () => {
   });
 });
 
-describe('AvatarPrestataireComponent', () => {
+describe('AvatarComponent', () => {
   let fixture: ComponentFixture<HoteComponent>;
   let rendu: HTMLElement;
 

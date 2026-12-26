@@ -1,13 +1,8 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { PresentationCategorie, presentationCategorie } from '../../../../shared/categories/categorie-service';
-import { formaterFcfa } from '../../../../shared/format/montant-fcfa';
+import { libelleTarif } from '../../../../shared/format/montant-fcfa';
 import { ServicePrestataire } from '../../domain/models/profil-prestataire.model';
-
-/** Tarif horaire affiché sur une carte de service ; sans tarif, le prix se discute avec le client. */
-export function libelleTarif(tarif: number | null): string {
-  return tarif === null ? 'À discuter' : `${formaterFcfa(tarif)}\u00A0/\u00A0h`;
-}
 
 /** Carte d'un service publié, aux couleurs de sa catégorie (`.k-cat-*` du design system). */
 @Component({
