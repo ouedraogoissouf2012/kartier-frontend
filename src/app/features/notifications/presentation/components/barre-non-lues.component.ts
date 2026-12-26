@@ -59,6 +59,8 @@ import { libelleNonLues } from '../libelles-notifications';
     }
     .bnl__action mat-spinner { --mdc-circular-progress-active-indicator-color: var(--k-on-inverse); }
     .bnl__action[aria-disabled='true'] { opacity: 0.7; cursor: not-allowed; }
+    /* Le calque d'état du bouton plein (12 %) se voit à peine sur le fond inverse : anneau net, détaché par un écart. */
+    .bnl__action:focus-visible { outline: 2px solid var(--k-text-strong); outline-offset: 2px; }
   `],
 })
 export class BarreNonLuesComponent {

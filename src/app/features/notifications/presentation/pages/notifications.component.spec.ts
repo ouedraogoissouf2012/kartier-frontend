@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HORLOGE } from '../../../../core/temps/horloge';
+import { anneauxFocusVisible } from '../../../../core/theme/testing/anneau-focus';
 import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { EchecNotifications } from '../../domain/models/echec-notifications.model';
@@ -203,6 +204,28 @@ describe('NotificationsComponent (page)', () => {
       );
     });
 
+    it('ramène le focus au titre de la page quand le bouton focalisé disparaît avec la barre (clavier)', fakeAsync(() => {
+      const action = rendu.querySelector<HTMLButtonElement>('button.bnl__action')!;
+      action.focus();
+      action.click();
+      depot.marquerToutesLuesAppels.repondre(undefined);
+      fixture.detectChanges();
+      tick();
+      const titre = rendu.querySelector<HTMLElement>('h1')!;
+      expect(document.activeElement).withContext(`focus sur ${document.activeElement?.tagName}`).toBe(titre);
+      expect(titre.getAttribute('tabindex')).toBe('-1');
+    }));
+
+    it('ne vole pas le focus s’il est ailleurs quand le marquage aboutit', fakeAsync(() => {
+      bouton('Tout marquer comme lu')!.click();
+      const actualiser = bouton('Actualiser')!;
+      actualiser.focus();
+      depot.marquerToutesLuesAppels.repondre(undefined);
+      fixture.detectChanges();
+      tick();
+      expect(document.activeElement).toBe(actualiser);
+    }));
+
     it('un second clic pendant le marquage n’envoie rien', () => {
       bouton('Tout marquer comme lu')!.click();
       fixture.detectChanges();
@@ -289,6 +312,23 @@ describe('NotificationsComponent (page)', () => {
           const ratio = contrasteDe(rendu.querySelector<HTMLElement>(selecteur)!);
           expect(ratio).withContext(`${selecteur} : ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
         }
+      });
+
+      it(`« Actualiser » montre un anneau de focus net au clavier en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+        configurer();
+        appliquerThemeDeTest(sombre);
+        repondre([]);
+        const actualiser = rendu.querySelector<HTMLButtonElement>('button.nt__actualiser')!;
+        expect(anneauxFocusVisible(actualiser)).toContain('2px solid var(--k-text-strong)');
+      });
+
+      it(`« Réessayer » montre un anneau de focus net au clavier en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+        configurer();
+        appliquerThemeDeTest(sombre);
+        depot.boiteAppels.echouer(new EchecNotifications('HORS_LIGNE'));
+        fixture.detectChanges();
+        const reessayer = rendu.querySelector<HTMLButtonElement>('button.nt__reessayer')!;
+        expect(anneauxFocusVisible(reessayer)).toContain('2px solid var(--k-text-strong)');
       });
 
       it(`garde l’échec lisible (AA) en thème ${sombre ? 'sombre' : 'clair'}`, () => {

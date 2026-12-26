@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { NgIf } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, inject } from '@angular/core';
+import { DOCUMENT, NgIf } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,7 +35,7 @@ const AUCUNE: readonly NotificationRecue[] = [];
     <div class="nt">
       <header class="nt__entete">
         <div class="nt__entete-texte">
-          <h1 class="nt__titre">Notifications</h1>
+          <h1 #elementTitre class="nt__titre" tabindex="-1">Notifications</h1>
           <p class="nt__sous-titre">Ce que Kartier vous signale, du plus récent au plus ancien.</p>
         </div>
         <button
@@ -121,6 +121,8 @@ const AUCUNE: readonly NotificationRecue[] = [];
       color: var(--k-text-strong);
       margin: 0 0 4px;
     }
+    /* Titre focalisé par programme (après « Tout marquer comme lu ») : pas un contrôle, pas d'anneau. */
+    .nt__titre:focus { outline: none; }
     .nt__sous-titre { font-size: 14px; color: var(--k-text-2); margin: 0; }
     .nt__actualiser {
       --mdc-outlined-button-label-text-color: var(--k-text-strong);
@@ -132,6 +134,8 @@ const AUCUNE: readonly NotificationRecue[] = [];
     }
     .nt__actualiser mat-spinner { --mdc-circular-progress-active-indicator-color: var(--k-text-strong); }
     .nt__actualiser[aria-disabled='true'] { opacity: 0.7; cursor: not-allowed; }
+    /* Anneau de focus net (le calque d'état de Material se voit à peine). */
+    .nt__actualiser:focus-visible, .nt__reessayer:focus-visible { outline: 2px solid var(--k-text-strong); outline-offset: 2px; }
 
     .nt__barre { display: block; margin-bottom: 16px; }
 
@@ -176,6 +180,8 @@ export class NotificationsComponent {
   readonly suivi = inject(SuiviNotifications);
   private readonly horloge = inject(HORLOGE);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly document = inject(DOCUMENT);
+  @ViewChild('elementTitre', { static: true }) private readonly elementTitre!: ElementRef<HTMLElement>;
 
   /** Ce dont l'utilisateur sera prévenu, selon l'espace (donnée `espace` de la route). */
   readonly texteVide = texteBoiteVide(inject(ActivatedRoute).snapshot.data['espace']);
@@ -204,6 +210,9 @@ export class NotificationsComponent {
 
   constructor() {
     this.suivi.resultats.pipe(takeUntilDestroyed()).subscribe((resultat) => {
+      if (resultat.action === 'marquage' && resultat.issue === 'reussie') {
+        this.ramenerLeFocus();
+      }
       const message = messageResultat(resultat);
       if (message !== null) {
         // Messages plus longs que ceux des autres pages : 5 s pour les lire ; annoncés poliment aux lecteurs d'écran.
@@ -211,6 +220,19 @@ export class NotificationsComponent {
       }
     });
     this.suivi.charger();
+  }
+
+  /**
+   * La barre et son bouton, focalisé si l'action a été lancée au clavier, disparaissent : le focus tomberait sur
+   * `<body>`. Il revient au titre de la page, sauf si l'utilisateur l'a déjà porté ailleurs.
+   */
+  private ramenerLeFocus(): void {
+    setTimeout(() => {
+      const actif = this.document.activeElement;
+      if (actif === null || actif === this.document.body) {
+        this.elementTitre.nativeElement.focus();
+      }
+    });
   }
 
   actualiser(): void {

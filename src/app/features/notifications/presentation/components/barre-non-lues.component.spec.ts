@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
+import { anneauxFocusVisible } from '../../../../core/theme/testing/anneau-focus';
+import { couleurCalculee, ratioContraste } from '../../../../core/theme/testing/contraste';
+import { contrasteDe, fondEffectif } from '../../../../core/theme/testing/lisibilite';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { BarreNonLuesComponent } from './barre-non-lues.component';
 
@@ -61,6 +63,15 @@ describe('BarreNonLuesComponent', () => {
   });
 
   for (const sombre of [false, true]) {
+    it(`montre un anneau de focus net au clavier (≥ 3:1 sur le fond) en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+      appliquerThemeDeTest(sombre);
+      afficher(3);
+      const anneau = anneauxFocusVisible(bouton()).map((a) => /^2px solid (var\(--k-[a-z0-9-]+\))$/.exec(a)).find((m) => m !== null);
+      expect(anneau).withContext(JSON.stringify(anneauxFocusVisible(bouton()))).toBeDefined();
+      const ratio = ratioContraste(couleurCalculee(anneau![1]), fondEffectif(rendu));
+      expect(ratio).withContext(`${anneau![1]} : ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
+
     it(`reste lisible (AA) en thème ${sombre ? 'sombre' : 'clair'}`, () => {
       appliquerThemeDeTest(sombre);
       afficher(3);
