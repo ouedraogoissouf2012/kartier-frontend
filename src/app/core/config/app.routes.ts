@@ -3,6 +3,7 @@ import { adminGuard } from '../auth/admin.guard';
 import { prestataireGuard } from '../auth/prestataire.guard';
 import { clientGuard } from '../auth/client.guard';
 import { provideDepotsPrestataire } from '../../features/prestataire/data/provide-depots-prestataire';
+import { provideDepotsClient } from '../../features/client/data/provide-depots-client';
 
 export const routes: Routes = [
   // ── Routes publiques ──────────────────────────────────────────────────────
@@ -119,6 +120,8 @@ export const routes: Routes = [
   {
     path: 'client',
     canActivate: [clientGuard],
+    // Racine de composition de la feature : ses pages dépendent de ports, liés ici à leurs implémentations HTTP.
+    providers: provideDepotsClient(),
     loadComponent: () =>
       import('../../features/client/presentation/pages/client-dashboard.component').then(
         m => m.ClientDashboardComponent

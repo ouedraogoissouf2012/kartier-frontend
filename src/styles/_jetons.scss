@@ -124,6 +124,13 @@ $ombre-claire: #1A0A00;
   --k-chrome-page:   #0D0D1A;          // page entière sur fond sombre (inscription)
   --k-amber-on-chrome: #F4A851;        // texte secondaire (ambre / violet) posé sur un fond sombre
 
+  // ── Rôles : barre de navigation claire (espace client, #4) : blanche en clair, verre comme le chrome en sombre ──
+  // Ses textes utilisent les rôles de page (--k-text-strong, --k-text-2, --k-on-primary-tint-2), lisibles dans les deux thèmes.
+  --k-nav-bg:     #FFFFFF;
+  --k-nav-border: #EDE8E0;
+  --k-nav-shadow: 4px 0 24px rgba(26, 10, 0, 0.04);
+  --k-accent-text: #4A7548;            // sauge assombrie : texte sur fond clair (#7DA87B n'atteint que 2,7:1 sur blanc)
+
   // ── Rôles : verre (spécification Glassmorphism) ────────────────────────────
   --k-glass-bg:   rgba(255, 255, 255, 0.08);   // invariant : la valeur de la spécification
   --k-glass-blur: none;
@@ -265,6 +272,12 @@ $ombre-claire: #1A0A00;
   --k-chrome-page:   var(--k-bg);      // opaque : le verre éclaircirait le fond des textes translucides
   --k-amber-on-chrome: #B99AF9;        // le violet #9B5CF6 n'atteint que 4,1:1 sur le héros
   --k-glass-blur:    blur(20px);
+
+  // ── Rôles : barre de navigation claire — en sombre, le même verre que le chrome ──
+  --k-nav-bg:     rgba(255, 255, 255, 0.04);
+  --k-nav-border: rgba(255, 255, 255, 0.08);
+  --k-nav-shadow: none;
+  --k-accent-text: #7DA87B;            // la sauge elle-même atteint AA sur le fond sombre
 
   // ── Rôles : statuts (teintes translucides, textes éclaircis) ───────────────
   --k-info:          #{$info-sombre};
