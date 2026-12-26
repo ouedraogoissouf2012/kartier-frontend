@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, compu
 import { NgIf } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -52,7 +52,10 @@ const LARGEUR_MAX_BOITE = 'calc(100vw - 32px)';
   selector: 'app-users-list',
   standalone: true,
   imports: [
-    NgIf, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    // MatDialogModule fournit MatDialog (et l'overlay) dans l'injecteur de la page, enfant de celui de la route : les
+    // boîtes ouvertes ici sont créées dans l'environnement de la route et y trouvent ses ports. Le MatDialog racine les
+    // créerait dans l'environnement racine (NullInjectorError), l'option `injector` n'y changeant rien.
+    NgIf, MatButtonModule, MatDialogModule, MatIconModule, MatProgressSpinnerModule,
     FiltreAnnuaireComponent, PaginationComponent, TableauComptesComponent,
   ],
   providers: [ChargeurTrustScores],
