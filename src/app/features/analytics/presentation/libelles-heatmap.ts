@@ -9,13 +9,16 @@ import {
   SatisfactionQuartier,
 } from '../domain/models/heatmap.model';
 import { LigneQuartier, VueHeatmap } from '../domain/models/vue-heatmap.model';
+import { dateHeure, formatNombre, precisionMotif, texteFraicheur as fraicheur } from './format-analytics';
 
 /**
  * Textes de la carte des demandes : une seule source pour la page, le tableau, la légende et les repères de la carte
- * (mêmes mots partout). Nombres et dates en français (l'application n'a pas de `LOCALE_ID` fr : `Intl` explicite).
+ * (mêmes mots partout). Nombres et dates en français : formats communs aux statistiques (`format-analytics.ts`).
  */
 
-const NOMBRE = new Intl.NumberFormat('fr-FR');
+// Formats communs, exposés ici aussi : les composants de la carte les lisent dans ses libellés.
+export { dateHeure, formatNombre };
+
 const POURCENTAGE = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const PERIODES: Readonly<Record<PeriodeHeatmap, { readonly long: string; readonly court: string }>> = {
@@ -32,10 +35,6 @@ export function libelleCourtPeriode(periode: PeriodeHeatmap): string {
   return PERIODES[periode].court;
 }
 
-export function formatNombre(nombre: number): string {
-  return NOMBRE.format(nombre);
-}
-
 /** « 0 demande », « 1 demande », « 7 demandes » (zéro et un au singulier, en français). */
 export function nombreDemandes(nombre: number): string {
   return `${formatNombre(nombre)} ${nombre > 1 ? 'demandes' : 'demande'}`;
@@ -44,11 +43,6 @@ export function nombreDemandes(nombre: number): string {
 /** Libellé d'une catégorie reçue de l'API (un code inconnu reste lisible tel quel). */
 export function libelleCategorie(code: string): string {
   return presentationCategorie(code).libelle;
-}
-
-/** « 05/01/2026 à 09:07 » : heure locale du serveur, comme toutes les dates de l'API. */
-export function dateHeure(date: Date): string {
-  return `${jour(date)} à ${heure(date)}`;
 }
 
 /** Nom de la mesure affichée : toutes les demandes, ou celles d'une catégorie. */
@@ -111,9 +105,7 @@ export function texteFenetre(heatmap: Heatmap): string {
 
 /** Date du calcul et prochaine mise à jour possible (le serveur sert ce calcul depuis son cache jusque-là). */
 export function texteFraicheur(heatmap: Heatmap): string {
-  const memeJour = jour(heatmap.calculeLe) === jour(heatmap.valableJusqua);
-  const prochaine = memeJour ? `à ${heure(heatmap.valableJusqua)}` : `le ${dateHeure(heatmap.valableJusqua)}`;
-  return `Calculée le ${dateHeure(heatmap.calculeLe)} · mise à jour au plus tôt ${prochaine}`;
+  return fraicheur(heatmap.calculeLe, heatmap.valableJusqua);
 }
 
 /** Demandes de la période et celles que la carte ne montre pas : la carte ne se lit pas comme exhaustive. */
@@ -176,9 +168,9 @@ export function messageEchec(echec: EchecHeatmap): string {
     case 'HORS_LIGNE':
       return 'Serveur injoignable. Vérifiez votre connexion puis réessayez.';
     case 'ACCES_REFUSE':
-      return `Accès refusé : ${precision(echec.motif, 'Accès refusé') ?? 'la carte des demandes est réservée aux administrateurs actifs.'}`;
+      return `Accès refusé : ${precisionMotif(echec.motif, 'Accès refusé') ?? 'la carte des demandes est réservée aux administrateurs actifs.'}`;
     case 'REFUSEE': {
-      const motif = precision(echec.motif, 'Demande refusée');
+      const motif = precisionMotif(echec.motif, 'Demande refusée');
       return motif === null ? 'Le serveur a refusé la demande.' : `Demande refusée : ${motif}`;
     }
     case 'INDISPONIBLE':
@@ -186,30 +178,6 @@ export function messageEchec(echec: EchecHeatmap): string {
     case 'REPONSE_ILLISIBLE':
       return 'Réponse inattendue du serveur : la carte ne peut pas être affichée.';
   }
-}
-
-/**
- * Ce que le motif d'un refus ajoute à l'en-tête que la page écrit déjà : sans cet en-tête s'il le répète (le 403 générique
- * du serveur dit seulement « Accès refusé »), avec une minuscule initiale ; `null` s'il ne reste rien.
- */
-function precision(motif: string | null, entete: string): string | null {
-  if (motif === null) {
-    return null;
-  }
-  const reste = motif.trim().replace(new RegExp(`^${entete}\\s*[:.!]?\\s*`, 'i'), '').trim();
-  return reste === '' ? null : minuscule(reste);
-}
-
-function jour(date: Date): string {
-  return `${deux(date.getDate())}/${deux(date.getMonth() + 1)}/${date.getFullYear()}`;
-}
-
-function heure(date: Date): string {
-  return `${deux(date.getHours())}:${deux(date.getMinutes())}`;
-}
-
-function deux(nombre: number): string {
-  return String(nombre).padStart(2, '0');
 }
 
 function minuscule(texte: string): string {
