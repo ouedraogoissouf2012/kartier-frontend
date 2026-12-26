@@ -60,6 +60,9 @@ describe('PastilleNonLuesComponent', () => {
 
   it('le texte complémentaire est masqué à l’écran, pas aux lecteurs d’écran', () => {
     afficher(3);
+    expect(masque()!.offsetParent)
+      .withContext('contenu dans la pastille : il suit le défilement du menu au lieu de faire déborder la page')
+      .toBe(rendu);
     const style = getComputedStyle(masque()!);
     expect(style.position).toBe('absolute');
     expect(style.width).toBe('1px');

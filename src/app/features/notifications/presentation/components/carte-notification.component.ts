@@ -36,7 +36,9 @@ import { NotificationDatee } from '../regroupement-notifications';
   `,
   styles: [`
     :host { display: block; }
+    /* Positionnée : « Non lue » masqué (absolu) reste dans la carte, donc dans la zone qui défile. */
     .cn {
+      position: relative;
       display: flex;
       align-items: flex-start;
       gap: 14px;

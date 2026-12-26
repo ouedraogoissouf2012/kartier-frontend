@@ -54,6 +54,7 @@ describe('CarteNotificationComponent', () => {
     expect(rendu.querySelector('.cn__point')?.getAttribute('aria-hidden')).toBe('true');
     expect(rendu.querySelector('.cn__icone mat-icon')?.textContent?.trim()).toBe('notifications_active');
     expect(getComputedStyle(rendu.querySelector('.cn__titre')!).fontWeight).toBe('700');
+    expect(rendu.querySelector<HTMLElement>('.cn__masque')!.offsetParent).withContext('« Non lue » masqué reste dans la carte').toBe(carte);
   });
 
   it('lue : ni « Non lue », ni point, icône neutre, titre moins appuyé', () => {

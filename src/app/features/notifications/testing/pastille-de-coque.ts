@@ -87,6 +87,12 @@ export function decrirePastilleDeCoque(nom: string, coque: Type<unknown>, role: 
       expect(nomLu()).toBe('Notifications, 3 non lues');
     });
 
+    it('le texte masqué de la pastille reste dans le lien (il défile avec le menu, sans faire déborder la page)', () => {
+      recevoir(3);
+      const masque = lien().querySelector<HTMLElement>('.pnl__masque')!;
+      expect(lien().contains(masque.offsetParent)).toBeTrue();
+    });
+
     it('ne montre rien quand tout est lu, ni après un échec de lecture', () => {
       recevoir(0);
       expect(chiffre()).toBeNull();

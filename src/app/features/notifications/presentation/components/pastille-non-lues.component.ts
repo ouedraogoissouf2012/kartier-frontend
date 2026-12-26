@@ -19,8 +19,12 @@ import { textePastille, texteMasqueLien } from '../libelles-notifications';
     </ng-container>
   `,
   styles: [`
-    /* La coque place la pastille (marge, alignement) par une classe posée sur l'élément hôte. */
-    :host { display: inline-flex; align-items: center; }
+    /*
+     * La coque place la pastille (marge, alignement) par une classe posée sur l'élément hôte. Hôte positionné : le texte
+     * masqué (absolu) y reste contenu ; sinon son bloc conteneur serait la fenêtre, il échapperait au défilement horizontal
+     * du menu (téléphone) et ferait déborder la page (mesuré : +315 px à 390 px).
+     */
+    :host { display: inline-flex; align-items: center; position: relative; }
     .pnl__chiffre {
       display: inline-flex;
       align-items: center;
