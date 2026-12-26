@@ -244,12 +244,21 @@ describe('ExamenKycComponent', () => {
       recevoirPiece();
       cliquer('ek__refuser');
       cliquer('ek__confirmer-refus');
-      for (const selecteur of ['mat-label', 'mat-error']) {
-        const element = rendu.querySelector<HTMLElement>(selecteur)!;
-        element.style.transition = 'none';
-        expect(couleurCalculee(getComputedStyle(element).color)).withContext(selecteur).toEqual(couleurCalculee('var(--k-danger-strong)'));
-        const ratio = contrasteDe(element);
-        expect(ratio).withContext(`${selecteur} : ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      // Deux états : champ focalisé (le curseur y est resté) puis quitté (focus sur le bouton, comme après un vrai clic).
+      for (const etat of ['focalisé', 'quitté']) {
+        if (etat === 'quitté') {
+          bouton('ek__confirmer-refus').focus();
+          fixture.detectChanges();
+        }
+        expect(document.activeElement === rendu.querySelector('textarea')).toBe(etat === 'focalisé');
+        for (const selecteur of ['mat-label', 'mat-error']) {
+          const element = rendu.querySelector<HTMLElement>(selecteur)!;
+          element.style.transition = 'none';
+          expect(couleurCalculee(getComputedStyle(element).color)).withContext(`${etat} ${selecteur}`)
+            .toEqual(couleurCalculee('var(--k-danger-strong)'));
+          const ratio = contrasteDe(element);
+          expect(ratio).withContext(`${etat} ${selecteur} : ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     });
 
