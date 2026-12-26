@@ -104,7 +104,13 @@ import { RAYONS_KM, RayonKm } from '../../domain/models/service-trouve.model';
       border-color: var(--k-on-primary-tint-2);
       color: var(--k-on-primary-tint-2);
     }
-    .br__mot-cle { width: 100%; }
+    .br__mot-cle {
+      width: 100%;
+      /* Champ focalisé lisible (AA) et contour visible (≥ 3:1) : la couleur primaire brute de Material ne l'est pas en clair. */
+      --mdc-outlined-text-field-focus-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-focus-outline-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-caret-color: var(--k-on-primary-tint-2);
+    }
 
     @media (min-width: 1024px) {
       .br { grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr); align-items: center; gap: 20px; }

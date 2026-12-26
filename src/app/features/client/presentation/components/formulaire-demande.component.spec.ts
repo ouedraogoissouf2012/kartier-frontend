@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { composer, couleurCalculee, couleurCalculeeTexte, ratioContraste } from '../../../../core/theme/testing/contraste';
+import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { DemandeClient } from '../../domain/models/demande-client.model';
 import { DEMANDES_CLIENT_REPOSITORY } from '../../domain/repositories/client.repositories';
 import { DemandesClientRepositoryFactice } from '../../testing/depots-factices';
@@ -123,6 +125,24 @@ describe('FormulaireDemandeComponent', () => {
     expect(rendu.querySelector('[role="alert"]')?.textContent).toContain('La demande n’a pas pu être envoyée');
     expect(rendu.querySelector('[role="alert"]')?.textContent).not.toContain('NullPointer');
   });
+
+  for (const sombre of [false, true]) {
+    it(`garde le champ focalisé lisible (libellé AA, contour ≥ 3:1) sur la boîte, en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+      appliquerThemeDeTest(sombre);
+      const libelle = rendu.querySelector<HTMLElement>('mat-form-field .mdc-floating-label')!;
+      const contour = rendu.querySelector<HTMLElement>('mat-form-field .mdc-notched-outline__leading')!;
+      libelle.style.transition = 'none';
+      contour.style.transition = 'none';
+      rendu.querySelector<HTMLInputElement>('[formcontrolname="titre"]')!.dispatchEvent(new FocusEvent('focus'));
+      fixture.detectChanges();
+      expect(rendu.querySelector('mat-form-field')?.classList).toContain('mat-focused');
+      expect(getComputedStyle(libelle).color).toBe(couleurCalculeeTexte('var(--k-on-primary-tint-2)'));
+      expect(getComputedStyle(contour).borderTopColor).toBe(couleurCalculeeTexte('var(--k-on-primary-tint-2)'));
+      const surface = composer(couleurCalculee('var(--mdc-dialog-container-color)'), couleurCalculee('var(--k-canvas)'));
+      expect(ratioContraste(couleurCalculee(getComputedStyle(libelle).color), surface)).toBeGreaterThanOrEqual(4.5);
+      appliquerThemeDeTest(false);
+    });
+  }
 
   it('se ferme sans rien rendre sur « Annuler »', () => {
     rendu.querySelector<HTMLButtonElement>('.fd__annuler')!.click();

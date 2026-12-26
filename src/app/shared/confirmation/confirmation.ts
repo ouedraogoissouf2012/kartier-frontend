@@ -57,7 +57,7 @@ export interface DemandeConfirmation {
     .dc__titre { color: var(--k-text-strong); }
     .dc__message { margin: 0; font-size: 14px; line-height: 1.6; color: var(--k-text-strong); }
     .dc__consequences { margin: 12px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--k-text-2); }
-    .dc__actions { gap: 8px; flex-wrap: wrap; }
+    .dc__actions { gap: 8px; flex-wrap: wrap; --mat-dialog-actions-padding: 8px 24px 20px; }
     /* Libellés de boutons Material lisibles (AA) dans les deux thèmes : la couleur primaire brute ne l'est pas (#32). */
     .dc__annuler { --mdc-text-button-label-text-color: var(--k-text-2); }
     .dc__confirmer--danger {

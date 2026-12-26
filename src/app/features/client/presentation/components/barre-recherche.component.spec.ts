@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { couleurCalculeeTexte } from '../../../../core/theme/testing/contraste';
 import { CENTRE_ABIDJAN } from '../../../../shared/geo/coordonnees';
 import { EtatPosition } from '../../domain/models/position-recherche.model';
 import { RayonKm } from '../../domain/models/service-trouve.model';
@@ -82,6 +83,14 @@ describe('BarreRechercheComponent', () => {
     expect(hote.evenements).toEqual(['mot-cle fuite']);
     expect(rendu.querySelector('.br__mot-cle mat-label')?.textContent).toContain('Affiner par mot-clé');
     expect(rendu.querySelector('.br__mot-cle mat-hint')?.textContent).toContain('Parmi les prestataires trouvés');
+  });
+
+  it('garde le champ du mot-clé focalisé lisible (couleur AA du thème)', () => {
+    const libelle = rendu.querySelector<HTMLElement>('.br__mot-cle .mdc-floating-label')!;
+    libelle.style.transition = 'none';
+    rendu.querySelector<HTMLInputElement>('.br__mot-cle input')!.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    expect(getComputedStyle(libelle).color).toBe(couleurCalculeeTexte('var(--k-on-primary-tint-2)'));
   });
 
   it('affiche le mot-clé courant', () => {

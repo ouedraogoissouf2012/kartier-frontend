@@ -79,12 +79,18 @@ export interface DonneesFormulaireDemande {
     .fd__service .k-chip { gap: 4px; font-size: 11px; padding: 2px 10px; }
     .fd__service-titre { overflow-wrap: anywhere; }
     .fd__formulaire { display: flex; flex-direction: column; gap: 4px; }
-    .fd__formulaire mat-form-field { width: 100%; }
+    .fd__formulaire mat-form-field {
+      width: 100%;
+      /* Champ focalisé lisible (AA) et contour visible (≥ 3:1) : la couleur primaire brute de Material ne l'est pas en clair. */
+      --mdc-outlined-text-field-focus-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-focus-outline-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-caret-color: var(--k-on-primary-tint-2);
+    }
     .fd__erreur {
       margin: 8px 0 0; padding: 10px 12px; border-radius: 10px;
       font-size: 13px; color: var(--k-danger-strong); background: var(--k-danger-bg); border: 1px solid var(--k-danger-border);
     }
-    .fd__actions { gap: 8px; }
+    .fd__actions { gap: 8px; --mat-dialog-actions-padding: 8px 24px 20px; }
     .fd__annuler { --mdc-text-button-label-text-color: var(--k-text-2); }
     .fd__envoyer mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
   `],

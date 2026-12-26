@@ -272,7 +272,13 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
     .pc__bloc-reessayer { --mdc-outlined-button-label-text-color: var(--k-on-primary-tint-2); }
 
     .pc__formulaire { display: flex; flex-direction: column; gap: 8px; }
-    .pc__formulaire mat-form-field { width: 100%; }
+    .pc__formulaire mat-form-field {
+      width: 100%;
+      /* Champ focalisé lisible (AA) et contour visible (≥ 3:1) : la couleur primaire brute de Material ne l'est pas en clair. */
+      --mdc-outlined-text-field-focus-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-focus-outline-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-caret-color: var(--k-on-primary-tint-2);
+    }
     .pc__ligne { display: grid; grid-template-columns: 1fr; gap: 8px 12px; }
     .pc__actions { display: flex; justify-content: flex-end; margin-top: 8px; }
     .pc__enregistrer mat-icon { font-size: 18px; width: 18px; height: 18px; }

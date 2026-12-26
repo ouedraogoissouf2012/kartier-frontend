@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { couleurCalculeeTexte } from '../../../../core/theme/testing/contraste';
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
 import { ProfilClient } from '../../domain/models/profil-client.model';
 import { DEMANDES_CLIENT_REPOSITORY, PROFIL_CLIENT_REPOSITORY } from '../../domain/repositories/client.repositories';
@@ -155,6 +156,14 @@ describe('MonProfilClientComponent', () => {
       enregistrer();
       expect(profils.mettreAJourAppels.nombre).toBe(0);
       expect(lisible(rendu.querySelector('mat-error')?.textContent)).toBe('Au plus 20 caractères.');
+    });
+
+    it('garde le champ focalisé lisible (couleur AA du thème, pas la primaire brute de Material)', () => {
+      const libelle = rendu.querySelector<HTMLElement>('.pc__formulaire mat-form-field .mdc-floating-label')!;
+      libelle.style.transition = 'none';
+      rendu.querySelector<HTMLInputElement>('input[formcontrolname="nom"]')!.dispatchEvent(new FocusEvent('focus'));
+      fixture.detectChanges();
+      expect(getComputedStyle(libelle).color).toBe(couleurCalculeeTexte('var(--k-on-primary-tint-2)'));
     });
 
     it('envoie le nom et le téléphone nettoyés ; un téléphone vidé part en chaîne vide pour être effacé', () => {
