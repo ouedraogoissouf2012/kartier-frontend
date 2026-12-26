@@ -12,6 +12,18 @@ import {
   PROFIL_PRESTATAIRE_REPOSITORY,
   SERVICES_PRESTATAIRE_REPOSITORY,
 } from '../../features/prestataire/domain/repositories/prestataire.repositories';
+import { HttpDemandesClientRepository } from '../../features/client/data/repositories/http-demandes-client.repository';
+import { HttpDevisRepository } from '../../features/client/data/repositories/http-devis.repository';
+import { HttpProfilClientRepository } from '../../features/client/data/repositories/http-profil-client.repository';
+import { HttpRechercheServicesRepository } from '../../features/client/data/repositories/http-recherche-services.repository';
+import { HttpSequestreRepository } from '../../features/client/data/repositories/http-sequestre.repository';
+import {
+  DEMANDES_CLIENT_REPOSITORY,
+  DEVIS_REPOSITORY,
+  PROFIL_CLIENT_REPOSITORY,
+  RECHERCHE_SERVICES_REPOSITORY,
+  SEQUESTRE_REPOSITORY,
+} from '../../features/client/domain/repositories/client.repositories';
 import { routes } from './app.routes';
 
 describe('Routes — espace prestataire', () => {
@@ -32,5 +44,27 @@ describe('Routes — espace prestataire', () => {
     const route = routes.find((r) => r.path === 'prestataire');
     expect(route?.canActivate?.length).toBe(1);
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'profil', 'services', 'demandes', 'notifications']);
+  });
+});
+
+describe('Routes — espace client', () => {
+  it('lie les ports de la feature client à leurs implémentations HTTP pour toutes ses pages', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const route = routes.find((r) => r.path === 'client');
+    expect(route?.providers).toBeDefined();
+    const injecteur = createEnvironmentInjector(route!.providers!, TestBed.inject(EnvironmentInjector));
+
+    expect(injecteur.get(RECHERCHE_SERVICES_REPOSITORY)).toBeInstanceOf(HttpRechercheServicesRepository);
+    expect(injecteur.get(DEMANDES_CLIENT_REPOSITORY)).toBeInstanceOf(HttpDemandesClientRepository);
+    expect(injecteur.get(DEVIS_REPOSITORY)).toBeInstanceOf(HttpDevisRepository);
+    expect(injecteur.get(SEQUESTRE_REPOSITORY)).toBeInstanceOf(HttpSequestreRepository);
+    expect(injecteur.get(PROFIL_CLIENT_REPOSITORY)).toBeInstanceOf(HttpProfilClientRepository);
+    injecteur.destroy();
+  });
+
+  it('garde les pages client sous la garde de rôle, sans changer leurs chemins', () => {
+    const route = routes.find((r) => r.path === 'client');
+    expect(route?.canActivate?.length).toBe(1);
+    expect(route?.children?.map((c) => c.path)).toEqual(['', 'recherche', 'demandes', 'profil', 'notifications']);
   });
 });

@@ -1,4 +1,4 @@
-import { formaterFcfa } from './montant-fcfa';
+import { formaterFcfa, libelleTarif } from './montant-fcfa';
 
 /** Les espaces insécables de la mise en forme française (U+202F, U+00A0) sont ramenés à des espaces pour comparer. */
 const lisible = (texte: string): string => texte.replace(/\s/g, ' ');
@@ -15,5 +15,19 @@ describe('formaterFcfa', () => {
 
   it('garde la devise et le montant sur une même ligne (espaces insécables)', () => {
     expect(formaterFcfa(5000)).not.toMatch(/ /);
+  });
+});
+
+describe('libelleTarif', () => {
+  it('affiche le tarif horaire en francs CFA', () => {
+    expect(lisible(libelleTarif(5000))).toBe('5 000 F CFA / h');
+  });
+
+  it('affiche « À discuter » sans tarif', () => {
+    expect(libelleTarif(null)).toBe('À discuter');
+  });
+
+  it('garde le tarif et son unité sur une même ligne (espaces insécables)', () => {
+    expect(libelleTarif(5000)).not.toMatch(/ /);
   });
 });

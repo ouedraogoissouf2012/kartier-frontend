@@ -98,12 +98,12 @@ describe('MonProfilComponent', () => {
 
     it('affiche la photo du profil, ou les initiales sans photo', () => {
       afficherProfil(unProfil({ photoUrl: PHOTO }));
-      expect(rendu.querySelector('app-avatar-prestataire img')?.getAttribute('src')).toBe(PHOTO);
+      expect(rendu.querySelector('app-avatar img')?.getAttribute('src')).toBe(PHOTO);
     });
 
     it('affiche les initiales quand le prestataire n’a pas de photo', () => {
       afficherProfil(unProfil({ nom: 'Awa Koné', photoUrl: null }));
-      expect(lisible(rendu.querySelector('app-avatar-prestataire'))).toBe('AK');
+      expect(lisible(rendu.querySelector('app-avatar'))).toBe('AK');
     });
 
     it('affiche le badge « Identité vérifiée » seulement quand la pièce est validée', () => {

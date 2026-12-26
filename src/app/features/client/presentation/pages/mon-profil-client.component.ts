@@ -1,128 +1,161 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
-import { ApiService } from '../../../../core/http/api.service';
+import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import { AvatarComponent } from '../../../../shared/avatar/avatar.component';
+import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import { maxLongueurNettoyee, minLongueurNettoyee, nonVide } from '../../../../shared/formulaires/validateurs';
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
-import { Router } from '@angular/router';
+import { DemandeClient } from '../../domain/models/demande-client.model';
+import { CONTRAINTES_PROFIL, ProfilClient } from '../../domain/models/profil-client.model';
+import { DEMANDES_CLIENT_REPOSITORY, PROFIL_CLIENT_REPOSITORY } from '../../domain/repositories/client.repositories';
+import { AvisRecusComponent } from '../components/avis-recus.component';
+import { HistoriqueDemandesComponent } from '../components/historique-demandes.component';
 
+const FORMAT_NOTE = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ETOILES = [1, 2, 3, 4, 5] as const;
+
+/**
+ * Profil du client connecté : identité (tirée du jeton, `/users/me`), avis reçus des prestataires, historique de ses
+ * demandes et modification de ses informations. Chaque bloc a son propre état (chargement, échec, données) : l'échec
+ * de l'historique ne masque pas le profil.
+ */
 @Component({
   selector: 'app-mon-profil-client',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule, RouterLink,
-    MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatProgressSpinnerModule, MatSnackBarModule, MatIconModule,
+    NgFor, NgIf, ReactiveFormsModule,
+    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSnackBarModule,
+    AvatarComponent, HistoriqueDemandesComponent, AvisRecusComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="cp">
-
-      <!-- Loading -->
-      <div *ngIf="loading" class="cp__loader">
+    <div class="pc">
+      <div *ngIf="profil().statut === 'chargement'" class="pc__attente" role="status">
         <mat-spinner diameter="40"></mat-spinner>
+        <span>Chargement de votre profil…</span>
       </div>
 
-      <ng-container *ngIf="!loading">
+      <div *ngIf="profil().statut === 'erreur'" class="pc__erreur" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <p>{{ messageErreurProfil() }}</p>
+        <button mat-stroked-button type="button" class="pc__reessayer" (click)="charger()">Réessayer</button>
+      </div>
 
-        <!-- ── Hero ──────────────────────────────────────────────── -->
-        <div class="cp__hero">
-          <div class="cp__hero-inner">
-            <div class="cp__avatar">{{ initiale }}</div>
-            <div class="cp__hero-info">
-              <h1 class="cp__hero-name">{{ profile?.nom }}</h1>
-              <p class="cp__hero-email">{{ profile?.email }}</p>
-              <span class="cp__badge">Client</span>
+      <ng-container *ngIf="donneesProfil() as p">
+        <!-- ── Héros : photo, identité, avis reçus ──────────────────────────────── -->
+        <section class="pc__heros" aria-labelledby="pc-nom">
+          <div class="pc__identite">
+            <app-avatar class="pc__avatar" [nom]="p.nom" [photoUrl]="p.photoUrl"></app-avatar>
+            <div class="pc__identite-texte">
+              <h1 id="pc-nom" class="pc__nom">{{ p.nom }}</h1>
+              <p class="pc__email">{{ p.email }}</p>
+              <p *ngIf="p.quartierNom" class="pc__quartier"><mat-icon aria-hidden="true">place</mat-icon>{{ p.quartierNom }}</p>
+              <span class="k-chip pc__role">Client</span>
             </div>
           </div>
 
-          <!-- Accès rapides -->
-          <div class="cp__shortcuts">
-            <a routerLink="/client/demandes" class="cp__shortcut">
-              <div class="cp__shortcut-icon cp__shortcut-icon--blue">
-                <mat-icon>inbox</mat-icon>
-              </div>
-              <span>Mes demandes</span>
-              <mat-icon class="cp__shortcut-arrow">arrow_forward</mat-icon>
-            </a>
-            <a routerLink="/client/conversations" class="cp__shortcut">
-              <div class="cp__shortcut-icon cp__shortcut-icon--brand">
-                <mat-icon>chat_bubble_outline</mat-icon>
-              </div>
-              <span>Mes messages</span>
-              <mat-icon class="cp__shortcut-arrow">arrow_forward</mat-icon>
-            </a>
-            <a routerLink="/explorer" class="cp__shortcut">
-              <div class="cp__shortcut-icon cp__shortcut-icon--green">
-                <mat-icon>search</mat-icon>
-              </div>
-              <span>Explorer les services</span>
-              <mat-icon class="cp__shortcut-arrow">arrow_forward</mat-icon>
-            </a>
-          </div>
+          <dl class="pc__chiffres">
+            <div class="pc__chiffre-bloc">
+              <dt class="pc__libelle">Note des prestataires</dt>
+              <dd class="pc__valeur">
+                <span class="pc__chiffre">{{ note() }}</span>
+                <span class="pc__etoiles" role="img" [attr.aria-label]="libelleEtoiles()">
+                  <mat-icon
+                    *ngFor="let e of etoiles"
+                    aria-hidden="true"
+                    class="pc__etoile"
+                    [class.pc__etoile--pleine]="e <= etoilesPleines()"
+                  >star</mat-icon>
+                </span>
+              </dd>
+            </div>
+            <div class="pc__chiffre-bloc">
+              <dt class="pc__libelle">Avis reçus</dt>
+              <dd class="pc__valeur"><span class="pc__chiffre">{{ p.nbEvaluations }}</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="pc__grille">
+          <!-- ── Historique des demandes ────────────────────────────────────────── -->
+          <section class="pc__section" aria-labelledby="pc-historique">
+            <h2 id="pc-historique" class="pc__titre-section">Historique de vos demandes</h2>
+            <p class="pc__texte-section">Vos demandes de service sur Kartier.</p>
+            <div *ngIf="demandes().statut === 'chargement'" class="pc__bloc-attente" role="status">
+              <mat-spinner diameter="24"></mat-spinner><span>Chargement de l’historique…</span>
+            </div>
+            <div *ngIf="demandes().statut === 'erreur'" class="pc__bloc-erreur" role="alert">
+              <p>Historique indisponible : {{ messageErreurDemandes() }}</p>
+              <button mat-stroked-button type="button" class="pc__bloc-reessayer" (click)="chargerDemandes()">Réessayer</button>
+            </div>
+            <app-historique-demandes *ngIf="donneesDemandes() as liste" [demandes]="liste"></app-historique-demandes>
+          </section>
+
+          <!-- ── Avis des prestataires ──────────────────────────────────────────── -->
+          <section class="pc__section" aria-labelledby="pc-avis">
+            <h2 id="pc-avis" class="pc__titre-section">Avis des prestataires</h2>
+            <p class="pc__texte-section">Ce que les prestataires disent de vous après une prestation.</p>
+            <app-avis-recus [avis]="p.avis"></app-avis-recus>
+          </section>
         </div>
 
-        <!-- ── Formulaire édition ──────────────────────────────── -->
-        <div class="cp__section">
-          <div class="cp__section-head">
-            <div class="cp__section-icon"><mat-icon>edit_note</mat-icon></div>
-            <div>
-              <h2 class="cp__section-title">Informations personnelles</h2>
-              <p class="cp__section-sub">Modifier vos coordonnées</p>
-            </div>
-          </div>
+        <!-- ── Informations personnelles ────────────────────────────────────────── -->
+        <section class="pc__section" aria-labelledby="pc-infos">
+          <h2 id="pc-infos" class="pc__titre-section">Informations personnelles</h2>
+          <p class="pc__texte-section">
+            Votre adresse électronique ({{ p.email }}) sert à vous connecter : elle ne se modifie pas ici.
+          </p>
 
-          <form [formGroup]="form" (ngSubmit)="save()" class="cp__form">
-            <div class="cp__row">
-              <mat-form-field appearance="outline" class="cp__field">
+          <form class="pc__formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+            <div class="pc__ligne">
+              <mat-form-field appearance="outline">
                 <mat-label>Nom complet</mat-label>
-                <mat-icon matPrefix class="cp__fi">person_outline</mat-icon>
-                <input matInput formControlName="nom" />
+                <input matInput formControlName="nom" autocomplete="name" required [attr.maxlength]="contraintes.nomMax" />
+                <mat-error *ngIf="formulaire.controls.nom.hasError('vide')">Le nom est obligatoire.</mat-error>
+                <mat-error *ngIf="formulaire.controls.nom.hasError('minlength')">Au moins {{ contraintes.nomMin }} caractères.</mat-error>
+                <mat-error *ngIf="formulaire.controls.nom.hasError('maxlength')">Au plus {{ contraintes.nomMax }} caractères.</mat-error>
               </mat-form-field>
 
-              <mat-form-field appearance="outline" class="cp__field">
+              <mat-form-field appearance="outline">
                 <mat-label>Téléphone</mat-label>
-                <mat-icon matPrefix class="cp__fi">phone_outlined</mat-icon>
-                <input matInput formControlName="telephone" />
+                <input matInput type="tel" formControlName="telephone" autocomplete="tel" />
+                <mat-hint>Facultatif : laissez vide pour le retirer.</mat-hint>
+                <mat-error>Au plus {{ contraintes.telephoneMax }} caractères.</mat-error>
               </mat-form-field>
             </div>
 
-            <div class="cp__form-actions">
+            <div class="pc__actions">
               <button
                 mat-flat-button
-                class="cp__btn-save"
                 type="submit"
-                [disabled]="saving || form.pristine"
+                class="k-btn-primary pc__enregistrer"
+                [disabled]="enregistrement() || formulaire.pristine"
               >
-                <mat-spinner *ngIf="saving" diameter="18"></mat-spinner>
-                <mat-icon *ngIf="!saving">save</mat-icon>
-                <span>{{ saving ? 'Enregistrement...' : 'Enregistrer' }}</span>
+                <mat-spinner *ngIf="enregistrement()" diameter="18"></mat-spinner>
+                <mat-icon *ngIf="!enregistrement()" aria-hidden="true">save</mat-icon>
+                {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
               </button>
             </div>
           </form>
-        </div>
+        </section>
 
-        <!-- ── Zone danger ───────────────────────────────────────── -->
-        <div class="cp__section cp__section--danger">
-          <div class="cp__section-head">
-            <div class="cp__section-icon cp__section-icon--red"><mat-icon>warning_amber</mat-icon></div>
-            <div>
-              <h2 class="cp__section-title cp__section-title--red">Zone sensible</h2>
-              <p class="cp__section-sub">Ces actions sont irréversibles</p>
-            </div>
-          </div>
-
-          <button mat-stroked-button class="cp__btn-logout" (click)="logout()">
-            <mat-icon>logout</mat-icon>
+        <!-- ── Session ───────────────────────────────────────────────────────────── -->
+        <section class="pc__section pc__session" aria-labelledby="pc-session">
+          <h2 id="pc-session" class="pc__titre-section">Session</h2>
+          <button mat-stroked-button type="button" class="pc__deconnexion" (click)="seDeconnecter()">
+            <mat-icon aria-hidden="true">logout</mat-icon>
             Se déconnecter
           </button>
-        </div>
-
+        </section>
       </ng-container>
     </div>
   `,
@@ -132,237 +165,261 @@ import { Router } from '@angular/router';
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --brand: var(--k-primary-500);
-      --accent: var(--k-accent);
       display: block;
-      padding: 32px 40px;
+      padding: 20px 16px;
       font-family: var(--fb);
     }
+    .pc { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 
-    .cp__loader { display: flex; justify-content: center; padding: 64px; }
+    .pc__attente {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 64px 16px; color: var(--k-text-2); font-size: 14px;
+    }
+    .pc__erreur {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      padding: 48px 16px;
+      background: var(--k-danger-bg);
+      border: 1px solid var(--k-danger-border);
+      border-radius: 18px;
+      color: var(--k-danger-strong);
+    }
+    .pc__erreur p { margin: 0; font-size: 14px; }
+    .pc__reessayer {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
+    }
 
-    /* ── Hero ───────────────────────────────────────────────────── */
-    .cp__hero {
+    /* ── Héros (zone « chrome », sombre dans les deux thèmes, comme le profil prestataire) ── */
+    .pc__heros {
       background: var(--k-chrome);
+      backdrop-filter: var(--k-glass-blur);
       border-radius: 24px;
-      padding: 32px;
-      margin-bottom: 24px;
-    }
-    .cp__hero-inner {
+      padding: 20px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 20px;
-      margin-bottom: 24px;
     }
-    .cp__avatar {
-      width: 72px; height: 72px;
+    .pc__identite { display: flex; align-items: center; gap: 16px; }
+    .pc__avatar {
+      width: 72px; height: 72px; flex-shrink: 0;
       border-radius: 20px;
       background: linear-gradient(135deg, var(--k-accent), var(--k-accent-dk));
       color: rgb(var(--k-on-chrome-rgb));
       font-family: var(--fd);
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
       box-shadow: 0 8px 20px rgba(var(--k-accent-rgb), 0.35);
     }
-    .cp__hero-name {
-      font-family: var(--fd);
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: rgb(var(--k-on-chrome-rgb));
-      margin: 0 0 4px;
+    .pc__identite-texte { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .pc__nom {
+      font-family: var(--fd); font-size: 22px; font-weight: 700; letter-spacing: -0.03em;
+      color: rgb(var(--k-on-chrome-rgb)); margin: 0; overflow-wrap: anywhere;
     }
-    .cp__hero-email {
-      font-family: var(--fb);
-      font-size: 13px;
-      color: rgba(var(--k-on-chrome-rgb), 0.45);
-      margin: 0 0 8px;
-    }
-    .cp__badge {
-      font-family: var(--fb);
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      background: rgba(var(--k-accent-rgb), 0.15);
-      border: 1px solid rgba(var(--k-accent-rgb), 0.25);
-      border-radius: 6px;
+    .pc__email, .pc__quartier { margin: 0; font-size: 13px; color: rgba(var(--k-on-chrome-rgb), 0.72); overflow-wrap: anywhere; }
+    .pc__quartier { display: flex; align-items: center; gap: 4px; }
+    .pc__quartier mat-icon { font-size: 15px; width: 15px; height: 15px; }
+    .pc__role {
+      margin-top: 4px;
       padding: 3px 10px;
-    }
-
-    /* Shortcuts */
-    .cp__shortcuts {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .cp__shortcut {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(var(--k-on-chrome-rgb), 0.04);
-      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.07);
-      text-decoration: none;
-      color: rgba(var(--k-on-chrome-rgb), 0.7);
-      font-family: var(--fb);
-      font-size: 13px;
-      font-weight: 500;
-      transition: all 0.18s ease;
-    }
-    .cp__shortcut:hover {
-      background: rgba(var(--k-on-chrome-rgb), 0.08);
-      color: rgb(var(--k-on-chrome-rgb));
-    }
-    .cp__shortcut span { flex: 1; }
-    .cp__shortcut-icon {
-      width: 32px; height: 32px;
-      border-radius: 9px;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .cp__shortcut-icon mat-icon { font-size: 16px !important; width: 16px !important; height: 16px !important; }
-    .cp__shortcut-icon--brand { background: rgba(var(--k-primary-rgb), 0.15); }
-    .cp__shortcut-icon--brand mat-icon { color: var(--brand); }
-    .cp__shortcut-icon--blue { background: rgba(var(--k-info-rgb), 0.15); }
-    .cp__shortcut-icon--blue mat-icon { color: var(--k-info-400); }
-    .cp__shortcut-icon--green { background: rgba(var(--k-accent-rgb), 0.15); }
-    .cp__shortcut-icon--green mat-icon { color: var(--accent); }
-    .cp__shortcut-arrow { font-size: 14px !important; width: 14px !important; height: 14px !important; color: rgba(var(--k-on-chrome-rgb), 0.25); }
-
-    /* ── Sections ────────────────────────────────────────────────── */
-    .cp__section {
-      background: var(--k-card);
-      border-radius: 20px;
-      padding: 28px;
-      margin-bottom: 16px;
-      border: 1px solid var(--k-card-border);
-    }
-    .cp__section--danger { border-color: var(--k-danger-border); background: var(--k-danger-bg); }
-    .cp__section-head {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .cp__section-icon {
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      background: rgba(var(--k-primary-rgb), 0.10);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .cp__section-icon mat-icon { color: var(--brand); font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .cp__section-icon--red { background: rgba(var(--k-danger-rgb), 0.10); }
-    .cp__section-icon--red mat-icon { color: var(--k-danger); }
-
-    .cp__section-title {
-      font-family: var(--fd);
-      font-size: 17px;
+      font-size: 11px;
       font-weight: 700;
-      color: var(--k-text-strong);
-      margin: 0 0 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--k-accent);
+      background: rgba(var(--k-accent-rgb), 0.18);
     }
-    .cp__section-title--red { color: var(--k-danger-strong); }
-    .cp__section-sub { font-family: var(--fb); font-size: 13px; color: var(--k-text-3); margin: 0; }
 
-    /* Form */
-    .cp__form { display: flex; flex-direction: column; gap: 8px; }
-    .cp__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .cp__field { width: 100%; }
-    .cp__fi { color: var(--k-text-3) !important; }
-
-    .cp__form-actions { display: flex; margin-top: 4px; }
-    .cp__btn-save {
-      height: 48px !important;
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      border-radius: 14px !important;
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 8px;
-      padding: 0 24px !important;
-      box-shadow: 0 4px 16px rgba(var(--k-primary-rgb), 0.25) !important;
-      transition: all 0.2s ease !important;
+    .pc__chiffres {
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: rgba(var(--k-on-chrome-rgb), 0.04);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.08);
+      border-radius: 16px;
+      padding: 14px 4px;
     }
-    .cp__btn-save:hover:not([disabled]) { transform: translateY(-1px); }
-    .cp__btn-save[disabled] { opacity: 0.5; }
-    .cp__btn-save mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
-
-    .cp__btn-logout {
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 600 !important;
-      height: 44px !important;
-      border-radius: 12px !important;
-      color: var(--k-danger) !important;
-      border-color: var(--k-danger-border) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 8px;
+    .pc__chiffre-bloc { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; text-align: center; padding: 0 8px; }
+    .pc__chiffre-bloc + .pc__chiffre-bloc { border-left: 1px solid rgba(var(--k-on-chrome-rgb), 0.08); }
+    .pc__libelle { font-size: 11px; color: rgba(var(--k-on-chrome-rgb), 0.72); }
+    .pc__valeur { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .pc__chiffre {
+      font-family: var(--fd); font-size: 24px; font-weight: 700; line-height: 1;
+      letter-spacing: -0.03em; color: rgb(var(--k-on-chrome-rgb));
     }
-    .cp__btn-logout mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
+    .pc__etoiles { display: flex; gap: 1px; }
+    .pc__etoile { font-size: 14px; width: 14px; height: 14px; color: rgba(var(--k-on-chrome-rgb), 0.2); }
+    .pc__etoile--pleine { color: var(--k-star); }
 
-    @media (max-width: 640px) {
-      :host { padding: 20px; }
-      .cp__row { grid-template-columns: 1fr; }
+    /* ── Sections ───────────────────────────────────────────────────────────── */
+    .pc__grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+    .pc__section {
+      background: var(--k-card);
+      backdrop-filter: var(--k-glass-blur);
+      border: 1px solid var(--k-card-border);
+      border-radius: 20px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .pc__titre-section {
+      font-family: var(--fd); font-size: 17px; font-weight: 700; letter-spacing: -0.02em;
+      color: var(--k-text-strong); margin: 0 0 4px;
+    }
+    .pc__texte-section { font-size: 13px; color: var(--k-text-2); margin: 0 0 16px; overflow-wrap: anywhere; }
+    .pc__bloc-attente, .pc__bloc-erreur {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--k-text-2);
+    }
+    .pc__bloc-erreur p { margin: 0; flex: 1 1 200px; color: var(--k-danger-strong); }
+    .pc__bloc-reessayer { --mdc-outlined-button-label-text-color: var(--k-on-primary-tint-2); }
+
+    .pc__formulaire { display: flex; flex-direction: column; gap: 8px; }
+    .pc__formulaire mat-form-field {
+      width: 100%;
+      /* Champ focalisé lisible (AA) et contour visible (≥ 3:1) : la couleur primaire brute de Material ne l'est pas en clair. */
+      --mdc-outlined-text-field-focus-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-focus-outline-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-text-field-caret-color: var(--k-on-primary-tint-2);
+    }
+    .pc__ligne { display: grid; grid-template-columns: 1fr; gap: 8px 12px; }
+    .pc__actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .pc__enregistrer mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .pc__enregistrer mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
+
+    .pc__session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .pc__session .pc__titre-section { margin: 0; }
+    .pc__deconnexion {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
+    }
+    .pc__deconnexion mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+    @media (min-width: 640px) {
+      .pc__ligne { grid-template-columns: 1fr 1fr; }
+      .pc__heros { padding: 28px; }
+      .pc__avatar { width: 88px; height: 88px; font-size: 30px; }
+      .pc__chiffre { font-size: 28px; }
+    }
+    @media (min-width: 768px) {
+      :host { padding: 32px 40px; }
+      .pc__section { padding: 28px; }
+    }
+    @media (min-width: 1200px) {
+      .pc__grille { grid-template-columns: 3fr 2fr; }
     }
   `],
 })
 export class MonProfilClientComponent implements OnInit {
-  form: FormGroup;
-  loading = false;
-  saving = false;
-  profile: any = null;
-  initiale = '?';
+  private readonly profils = inject(PROFIL_CLIENT_REPOSITORY);
+  private readonly demandesDepot = inject(DEMANDES_CLIENT_REPOSITORY);
+  private readonly auth = inject(AuthRepository);
+  private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(NonNullableFormBuilder);
 
-  constructor(
-    private fb: FormBuilder,
-    private api: ApiService,
-    private authRepository: AuthRepository,
-    private snackBar: MatSnackBar,
-    private router: Router,
-  ) {
-    this.form = this.fb.group({ nom: [''], telephone: [''] });
-  }
+  readonly contraintes = CONTRAINTES_PROFIL;
+  readonly etoiles = ETOILES;
+
+  readonly profil = signal<EtatChargement<ProfilClient>>(EN_CHARGEMENT);
+  readonly demandes = signal<EtatChargement<readonly DemandeClient[]>>(EN_CHARGEMENT);
+  readonly enregistrement = signal(false);
+
+  readonly donneesProfil = computed(() => {
+    const etat = this.profil();
+    return etat.statut === 'pret' ? etat.donnees : null;
+  });
+  readonly donneesDemandes = computed(() => {
+    const etat = this.demandes();
+    return etat.statut === 'pret' ? etat.donnees : null;
+  });
+  readonly messageErreurProfil = computed(() => messageDe(this.profil()));
+  readonly messageErreurDemandes = computed(() => messageDe(this.demandes()));
+
+  readonly note = computed(() => {
+    const note = this.donneesProfil()?.noteMoyenne ?? null;
+    return note === null ? '—' : FORMAT_NOTE.format(note);
+  });
+  readonly etoilesPleines = computed(() => Math.round(this.donneesProfil()?.noteMoyenne ?? 0));
+  readonly libelleEtoiles = computed(() =>
+    this.donneesProfil()?.noteMoyenne == null ? 'Pas encore de note' : `Note moyenne : ${this.note()} sur 5`,
+  );
+
+  readonly formulaire = this.fb.group({
+    nom: this.fb.control('', [nonVide, minLongueurNettoyee(CONTRAINTES_PROFIL.nomMin), maxLongueurNettoyee(CONTRAINTES_PROFIL.nomMax)]),
+    telephone: this.fb.control('', maxLongueurNettoyee(CONTRAINTES_PROFIL.telephoneMax)),
+  });
 
   ngOnInit(): void {
-    this.loading = true;
-    this.api.get<any>('/users/me').subscribe({
-      next: (p) => {
-        this.profile = p;
-        this.initiale = p.nom?.[0]?.toUpperCase() ?? '?';
-        this.form.patchValue({ nom: p.nom, telephone: p.telephone });
-        this.loading = false;
-      },
-      error: () => { this.loading = false; },
-    });
+    this.charger();
   }
 
-  save(): void {
-    this.saving = true;
-    this.api.put('/users/me', this.form.value).subscribe({
-      next: () => {
-        this.saving = false;
-        this.form.markAsPristine();
-        this.snackBar.open('Profil mis à jour', 'OK', { duration: 3000 });
-      },
-      error: () => {
-        this.saving = false;
-        this.snackBar.open('Erreur lors de la mise à jour', 'OK', { duration: 3000 });
-      },
-    });
+  /** Charge le profil et l'historique des demandes, en parallèle. */
+  charger(): void {
+    this.chargerProfil();
+    this.chargerDemandes();
   }
 
-  logout(): void {
-    this.authRepository.logout();
-    this.router.navigate(['/auth/login']);
+  chargerDemandes(): void {
+    this.demandes.set(EN_CHARGEMENT);
+    this.demandesDepot
+      .mesDemandes()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (demandes) => this.demandes.set(etatPret(demandes)),
+        error: (erreur: unknown) => this.demandes.set(etatErreur(messageErreurHttp(erreur, 'réessayez dans un instant.'))),
+      });
   }
+
+  enregistrer(): void {
+    if (this.enregistrement() || this.formulaire.pristine) {
+      return;
+    }
+    if (this.formulaire.invalid) {
+      this.formulaire.markAllAsTouched();
+      return;
+    }
+    const { nom, telephone } = this.formulaire.getRawValue();
+    this.enregistrement.set(true);
+    this.profils
+      .mettreAJour({ nom: nom.trim(), telephone: telephone.trim() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profil) => {
+          this.enregistrement.set(false);
+          this.profil.set(etatPret(profil));
+          this.remplirFormulaire(profil);
+          this.snackBar.open('Profil mis à jour', 'OK', { duration: 3000 });
+        },
+        error: (erreur: unknown) => {
+          this.enregistrement.set(false);
+          this.snackBar.open(messageErreurHttp(erreur, 'La mise à jour a échoué. Réessayez.'), 'OK', { duration: 4000 });
+        },
+      });
+  }
+
+  seDeconnecter(): void {
+    this.auth.logout();
+    void this.router.navigate(['/auth/login']);
+  }
+
+  private chargerProfil(): void {
+    this.profil.set(EN_CHARGEMENT);
+    this.profils
+      .monProfil()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profil) => {
+          this.profil.set(etatPret(profil));
+          this.remplirFormulaire(profil);
+        },
+        error: (erreur: unknown) => this.profil.set(etatErreur(messageErreurHttp(erreur, 'Impossible de charger votre profil.'))),
+      });
+  }
+
+  private remplirFormulaire(profil: ProfilClient): void {
+    this.formulaire.reset({ nom: profil.nom, telephone: profil.telephone ?? '' });
+  }
+}
+
+function messageDe<T>(etat: EtatChargement<T>): string {
+  return etat.statut === 'erreur' ? etat.message : '';
 }

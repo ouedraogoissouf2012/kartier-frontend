@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import { AvatarComponent } from '../../../../shared/avatar/avatar.component';
 import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
 import {
   maxLongueurNettoyee,
@@ -23,7 +24,6 @@ import {
   CONFIANCE_PRESTATAIRE_REPOSITORY,
   PROFIL_PRESTATAIRE_REPOSITORY,
 } from '../../domain/repositories/prestataire.repositories';
-import { AvatarPrestataireComponent } from '../components/avatar-prestataire.component';
 import { BadgeVerificationComponent } from '../components/badge-verification.component';
 import { TrustScoreComponent } from '../components/trust-score.component';
 
@@ -41,7 +41,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
   imports: [
     NgIf, NgFor, ReactiveFormsModule,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSnackBarModule,
-    AvatarPrestataireComponent, BadgeVerificationComponent, TrustScoreComponent,
+    AvatarComponent, BadgeVerificationComponent, TrustScoreComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -61,7 +61,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
         <!-- ── Héros : photo, identité, vérification, statistiques du profil ─────────── -->
         <section class="mp__heros" aria-labelledby="mp-nom">
           <div class="mp__identite">
-            <app-avatar-prestataire class="mp__avatar" [nom]="p.nom" [photoUrl]="p.photoUrl"></app-avatar-prestataire>
+            <app-avatar class="mp__avatar" [nom]="p.nom" [photoUrl]="p.photoUrl"></app-avatar>
             <div class="mp__identite-texte">
               <h1 id="mp-nom" class="mp__nom">{{ p.nom }}</h1>
               <p class="mp__email">{{ p.email }}</p>

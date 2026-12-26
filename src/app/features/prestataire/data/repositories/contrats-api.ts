@@ -1,3 +1,4 @@
+import { Facultatif, nombreFacultatif as nombre, texteFacultatif as texte } from '../../../../core/http/champs-facultatifs';
 import { DemandeRecue, StatutDemande } from '../../domain/models/demande-recue.model';
 import {
   EvaluationRecue,
@@ -12,8 +13,6 @@ import { DossierKyc, StatutKyc } from '../../domain/models/verification.model';
  * Contrats JSON de l'API (records `web/dto/response` du backend, branche main) et leur traduction en modèles du domaine.
  * Un champ facultatif absent ou vide devient `null` : les pages n'ont qu'un seul « absent » à traiter.
  */
-
-type Facultatif<T> = T | null | undefined;
 
 export interface ServiceItemApi {
   id: string;
@@ -89,15 +88,6 @@ export interface DemandeApi {
   statut: StatutDemande;
   createdAt: string;
   updatedAt?: Facultatif<string>;
-}
-
-/** Texte facultatif : absent, `null` ou blanc → `null`. */
-function texte(valeur: Facultatif<string>): string | null {
-  return valeur === null || valeur === undefined || valeur.trim() === '' ? null : valeur;
-}
-
-function nombre(valeur: Facultatif<number>): number | null {
-  return valeur === null || valeur === undefined ? null : valeur;
 }
 
 export function versService(s: ServiceItemApi): ServicePrestataire {

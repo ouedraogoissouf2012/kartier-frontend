@@ -1,11 +1,9 @@
 import { CategorieService } from '../../../../shared/categories/categorie-service';
+import { STATUTS_DEMANDE, StatutDemande, estStatutConnu } from '../../../../shared/demandes/statut-demande';
 
-/**
- * Statuts d'une demande, ceux du backend (`domain/model/StatutDemande.java`). OUVERTE → EN_COURS | ANNULEE ;
- * EN_COURS → TERMINEE ; TERMINEE et ANNULEE sont définitifs.
- */
-export const STATUTS_DEMANDE = ['OUVERTE', 'EN_COURS', 'TERMINEE', 'ANNULEE'] as const;
-export type StatutDemande = (typeof STATUTS_DEMANDE)[number];
+// Statuts communs aux espaces client et prestataire : source unique dans `shared/demandes`.
+export { STATUTS_DEMANDE, estStatutConnu };
+export type { StatutDemande };
 
 /** Une demande reçue par le prestataire connecté (`DemandeResponse` de `GET /demandes/recues`). */
 export interface DemandeRecue {
@@ -111,6 +109,3 @@ export function messageApresTransition(cible: StatutCible): string {
   return MESSAGES_TRANSITION[cible];
 }
 
-export function estStatutConnu(statut: string): statut is StatutDemande {
-  return (STATUTS_DEMANDE as readonly string[]).includes(statut);
-}

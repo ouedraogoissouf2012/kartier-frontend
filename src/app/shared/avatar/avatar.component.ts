@@ -13,12 +13,12 @@ export function initiales(nom: string): string {
 }
 
 /**
- * Photo du prestataire, ou ses initiales s'il n'en a pas ou si elle ne se charge pas. Décoratif (le nom est affiché à
- * côté) : texte de remplacement vide. L'image est hébergée ailleurs (URL saisie par le prestataire) : on ne transmet
- * pas l'adresse de la page à cet hébergeur (`referrerpolicy`).
+ * Photo d'un utilisateur (prestataire ou client), ou ses initiales s'il n'en a pas ou si elle ne se charge pas.
+ * Décoratif (le nom est affiché à côté) : texte de remplacement vide. L'image est hébergée ailleurs (URL saisie par
+ * l'utilisateur) : on ne transmet pas l'adresse de la page à cet hébergeur (`referrerpolicy`).
  */
 @Component({
-  selector: 'app-avatar-prestataire',
+  selector: 'app-avatar',
   standalone: true,
   imports: [NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +51,7 @@ export function initiales(nom: string): string {
     .avatar__initiales { line-height: 1; }
   `],
 })
-export class AvatarPrestataireComponent {
+export class AvatarComponent {
   @Input({ required: true }) nom = '';
 
   photoEnEchec = false;

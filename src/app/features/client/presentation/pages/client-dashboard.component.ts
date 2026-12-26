@@ -5,6 +5,10 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
 import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
 
+/**
+ * Coque de l'espace client : barre latérale blanche et épurée en thème clair (verre en sombre, comme les autres
+ * coques), devenue sur téléphone une barre du haut avec un menu horizontal défilant (comme la coque prestataire).
+ */
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
@@ -66,7 +70,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
             </div>
           </div>
           <app-theme-toggle class="cd-theme"></app-theme-toggle>
-          <button mat-icon-button class="cd-logout" (click)="logout()" title="Déconnexion">
+          <button mat-icon-button class="cd-logout" (click)="logout()" title="Déconnexion" aria-label="Déconnexion">
             <mat-icon>logout</mat-icon>
           </button>
         </div>
@@ -99,15 +103,16 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       font-family: var(--fb);
     }
 
-    /* ── Sidebar ────────────────────────────────────────────────── */
+    /* ── Sidebar : blanche et épurée (verre en sombre) ─────────────── */
     .cd-sidebar {
       width: 264px;
       flex-shrink: 0;
-      background: var(--k-chrome);
+      background: var(--k-nav-bg);
       backdrop-filter: var(--k-glass-blur);
+      border-right: 1px solid var(--k-nav-border);
       display: flex;
       flex-direction: column;
-      box-shadow: var(--k-chrome-shadow);
+      box-shadow: var(--k-nav-shadow);
       z-index: 20;
     }
 
@@ -117,7 +122,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       align-items: center;
       gap: 12px;
       padding: 24px 20px;
-      border-bottom: 1px solid rgba(var(--k-on-chrome-rgb), 0.06);
+      border-bottom: 1px solid var(--k-nav-border);
     }
     .cd-brand-icon {
       width: 42px; height: 42px;
@@ -138,15 +143,15 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       font-family: var(--fd);
       font-size: 16px;
       font-weight: 700;
-      color: rgb(var(--k-on-chrome-rgb));
+      color: var(--k-text-strong);
       letter-spacing: -0.02em;
     }
     .cd-brand-role {
       display: block;
       font-family: var(--fb);
       font-size: 10px;
-      font-weight: 600;
-      color: var(--accent);
+      font-weight: 700;
+      color: var(--k-accent-text);
       text-transform: uppercase;
       letter-spacing: 0.08em;
       margin-top: 2px;
@@ -164,7 +169,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       font-family: var(--fb);
       font-size: 10px;
       font-weight: 700;
-      color: rgba(var(--k-on-chrome-rgb), 0.25);
+      color: var(--k-text-2);
       text-transform: uppercase;
       letter-spacing: 0.10em;
       padding: 0 8px;
@@ -177,29 +182,32 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       gap: 12px;
       padding: 10px 12px;
       border-radius: 12px;
-      color: rgba(var(--k-on-chrome-rgb), 0.5);
+      color: var(--k-text-2);
       font-family: var(--fb);
       font-size: 14px;
       font-weight: 500;
       text-decoration: none;
-      transition: all 0.18s ease;
+      transition: background 0.18s ease, color 0.18s ease;
     }
     .cd-nav-item:hover {
-      background: rgba(var(--k-on-chrome-rgb), 0.06);
-      color: rgba(var(--k-on-chrome-rgb), 0.85);
+      background: var(--k-fill);
+      color: var(--k-text-strong);
     }
-    .cd-nav-item--active {
-      background: rgba(var(--k-primary-rgb), 0.12) !important;
-      color: var(--brand) !important;
+    .cd-nav-item:focus-visible { outline: 2px solid var(--k-primary-500); outline-offset: 2px; }
+    .cd-nav-item--active,
+    .cd-nav-item--active:hover {
+      background: rgba(var(--k-primary-rgb), 0.12);
+      color: var(--k-on-primary-tint-2);
       font-weight: 600;
     }
-    .cd-nav-item--active .cd-nav-icon { background: rgba(var(--k-primary-rgb), 0.18) !important; }
-    .cd-nav-item--active .cd-nav-icon mat-icon { color: var(--brand) !important; }
+    .cd-nav-item--active .cd-nav-icon { background: rgba(var(--k-primary-rgb), 0.18); }
+    .cd-nav-item--active .cd-nav-icon mat-icon,
+    .cd-nav-item--active:hover .cd-nav-icon mat-icon { color: var(--k-on-primary-tint-2); }
 
     .cd-nav-icon {
       width: 34px; height: 34px;
       border-radius: 9px;
-      background: rgba(var(--k-on-chrome-rgb), 0.05);
+      background: var(--k-fill);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
       transition: background 0.18s;
@@ -207,16 +215,15 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
     .cd-nav-icon mat-icon {
       font-size: 18px !important;
       width: 18px !important; height: 18px !important;
-      color: rgba(var(--k-on-chrome-rgb), 0.45);
+      color: var(--k-text-2);
       transition: color 0.18s;
     }
-    .cd-nav-item:hover .cd-nav-icon { background: rgba(var(--k-on-chrome-rgb), 0.08); }
-    .cd-nav-item:hover .cd-nav-icon mat-icon { color: rgba(var(--k-on-chrome-rgb), 0.80); }
+    .cd-nav-item:hover .cd-nav-icon mat-icon { color: var(--k-text-strong); }
 
     /* Footer */
     .cd-footer {
       padding: 14px 12px;
-      border-top: 1px solid rgba(var(--k-on-chrome-rgb), 0.06);
+      border-top: 1px solid var(--k-nav-border);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -239,7 +246,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       font-family: var(--fb);
       font-size: 13px;
       font-weight: 600;
-      color: rgb(var(--k-on-chrome-rgb));
+      color: var(--k-text-strong);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -247,19 +254,19 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
     .cd-user-badge {
       font-family: var(--fb);
       font-size: 10px;
-      font-weight: 600;
-      color: var(--accent);
+      font-weight: 700;
+      color: var(--k-accent-text);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
 
     .cd-logout {
-      color: rgba(var(--k-on-chrome-rgb), 0.3) !important;
+      color: var(--k-text-2) !important;
       transition: color 0.18s !important;
     }
-    .cd-logout:hover { color: rgba(var(--k-on-chrome-rgb), 0.80) !important; }
-    .cd-theme { color: rgba(var(--k-on-chrome-rgb), 0.45); transition: color 0.18s; }
-    .cd-theme:hover { color: rgba(var(--k-on-chrome-rgb), 0.80); }
+    .cd-logout:hover { color: var(--k-text-strong) !important; }
+    .cd-theme { color: var(--k-text-2); transition: color 0.18s; }
+    .cd-theme:hover { color: var(--k-text-strong); }
 
     /* ── Contenu ─────────────────────────────────────────────────── */
     .cd-main {
@@ -267,6 +274,36 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       overflow-y: auto;
       background-color: var(--k-canvas);
       background-image: var(--k-ambiance);
+    }
+
+    /* ── Téléphone (#4, comme la coque prestataire) : barre du haut (marque, thème, déconnexion) et menu défilant ── */
+    @media (max-width: 767px) {
+      .cd-shell { flex-direction: column; height: 100dvh; }
+      .cd-sidebar {
+        width: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        border-right: 0;
+        border-bottom: 1px solid var(--k-nav-border);
+        box-shadow: none;
+      }
+      .cd-brand { order: 1; flex: 1; min-width: 0; padding: 12px 16px; border-bottom: 0; }
+      .cd-brand-icon { width: 36px; height: 36px; }
+      .cd-footer { order: 2; padding: 8px 12px; border-top: 0; }
+      .cd-user { display: none; }
+      .cd-nav {
+        order: 3;
+        flex: 1 0 100%;
+        flex-direction: row;
+        gap: 4px;
+        padding: 0 12px 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .cd-nav-label { display: none; }
+      .cd-nav-item { flex-shrink: 0; gap: 8px; padding: 8px 10px; font-size: 13px; }
+      .cd-main { min-height: 0; }
     }
   `],
 })

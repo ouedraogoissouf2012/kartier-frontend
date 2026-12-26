@@ -1,111 +1,86 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ApiService } from '../../../../core/http/api.service';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { filter, switchMap, tap } from 'rxjs';
+import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import { Confirmation } from '../../../../shared/confirmation/confirmation';
+import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import { DemandeClient } from '../../domain/models/demande-client.model';
+import { DEMANDES_CLIENT_REPOSITORY } from '../../domain/repositories/client.repositories';
+import { CarteDemandeClientComponent } from '../components/carte-demande-client.component';
+import { SuiviDemandeComponent } from '../components/suivi-demande.component';
 
-interface Demande {
-  id: string;
-  prestataireNom: string;
-  categorie: string;
-  titre: string;
-  description?: string;
-  adresse?: string;
-  statut: 'OUVERTE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
-  createdAt: string;
-}
+const AUCUNE_DEMANDE: readonly DemandeClient[] = [];
 
-const STATUT: Record<string, { label: string; cls: string; icon: string }> = {
-  OUVERTE:  { label: 'En attente',  cls: 'blue',   icon: 'hourglass_empty' },
-  EN_COURS: { label: 'Acceptée',    cls: 'brand',  icon: 'build'           },
-  TERMINEE: { label: 'Terminée',    cls: 'green',  icon: 'check_circle'    },
-  ANNULEE:  { label: 'Refusée',     cls: 'grey',   icon: 'cancel'          },
-};
-
-const CATS: Record<string, { label: string; emoji: string }> = {
-  PLOMBERIE:         { label: 'Plomberie',         emoji: '🔧' },
-  ELECTRICITE:       { label: 'Électricité',        emoji: '⚡' },
-  JARDINAGE:         { label: 'Jardinage',          emoji: '🌿' },
-  MENAGE:            { label: 'Ménage',             emoji: '🧹' },
-  GARDIENNAGE:       { label: 'Gardiennage',        emoji: '🔒' },
-  COURS_PARTICULIERS:{ label: 'Cours particuliers', emoji: '📚' },
-  DEMENAGEMENT:      { label: 'Déménagement',       emoji: '📦' },
-  PEINTURE:          { label: 'Peinture',           emoji: '🎨' },
-  INFORMATIQUE:      { label: 'Informatique',       emoji: '💻' },
-  CUISINE:           { label: 'Cuisine',            emoji: '🍳' },
-  BABY_SITTING:      { label: 'Baby-sitting',       emoji: '👶' },
-  AUTRE:             { label: 'Autre',              emoji: '⚙️' },
-};
-
+/**
+ * Demandes du client : une carte par demande (statut coloré, frise du parcours), du plus récent au plus ancien, avec
+ * l'annulation d'une demande encore ouverte (après confirmation) et, sur demande, le suivi des devis et du paiement.
+ * Le serveur fait autorité : la carte affichée après une annulation est celle qu'il renvoie, et un refus pour conflit
+ * (409 : le prestataire a répondu entre-temps) recharge la liste sans la masquer.
+ */
 @Component({
   selector: 'app-mes-demandes-client',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [
+    NgFor, NgIf, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
+    CarteDemandeClientComponent, SuiviDemandeComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="md">
-
-      <!-- ── En-tête ──────────────────────────────────────────────── -->
-      <div class="md__header">
+      <header class="md__entete">
         <div>
-          <h1 class="md__title">Mes demandes</h1>
-          <p class="md__sub">Suivez l'état de vos demandes de service</p>
+          <h1 class="md__titre">Mes demandes</h1>
+          <p class="md__sous-titre">Suivez vos demandes, leurs devis et vos paiements</p>
         </div>
-        <a routerLink="/client/recherche" mat-flat-button class="md__btn-new">
-          <mat-icon>add</mat-icon>
+        <a mat-flat-button routerLink="/client/recherche" class="k-btn-primary md__nouvelle">
+          <mat-icon aria-hidden="true">add</mat-icon>
           Nouvelle demande
         </a>
-      </div>
+      </header>
 
-      <!-- Loading -->
-      <div *ngIf="loading" class="md__loader">
+      <div *ngIf="etat().statut === 'chargement'" class="md__attente" role="status">
         <mat-spinner diameter="40"></mat-spinner>
+        <span>Chargement de vos demandes…</span>
       </div>
 
-      <!-- Empty -->
-      <div *ngIf="!loading && demandes.length === 0" class="md__empty">
-        <div class="md__empty-icon"><mat-icon>inbox</mat-icon></div>
-        <p class="md__empty-title">Aucune demande pour l'instant</p>
-        <p class="md__empty-sub">Explorez les services et contactez un prestataire</p>
-        <a routerLink="/client/recherche" mat-flat-button class="md__btn-explore">
-          <mat-icon>search</mat-icon> Explorer les services
-        </a>
+      <div *ngIf="etat().statut === 'erreur'" class="md__erreur" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <p>{{ messageErreur() }}</p>
+        <button mat-stroked-button type="button" class="md__reessayer" (click)="charger()">Réessayer</button>
       </div>
 
-      <!-- Grille -->
-      <div *ngIf="!loading && demandes.length > 0" class="md__grid">
-        <div *ngFor="let d of demandes" class="md__card" [class]="'md__card--' + d.statut.toLowerCase()">
-
-          <div class="md__card-head">
-            <div class="md__cat-icon">{{ getCatEmoji(d.categorie) }}</div>
-            <div class="md__card-meta">
-              <span class="md__card-titre">{{ d.titre }}</span>
-              <span class="md__card-sub">{{ getCatLabel(d.categorie) }} · {{ d.prestataireNom }}</span>
-            </div>
-            <span class="md__statut" [class]="'md__statut--' + getStatut(d.statut).cls">
-              <mat-icon>{{ getStatut(d.statut).icon }}</mat-icon>
-              {{ getStatut(d.statut).label }}
-            </span>
-          </div>
-
-          <div class="md__card-body" *ngIf="d.description || d.adresse">
-            <p *ngIf="d.description" class="md__desc">{{ d.description }}</p>
-            <p *ngIf="d.adresse" class="md__addr">
-              <mat-icon>place</mat-icon>{{ d.adresse }}
-            </p>
-          </div>
-
-          <div class="md__card-foot">
-            <span class="md__date">
-              <mat-icon>schedule</mat-icon>
-              {{ d.createdAt | date:'dd MMM yyyy · HH:mm' }}
-            </span>
-          </div>
-
+      <ng-container *ngIf="etat().statut === 'pret'">
+        <div *ngIf="demandes().length === 0" class="md__vide">
+          <div class="md__vide-icone" aria-hidden="true"><mat-icon>inbox</mat-icon></div>
+          <p class="md__vide-titre">Aucune demande pour l’instant</p>
+          <p class="md__vide-texte">Trouvez un prestataire près de chez vous et envoyez-lui votre demande.</p>
+          <a mat-flat-button routerLink="/client/recherche" class="k-btn-primary">
+            <mat-icon aria-hidden="true">search</mat-icon>
+            Trouver un prestataire
+          </a>
         </div>
-      </div>
 
+        <ul *ngIf="demandes().length > 0" class="md__liste">
+          <li *ngFor="let d of demandes(); trackBy: parIdentifiant">
+            <app-carte-demande-client
+              [demande]="d"
+              [ouverte]="ouvertes().has(d.id)"
+              [annulationEnCours]="annulations().has(d.id)"
+              (basculer)="basculer($event)"
+              (annuler)="annuler($event)"
+            >
+              <app-suivi-demande *ngIf="ouvertes().has(d.id)" [demande]="d"></app-suivi-demande>
+            </app-carte-demande-client>
+          </li>
+        </ul>
+      </ng-container>
     </div>
   `,
   styles: [`
@@ -114,194 +89,166 @@ const CATS: Record<string, { label: string; emoji: string }> = {
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --brand: var(--k-primary-500);
       display: block;
-      padding: 32px 40px;
+      padding: 20px 16px;
       font-family: var(--fb);
     }
-
-    /* ── Header ────────────────────────────────────────────────── */
-    .md__header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 32px;
-    }
-    .md__title {
-      font-family: var(--fd);
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--k-text-strong);
-      margin: 0 0 4px;
-    }
-    .md__sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
-
-    .md__btn-new {
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      height: 44px !important;
-      border-radius: 12px !important;
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(var(--k-primary-rgb), 0.30) !important;
-      text-decoration: none;
-    }
-    .md__btn-new mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
-
-    /* Loader / Empty */
-    .md__loader { display: flex; justify-content: center; padding: 64px; }
-    .md__empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 80px 32px;
-      text-align: center;
-    }
-    .md__empty-icon {
-      width: 80px; height: 80px;
-      border-radius: 24px;
-      background: var(--k-fill);
-      display: flex; align-items: center; justify-content: center;
+    .md { max-width: 1200px; margin: 0 auto; }
+    .md__entete {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px;
       margin-bottom: 20px;
     }
-    .md__empty-icon mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: var(--k-text-3); }
-    .md__empty-title { font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--k-text-strong); margin: 0 0 8px; }
-    .md__empty-sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0 0 20px; }
-
-    .md__btn-explore {
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      height: 44px !important;
-      border-radius: 12px !important;
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 6px;
-      text-decoration: none;
+    .md__titre {
+      font-family: var(--fd); font-size: 22px; font-weight: 700; letter-spacing: -0.03em;
+      color: var(--k-text-strong); margin: 0 0 4px;
     }
-    .md__btn-explore mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
+    .md__sous-titre { font-size: 14px; color: var(--k-text-2); margin: 0; }
+    .md__nouvelle mat-icon { font-size: 18px; width: 18px; height: 18px; }
 
-    /* ── Grid ──────────────────────────────────────────────────── */
-    .md__grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-      gap: 16px;
+    .md__attente {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 64px 16px; color: var(--k-text-2); font-size: 14px;
+    }
+    .md__erreur {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      padding: 48px 16px;
+      background: var(--k-danger-bg);
+      border: 1px solid var(--k-danger-border);
+      border-radius: 18px;
+      color: var(--k-danger-strong);
+    }
+    .md__erreur p { margin: 0; font-size: 14px; }
+    /* Libellés de boutons Material lisibles (AA) : la couleur primaire brute ne l'est pas en clair (#32). */
+    .md__reessayer {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
     }
 
-    .md__card {
-      background: var(--k-card);
-      border-radius: 20px;
-      border: 1px solid var(--k-card-border);
-      overflow: hidden;
-      transition: box-shadow 0.2s ease, transform 0.2s ease;
-    }
-    .md__card:hover { box-shadow: 0 8px 24px rgba(var(--k-shadow-rgb), 0.08); transform: translateY(-1px); }
-    .md__card--ouverte  { border-left: 3px solid var(--k-info); }
-    .md__card--en_cours { border-left: 3px solid var(--k-primary-500); }
-    .md__card--terminee { border-left: 3px solid var(--k-success); }
-    .md__card--annulee  { border-left: 3px solid var(--k-neutral); opacity: 0.7; }
-
-    /* Card head */
-    .md__card-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 16px 20px;
-    }
-    .md__cat-icon {
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      background: var(--k-fill);
+    .md__vide { display: flex; flex-direction: column; align-items: center; padding: 64px 16px; text-align: center; }
+    .md__vide-icone {
+      width: 80px; height: 80px; border-radius: 24px; margin-bottom: 20px;
       display: flex; align-items: center; justify-content: center;
-      font-size: 22px;
-      flex-shrink: 0;
+      background: var(--k-fill);
     }
-    .md__card-meta { flex: 1; min-width: 0; }
-    .md__card-titre {
-      display: block;
-      font-family: var(--fd);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--k-text-strong);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .md__card-sub {
-      display: block;
-      font-family: var(--fb);
-      font-size: 12px;
-      color: var(--k-text-3);
-      margin-top: 2px;
-    }
+    .md__vide-icone mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--k-text-2); }
+    .md__vide-titre { font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--k-text-strong); margin: 0 0 8px; }
+    .md__vide-texte { font-size: 14px; color: var(--k-text-2); margin: 0 0 20px; }
 
-    .md__statut {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--fb);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .md__statut mat-icon { font-size: 12px !important; width: 12px !important; height: 12px !important; }
-    .md__statut--blue  { background: var(--k-info-bg); color: var(--k-info-text); }
-    .md__statut--brand { background: var(--k-primary-50); color: var(--brand); }
-    .md__statut--green { background: var(--k-success-bg); color: var(--k-success); }
-    .md__statut--grey  { background: var(--k-neutral-bg); color: var(--k-neutral); }
+    .md__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 
-    /* Body / Footer */
-    .md__card-body { padding: 0 20px 12px; border-top: 1px solid var(--k-divider); }
-    .md__desc { font-family: var(--fb); font-size: 13px; color: var(--k-text-2); margin: 12px 0 6px; line-height: 1.5; }
-    .md__addr {
-      display: flex; align-items: center; gap: 4px;
-      font-family: var(--fb); font-size: 12px; color: var(--k-text-3); margin: 4px 0 0;
-    }
-    .md__addr mat-icon { font-size: 14px !important; width: 14px !important; height: 14px !important; }
-
-    .md__card-foot { padding: 12px 20px; border-top: 1px solid var(--k-divider); }
-    .md__date {
-      display: flex; align-items: center; gap: 4px;
-      font-family: var(--fb); font-size: 11px; color: var(--k-text-3);
-    }
-    .md__date mat-icon { font-size: 13px !important; width: 13px !important; height: 13px !important; }
-
-    @media (max-width: 640px) {
-      :host { padding: 20px; }
-      .md__grid { grid-template-columns: 1fr; }
+    @media (min-width: 768px) {
+      :host { padding: 32px 40px; }
+      .md__titre { font-size: 24px; }
     }
   `],
 })
 export class MesDemandesClientComponent implements OnInit {
-  demandes: Demande[] = [];
-  loading = false;
+  private readonly depot = inject(DEMANDES_CLIENT_REPOSITORY);
+  private readonly confirmation = inject(Confirmation);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private api: ApiService) {}
+  readonly etat = signal<EtatChargement<readonly DemandeClient[]>>(EN_CHARGEMENT);
+  /** Demandes dont le suivi est déplié. */
+  readonly ouvertes = signal<ReadonlySet<string>>(new Set());
+  /** Demandes dont l'annulation attend la réponse du serveur. */
+  readonly annulations = signal<ReadonlySet<string>>(new Set());
+
+  readonly demandes = computed(() => {
+    const etat = this.etat();
+    return etat.statut === 'pret' ? etat.donnees : AUCUNE_DEMANDE;
+  });
+  readonly messageErreur = computed(() => {
+    const etat = this.etat();
+    return etat.statut === 'erreur' ? etat.message : '';
+  });
 
   ngOnInit(): void {
-    this.loading = true;
-    this.api.get<Demande[]>('/demandes/mes-demandes').subscribe({
-      next: (data) => { this.demandes = data; this.loading = false; },
-      error: () => { this.loading = false; },
-    });
+    this.charger();
   }
 
-  getStatut(statut: string) {
-    return STATUT[statut] ?? { label: statut, cls: 'grey', icon: 'help' };
+  /** Charge la liste ; en mode silencieux (après un refus du serveur), la liste affichée reste visible pendant l'appel. */
+  charger(options: { silencieux: boolean } = { silencieux: false }): void {
+    if (!options.silencieux) {
+      this.etat.set(EN_CHARGEMENT);
+    }
+    this.depot
+      .mesDemandes()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (demandes) => this.etat.set(etatPret(demandes)),
+        error: (erreur: unknown) => {
+          if (!options.silencieux) {
+            this.etat.set(etatErreur(messageErreurHttp(erreur, 'Impossible de charger vos demandes.')));
+          }
+        },
+      });
   }
 
-  getCatLabel(cat: string): string { return CATS[cat]?.label ?? cat; }
-  getCatEmoji(cat: string): string { return CATS[cat]?.emoji ?? '⚙️'; }
+  basculer(demande: DemandeClient): void {
+    this.ouvertes.update((ouvertes) => basculerDans(ouvertes, demande.id));
+  }
+
+  annuler(demande: DemandeClient): void {
+    if (this.annulations().has(demande.id)) {
+      return;
+    }
+    this.confirmation
+      .demander({
+        titre: 'Annuler cette demande ?',
+        message: `« ${demande.titre} » sera annulée définitivement.`,
+        consequences: demande.prestataireId === null ? [] : ['Le prestataire sera prévenu de l’annulation.'],
+        confirmer: 'Annuler la demande',
+        ton: 'danger',
+      })
+      .pipe(
+        filter((confirme) => confirme),
+        tap(() => this.annulations.update((enCours) => avec(enCours, demande.id))),
+        switchMap(() => this.depot.annuler(demande.id)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (enregistree) => {
+          this.annulations.update((enCours) => sans(enCours, demande.id));
+          // La réponse de PUT /demandes/{id}/statut n'a pas d'horodatages (backend) : la date d'envoi, immuable, est
+          // reprise de la version affichée, et la liste est relue pour obtenir la date réelle de l'annulation.
+          this.remplacer({ ...enregistree, createdAt: enregistree.createdAt ?? demande.createdAt });
+          if (enregistree.createdAt === null || enregistree.updatedAt === null) {
+            this.charger({ silencieux: true });
+          }
+          this.snackBar.open('Demande annulée', 'OK', { duration: 3000 });
+        },
+        error: (erreur: unknown) => {
+          this.annulations.update((enCours) => sans(enCours, demande.id));
+          this.snackBar.open(messageErreurHttp(erreur, 'L’annulation n’a pas abouti. Réessayez.'), 'OK', { duration: 4000 });
+          if (erreur instanceof HttpErrorResponse && erreur.status === 409) {
+            this.charger({ silencieux: true });
+          }
+        },
+      });
+  }
+
+  parIdentifiant(_: number, demande: DemandeClient): string {
+    return demande.id;
+  }
+
+  private remplacer(enregistree: DemandeClient): void {
+    this.etat.update((etat) =>
+      etat.statut === 'pret' ? etatPret(etat.donnees.map((d) => (d.id === enregistree.id ? enregistree : d))) : etat,
+    );
+  }
+}
+
+function avec(ensemble: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  return new Set(ensemble).add(id);
+}
+
+function sans(ensemble: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const suivant = new Set(ensemble);
+  suivant.delete(id);
+  return suivant;
+}
+
+function basculerDans(ensemble: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  return ensemble.has(id) ? sans(ensemble, id) : avec(ensemble, id);
 }

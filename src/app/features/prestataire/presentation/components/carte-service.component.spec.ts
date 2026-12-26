@@ -4,7 +4,7 @@ import { couleurCalculeeTexte } from '../../../../core/theme/testing/contraste';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { ServicePrestataire } from '../../domain/models/profil-prestataire.model';
 import { unService } from '../../testing/donnees';
-import { CarteServiceComponent, libelleTarif } from './carte-service.component';
+import { CarteServiceComponent } from './carte-service.component';
 
 @Component({
   standalone: true,
@@ -16,16 +16,6 @@ class HoteComponent {
 }
 
 const lisible = (texte: string): string => texte.replace(/\s+/g, ' ').trim();
-
-describe('libelleTarif', () => {
-  it('affiche le tarif horaire en francs CFA', () => {
-    expect(lisible(libelleTarif(5000))).toBe('5 000 F CFA / h');
-  });
-
-  it('affiche « À discuter » sans tarif', () => {
-    expect(libelleTarif(null)).toBe('À discuter');
-  });
-});
 
 describe('CarteServiceComponent', () => {
   let fixture: ComponentFixture<HoteComponent>;
