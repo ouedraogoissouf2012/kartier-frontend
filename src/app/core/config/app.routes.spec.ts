@@ -108,6 +108,6 @@ describe('Routes — espace administrateur', () => {
   it("garde les pages d'administration sous la garde de rôle, sans changer leurs chemins", () => {
     const route = routes.find((r) => r.path === 'dashboard');
     expect(route?.canActivate?.length).toBe(1);
-    expect(route?.children?.map((c) => c.path)).toEqual(['', 'home', 'heatmap', 'users', 'services', 'conversations']);
+    expect(route?.children?.map((c) => c.path)).toEqual(['', 'home', 'heatmap', 'cohortes', 'users', 'services', 'conversations']);
   });
 });

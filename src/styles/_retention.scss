@@ -1,0 +1,46 @@
+// Matrice de rétention des cohortes (issue #13) : rampe séquentielle ORDINALE à une seule teinte (bleu : une mesure,
+// ni statut ni alerte), cinq pas pour les cinq classes FIXES de 20 points (`classe-retention.model.ts`), plus deux états
+// sans mesure, chacun avec son propre motif (la couleur ne porte jamais l'information seule : chaque cellule écrit sa
+// valeur, la légende donne les bornes).
+//
+// Jetons :
+//   --k-retention-1 (moins de 20 %) à --k-retention-5 (80 % et plus) : fond des cellules mesurées ;
+//   --k-retention-encre-<n> : texte posé sur ce fond (le plus contrasté des deux encres du thème) ;
+//   --k-retention-en-cours-fond / -trait : hachures neutres d'un jalon pas encore mesurable ;
+//   --k-retention-sans-inscrit : contour pointillé d'une cellule sans inscrit.
+//
+// Validation (script de la méthode dataviz, mode --ordinal, sur la surface réelle des cartes) :
+//   - clair, sur #FFFFFF : luminosité monotone du clair au foncé, écart ≥ 0,06 entre voisins, teinte unique (4°), pas le
+//     plus clair à 2,11:1 de la carte ; encre #0D0D1A sur les pas 1-2 (9,13 et 6,45:1), #FFFFFF sur les pas 3-5 (5,39,
+//     8,10 et 11,95:1).
+//   - sombre, sur #1E1E22 (verre à 8 % sur #0A0A0F) : ancre inversée, du sombre au vif (le pas faible s'efface vers le
+//     fond, à 2,05:1) ; encre #F0F0FF sur les pas 1-2 (7,18 et 4,78:1), #0A0A0F sur les pas 3-5 (5,43, 7,89 et 12,85:1).
+//   Hachures « en cours » : texte secondaire à 5,81:1 sur un trait en clair (#CBD5E1), 4,84:1 en sombre (26 % sur
+//   #1E1E22) ; texte principal à 12,98 et 9,08:1.
+//   Contrastes revérifiés sur le rendu dans `matrice-retention.component.spec.ts` (fond effectif calculé par Chrome).
+@use 'sass:list';
+
+$retention-clair:        (#86B6EF, #5598E7, #256ABF, #184F95, #0D366B);
+$retention-encre-clair:  (#0D0D1A, #0D0D1A, #FFFFFF, #FFFFFF, #FFFFFF);
+$retention-sombre:       (#184F95, #256ABF, #3987E5, #6DA7EC, #B7D3F6);
+$retention-encre-sombre: (#F0F0FF, #F0F0FF, #0A0A0F, #0A0A0F, #0A0A0F);
+
+:root {
+  @for $i from 1 through 5 {
+    --k-retention-#{$i}: #{list.nth($retention-clair, $i)};
+    --k-retention-encre-#{$i}: #{list.nth($retention-encre-clair, $i)};
+  }
+  --k-retention-en-cours-fond: #F8FAFC;
+  --k-retention-en-cours-trait: #CBD5E1;
+  --k-retention-sans-inscrit: #64748B;
+}
+
+[data-theme="dark"] {
+  @for $i from 1 through 5 {
+    --k-retention-#{$i}: #{list.nth($retention-sombre, $i)};
+    --k-retention-encre-#{$i}: #{list.nth($retention-encre-sombre, $i)};
+  }
+  --k-retention-en-cours-fond: transparent;
+  --k-retention-en-cours-trait: rgba(148, 163, 184, 0.26);
+  --k-retention-sans-inscrit: #94A3B8;
+}
