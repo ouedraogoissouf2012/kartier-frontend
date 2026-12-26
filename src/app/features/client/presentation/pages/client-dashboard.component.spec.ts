@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ClientDashboardComponent } from './client-dashboard.component';
+import { decrirePastilleDeCoque, doublesNotifications } from '../../../notifications/testing/pastille-de-coque';
 import { Rgba, composer, couleurCalculee, ratioContraste } from '../../../../core/theme/testing/contraste';
 import { appliquerThemeDeTest, couleurDe } from '../../../../core/theme/testing/theme-de-test';
 
@@ -15,7 +16,7 @@ describe('ClientDashboardComponent — thème', () => {
     localStorage.setItem('kartier_user', JSON.stringify({ id: 'u1', nom: 'Awa', role: 'CLIENT' }));
     TestBed.configureTestingModule({
       imports: [ClientDashboardComponent],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...doublesNotifications()],
     });
     fixture = TestBed.createComponent(ClientDashboardComponent);
     fixture.detectChanges();
@@ -96,3 +97,5 @@ describe('ClientDashboardComponent — thème', () => {
     }
   });
 });
+
+decrirePastilleDeCoque('Coque client', ClientDashboardComponent, 'CLIENT', '/client/notifications');

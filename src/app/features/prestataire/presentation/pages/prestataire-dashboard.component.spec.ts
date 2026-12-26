@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { PrestataireDashboardComponent } from './prestataire-dashboard.component';
+import { decrirePastilleDeCoque, doublesNotifications } from '../../../notifications/testing/pastille-de-coque';
 import { appliquerThemeDeTest, couleurDe } from '../../../../core/theme/testing/theme-de-test';
 
 /** Shell prestataire : bascule de thème accessible et couleurs qui suivent le thème (issue #2). */
@@ -14,7 +15,7 @@ describe('PrestataireDashboardComponent — thème', () => {
     localStorage.setItem('kartier_user', JSON.stringify({ id: 'u1', nom: 'Awa', role: 'PRESTATAIRE' }));
     TestBed.configureTestingModule({
       imports: [PrestataireDashboardComponent],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...doublesNotifications()],
     });
     fixture = TestBed.createComponent(PrestataireDashboardComponent);
     fixture.detectChanges();
@@ -53,3 +54,5 @@ describe('PrestataireDashboardComponent — thème', () => {
     expect(getComputedStyle(rendu.querySelector('.pd-brand-icon')!).backgroundImage).toContain('rgb(0, 212, 255)');
   });
 });
+
+decrirePastilleDeCoque('Coque prestataire', PrestataireDashboardComponent, 'PRESTATAIRE', '/prestataire/notifications');

@@ -1,9 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
 import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
+import { CompteurNotifications } from '../../../notifications/presentation/compteur-notifications';
+import { AnnonceNonLuesComponent } from '../../../notifications/presentation/components/annonce-non-lues.component';
+import { PastilleNonLuesComponent } from '../../../notifications/presentation/components/pastille-non-lues.component';
 
 /**
  * Coque de l'espace administrateur : barre latérale « chrome » (sombre en clair, verre en sombre), devenue sur
@@ -13,7 +16,12 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [MatIconModule, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent],
+  imports: [
+    MatIconModule, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent,
+    PastilleNonLuesComponent, AnnonceNonLuesComponent,
+  ],
+  // Nombre de non lues : un compteur par coque, arrêté avec elle (déconnexion), lu aussi par la page des notifications.
+  providers: [CompteurNotifications],
   template: `
     <div class="ad-shell">
 
@@ -54,7 +62,14 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
             <div class="ad-nav-icon"><mat-icon>forum</mat-icon></div>
             <span>Conversations</span>
           </a>
+
+          <a routerLink="/dashboard/notifications" routerLinkActive="ad-nav-item--active" class="ad-nav-item">
+            <div class="ad-nav-icon"><mat-icon>notifications_none</mat-icon></div>
+            <span>Notifications</span>
+            <app-pastille-non-lues class="ad-nav-pastille" [nombre]="nonLues()"></app-pastille-non-lues>
+          </a>
         </nav>
+        <app-annonce-non-lues [nombre]="nonLues()"></app-annonce-non-lues>
 
         <!-- Footer utilisateur -->
         <div class="ad-footer">
@@ -208,6 +223,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
     }
     .ad-nav-item:hover .ad-nav-icon { background: rgba(var(--k-on-chrome-rgb), 0.08); }
     .ad-nav-item:hover .ad-nav-icon mat-icon { color: rgba(var(--k-on-chrome-rgb), 0.80); }
+    .ad-nav-pastille { margin-left: auto; }
 
     .ad-footer {
       padding: 14px 12px;
@@ -259,6 +275,8 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       flex: 1;
       overflow-y: auto;
       padding: 32px 40px;
+      /* Les pages partagées avec les autres espaces (notifications) portent leur propre marge : pas ici, elle y est déjà. */
+      --marge-page: 0px;
       background-color: var(--k-canvas);
       background-image: var(--k-ambiance);
     }
@@ -289,6 +307,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
 export class DashboardComponent {
   nom: string;
   initial: string;
+  readonly nonLues = inject(CompteurNotifications).nonLues;
 
   constructor(private auth: AuthRepository, private router: Router) {
     this.nom     = this.auth.getCurrentUser()?.nom ?? 'Admin';
