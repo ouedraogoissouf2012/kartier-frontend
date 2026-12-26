@@ -16,8 +16,13 @@ import { textePastille } from '../libelles-notifications';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span *ngIf="nombre !== null && nombre > 0" class="pnl__chiffre" aria-hidden="true">{{ chiffre }}</span>`,
   styles: [`
-    /* La coque place la pastille (marge, alignement) par une classe posée sur l'élément hôte. */
+    /*
+     * La coque place la pastille (marge, alignement) par une classe posée sur l'élément hôte. Sans chiffre, l'hôte (qui ne
+     * contient alors que l'ancre commentaire du *ngIf) ne prend aucune place : sinon il recevrait l'espacement du lien
+     * flexible (mesuré : lien « Notifications » 8 px plus large à 390 px, sans pastille).
+     */
     :host { display: inline-flex; align-items: center; }
+    :host:empty { display: none; }
     .pnl__chiffre {
       display: inline-flex;
       align-items: center;

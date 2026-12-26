@@ -21,15 +21,19 @@ describe('PastilleNonLuesComponent', () => {
 
   const pastille = (): HTMLElement | null => rendu.querySelector('.pnl__chiffre');
 
-  it('ne montre rien tant que le nombre est inconnu', () => {
+  it('ne montre rien tant que le nombre est inconnu, et ne prend aucune place', () => {
     afficher(null);
     expect(pastille()).toBeNull();
     expect(rendu.textContent?.trim()).toBe('');
+    expect(getComputedStyle(rendu).display).toBe('none');
   });
 
-  it('ne montre rien quand tout est lu', () => {
+  it('ne montre rien quand tout est lu, et ne prend aucune place', () => {
     afficher(0);
     expect(pastille()).toBeNull();
+    expect(getComputedStyle(rendu).display).toBe('none');
+    afficher(2);
+    expect(getComputedStyle(rendu).display).toBe('inline-flex');
   });
 
   it('montre le nombre, caché aux lecteurs d’écran (le nom du lien le leur dit)', () => {
