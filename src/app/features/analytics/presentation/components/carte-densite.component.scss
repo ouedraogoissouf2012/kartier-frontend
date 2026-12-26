@@ -1,0 +1,200 @@
+// Carte des densités (#11). Sans encapsulation : Leaflet crée ses éléments lui-même. Toutes les règles sont préfixées
+// par `.cd` (hôte du composant) ; celles de Leaflet par `.leaflet-`. Cette feuille n'est chargée qu'avec la page de la
+// carte (morceau différé), feuille de Leaflet comprise.
+
+// Feuille de Leaflet 1.9.4 (positionnement des calques, contrôles, infobulles), importée telle quelle.
+@use 'leaflet/dist/leaflet';
+
+.cd {
+  display: block;
+  position: relative; // contient le texte masqué (.cd__masque)
+}
+
+.cd .cd__carte.leaflet-container,
+.cd .cd__carte {
+  height: 480px;
+  border: 1px solid var(--k-card-border);
+  border-radius: 18px;
+  background: var(--k-carte-fond);
+  font: inherit;
+  font-size: 12px;
+  // Contexte d'empilement propre : les calques de Leaflet (z-index jusqu'à 1000) restent sous les menus et boîtes de
+  // l'application (superposition CDK), au lieu de passer devant la liste des catégories ouverte au-dessus de la carte.
+  isolation: isolate;
+  z-index: 0;
+}
+.cd .cd__carte:focus-visible {
+  outline: 3px solid var(--k-text-strong);
+  outline-offset: 2px;
+}
+
+// Tuiles : assombries en thème sombre (jeton), les zones ne sont jamais filtrées.
+.cd .leaflet-tile-pane {
+  filter: var(--k-carte-filtre-tuiles);
+}
+
+// ── Zones : couleurs, épaisseur et opacités viennent d'ici (Leaflet ne pose que la classe) ──────────────────
+.cd .cd__zone {
+  stroke-width: 2px;
+  stroke-opacity: 1;
+  fill-opacity: 0.4;
+  transition: fill-opacity 0.15s ease;
+}
+.cd .cd__zone:hover {
+  fill-opacity: 0.6;
+}
+@for $t from 1 through 4 {
+  .cd .cd__zone--t#{$t} {
+    stroke: var(--k-densite-#{$t});
+    fill: var(--k-densite-#{$t});
+  }
+}
+// Aucune demande : contour pointillé neutre, presque pas de remplissage (se distingue sans la couleur).
+.cd .cd__zone--t0 {
+  stroke: var(--k-densite-0);
+  fill: var(--k-densite-0);
+  fill-opacity: 0.06;
+  stroke-dasharray: 6 4;
+}
+
+// ── Repères : le nombre de demandes au centre de la zone, cible de 28 × 24 px au moins ─────────────────────────
+.cd .cd__repere {
+  // L'icône de Leaflet est un point (taille non fixée) ; l'étiquette est centrée dessus.
+  width: 0;
+  height: 0;
+  outline: none;
+}
+.cd .cd__etiquette {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 2px solid var(--k-densite-0);
+  border-radius: 12px;
+  background: var(--k-canvas-2);
+  color: var(--k-text-strong);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(var(--k-shadow-rgb), 0.25);
+  cursor: pointer;
+}
+.cd .cd__repere--t0 .cd__etiquette {
+  border-style: dashed;
+}
+@for $t from 1 through 4 {
+  .cd .cd__repere--t#{$t} .cd__etiquette {
+    border-color: var(--k-densite-#{$t});
+  }
+}
+.cd .cd__repere:focus-visible .cd__etiquette {
+  outline: 3px solid var(--k-text-strong);
+  outline-offset: 2px;
+}
+
+// ── Infobulle : mêmes informations que la ligne du tableau ──────────────────────────────────────────────────────
+.cd .cd__infobulle {
+  width: max-content;
+  max-width: min(260px, calc(100vw - 72px));
+  padding: 8px 10px;
+  border: 1px solid var(--k-card-border);
+  border-radius: 10px;
+  background: var(--k-canvas-2);
+  color: var(--k-text-strong);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  box-shadow: 0 4px 16px rgba(var(--k-shadow-rgb), 0.2);
+}
+.cd .cd__infobulle.leaflet-tooltip-top::before {
+  border-top-color: var(--k-canvas-2);
+}
+.cd .cd__infobulle.leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--k-canvas-2);
+}
+.cd .cd__details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cd .cd__detail {
+  overflow-wrap: anywhere;
+}
+.cd strong.cd__detail {
+  font-size: 13px;
+}
+
+// ── Contrôles de Leaflet aux couleurs du thème, cibles de 36 px ────────────────────────────────────────────────
+.cd .leaflet-bar {
+  border: 1px solid var(--k-card-border);
+  box-shadow: 0 1px 4px rgba(var(--k-shadow-rgb), 0.25);
+}
+// Même spécificité que `.leaflet-touch .leaflet-bar a` de Leaflet, déclarée après lui : c'est celle-ci qui s'applique.
+.cd .leaflet-bar a {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  background-color: var(--k-canvas-2);
+  border-bottom-color: var(--k-card-border);
+  color: var(--k-text-strong);
+}
+.cd .leaflet-bar a:hover,
+.cd .leaflet-bar a:focus {
+  background-color: var(--k-fill);
+}
+.cd .leaflet-bar a:focus-visible {
+  outline: 3px solid var(--k-text-strong);
+  outline-offset: -3px;
+}
+.cd .leaflet-bar a.leaflet-disabled {
+  background-color: var(--k-canvas-2);
+  color: var(--k-text-2);
+  opacity: 0.6;
+}
+.cd .leaflet-control-attribution {
+  background: var(--k-canvas-2);
+  color: var(--k-text-2);
+  font-size: 11px;
+  border-top-left-radius: 8px;
+}
+.cd .leaflet-control-attribution a {
+  color: var(--k-on-primary-tint-2);
+}
+.cd .leaflet-control-attribution a:focus-visible {
+  outline: 2px solid var(--k-text-strong);
+  outline-offset: 1px;
+}
+
+.cd .cd__sans-fond {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: var(--k-text-2);
+}
+
+.cd .cd__masque {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 767px) {
+  .cd .cd__carte.leaflet-container,
+  .cd .cd__carte {
+    height: 360px;
+  }
+}

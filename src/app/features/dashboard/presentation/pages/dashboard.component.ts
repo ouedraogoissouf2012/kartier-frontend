@@ -40,6 +40,11 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
             <span>Tableau de bord</span>
           </a>
 
+          <a routerLink="/dashboard/heatmap" routerLinkActive="ad-nav-item--active" class="ad-nav-item">
+            <div class="ad-nav-icon"><mat-icon>map</mat-icon></div>
+            <span>Carte des demandes</span>
+          </a>
+
           <a routerLink="/dashboard/users" routerLinkActive="ad-nav-item--active" class="ad-nav-item">
             <div class="ad-nav-icon"><mat-icon>group</mat-icon></div>
             <span>Utilisateurs</span>

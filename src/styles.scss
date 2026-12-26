@@ -2,6 +2,7 @@
 @use 'styles/material';
 @use 'styles/jetons';
 @use 'styles/categories';
+@use 'styles/densite';
 
 
 // ── Reset & base ──────────────────────────────────────────────────────────────
@@ -25,6 +26,12 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--k-scrollbar-hover); }
 
 // ── Material overrides ────────────────────────────────────────────────────────
+// Liste d'options (panneau superposé d'un mat-select, hors du composant) dont l'option choisie, coche comprise, reste
+// lisible (AA) dans les deux thèmes : la primaire brute de Material n'atteint que 2,7:1 sur blanc. Posée par `panelClass` (#11).
+.k-liste-lisible {
+  --mat-option-selected-state-label-text-color: var(--k-on-primary-tint-2);
+  --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--k-on-primary-tint-2);
+}
 .mat-mdc-card {
   border-radius: var(--k-radius-lg) !important;
   box-shadow: var(--k-shadow) !important;
