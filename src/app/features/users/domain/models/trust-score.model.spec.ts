@@ -39,4 +39,9 @@ describe('Trust Score (administration)', () => {
   it('traite un score annoncé calculé mais absent comme non calculé', () => {
     expect(presentationTrustScore(unTrustScore({ statut: 'CALCULE', score: null })).calcule).toBeFalse();
   });
+
+  it('suit le statut du serveur : « non calculé » l’emporte même si un score l’accompagne', () => {
+    expect(presentationTrustScore(unTrustScore({ statut: 'NON_CALCULE', score: 40 })).calcule).toBeFalse();
+    expect(presentationTrustScore(unTrustScore({ statut: 'INCONNU', score: 40 })).valeur).toBe('Non calculé');
+  });
 });

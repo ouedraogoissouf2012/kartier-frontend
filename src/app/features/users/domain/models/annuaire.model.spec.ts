@@ -24,8 +24,9 @@ describe('Annuaire des comptes (administration)', () => {
   const TOUS: readonly Compte[] = [awa, yao, koffi, eve];
 
   const dossiers = indexerDossiers([
-    unDossierKyc({ prestataireId: 'p1', statut: 'PENDING', soumisLe: '2026-12-20T10:00:00' }),
-    unDossierKyc({ prestataireId: 'p2', statut: 'PENDING', soumisLe: '2026-12-18T10:00:00' }),
+    // Ordre de soumission (p1 puis p2) opposé à l'ordre d'inscription (p2 puis p1) : les deux tris se distinguent.
+    unDossierKyc({ prestataireId: 'p1', statut: 'PENDING', soumisLe: '2026-12-18T10:00:00' }),
+    unDossierKyc({ prestataireId: 'p2', statut: 'PENDING', soumisLe: '2026-12-20T10:00:00' }),
   ]);
 
   it('propose les vues dans cet ordre, avec leurs libellés', () => {
@@ -117,7 +118,7 @@ describe('Annuaire des comptes (administration)', () => {
     });
 
     it("sert la file d'examen comme le serveur : la pièce soumise le plus tôt d'abord", () => {
-      expect(selectionner(TOUS, { vue: 'A_EXAMINER', recherche: '' }, dossiers).map((c) => c.id)).toEqual(['p2', 'p1']);
+      expect(selectionner(TOUS, { vue: 'A_EXAMINER', recherche: '' }, dossiers).map((c) => c.id)).toEqual(['p1', 'p2']);
     });
 
     it('combine la vue et la recherche', () => {
