@@ -6,7 +6,7 @@ import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-te
 import { PROFILS_PUBLICS_REPOSITORY } from '../../domain/repositories/utilisateurs.repositories';
 import { ProfilsPublicsRepositoryFactice } from '../../testing/depots-factices';
 import { unCompte, unProfilPublic } from '../../testing/donnees';
-import { contrasteDe } from '../../testing/lisibilite';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { ProfilPublicComponent } from './profil-public.component';
 
 const lisible = (texte: string | null | undefined): string => (texte ?? '').replace(/\s+/g, ' ').trim();

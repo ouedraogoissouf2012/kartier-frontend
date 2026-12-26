@@ -139,6 +139,14 @@ export const routes: Routes = [
           ),
       },
       {
+        // Fiche publique d'un prestataire, ouverte depuis les résultats de recherche.
+        path: 'prestataires/:id',
+        loadComponent: () =>
+          import('../../features/client/presentation/pages/fiche-prestataire.component').then(
+            m => m.FichePrestataireComponent
+          ),
+      },
+      {
         path: 'demandes',
         loadComponent: () =>
           import('../../features/client/presentation/pages/mes-demandes-client.component').then(

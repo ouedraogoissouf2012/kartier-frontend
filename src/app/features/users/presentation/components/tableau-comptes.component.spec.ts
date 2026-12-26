@@ -6,7 +6,7 @@ import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-te
 import { EN_CHARGEMENT, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
 import { Compte } from '../../domain/models/compte.model';
 import { unCompte, unDossierKyc, unTrustScore } from '../../testing/donnees';
-import { contrasteDe } from '../../testing/lisibilite';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { ActionCompte, ExamenDemande, LigneCompte, TableauComptesComponent } from './tableau-comptes.component';
 
 const lisible = (texte: string | null | undefined): string => (texte ?? '').replace(/\s+/g, ' ').trim();

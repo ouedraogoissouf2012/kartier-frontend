@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -26,7 +26,7 @@ describe('RechercheComponent', () => {
   let fermeture: Subject<DemandeClient | undefined>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let actionSnack: Subject<void>;
-  let router: jasmine.SpyObj<Router>;
+  let navigation: jasmine.Spy<Router['navigate']>;
 
   const ICI = { latitude: 5.36, longitude: -3.98 };
   const RESULTATS: readonly ServiceTrouve[] = [
@@ -57,17 +57,18 @@ describe('RechercheComponent', () => {
     actionSnack = new Subject();
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     snackBar.open.and.returnValue({ onAction: () => actionSnack.asObservable() } as unknown as ReturnType<MatSnackBar['open']>);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
       imports: [RechercheComponent, NoopAnimationsModule],
       providers: [
         { provide: RECHERCHE_SERVICES_REPOSITORY, useValue: depot },
         { provide: GEOLOCALISATION, useValue: geo },
-        { provide: Router, useValue: router },
+        // Vrai routeur : les cartes de résultat portent un lien vers la fiche du prestataire (RouterLink).
+        provideRouter([]),
       ],
     }).overrideComponent(RechercheComponent, {
       add: { providers: [{ provide: MatDialog, useValue: dialog }, { provide: MatSnackBar, useValue: snackBar }] },
     });
+    navigation = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(RechercheComponent);
     rendu = fixture.nativeElement;
     fixture.detectChanges();
@@ -252,7 +253,7 @@ describe('RechercheComponent', () => {
       fermeture.next(uneDemandeClient({ id: 'd9' }));
       expect(snackBar.open).toHaveBeenCalledWith('Demande envoyée à Awa Koné', 'Suivre', jasmine.objectContaining({ duration: 6000 }));
       actionSnack.next();
-      expect(router.navigate).toHaveBeenCalledWith(['/client/demandes']);
+      expect(navigation).toHaveBeenCalledWith(['/client/demandes']);
     });
 
     it('ne dit rien si le formulaire est fermé sans envoi', () => {

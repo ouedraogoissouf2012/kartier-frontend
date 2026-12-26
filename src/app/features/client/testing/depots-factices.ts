@@ -2,14 +2,17 @@ import { Observable } from 'rxjs';
 import { Coordonnees } from '../../../shared/geo/coordonnees';
 import { Geolocalisation } from '../../../shared/geo/geolocalisation';
 import { AppelsDifferes } from '../../../shared/testing/appels-differes';
+import { TrustScore } from '../../../shared/trust-score/trust-score.model';
 import { DemandeClient, NouvelleDemande } from '../domain/models/demande-client.model';
 import { Devis } from '../domain/models/devis.model';
+import { FichePrestataire } from '../domain/models/fiche-prestataire.model';
 import { MiseAJourProfilClient, ProfilClient } from '../domain/models/profil-client.model';
 import { Sequestre } from '../domain/models/sequestre.model';
 import { CriteresRecherche, ServiceTrouve } from '../domain/models/service-trouve.model';
 import {
   DemandesClientRepository,
   DevisRepository,
+  FichesPrestatairesRepository,
   ProfilClientRepository,
   RechercheServicesRepository,
   SequestreRepository,
@@ -84,6 +87,19 @@ export class ProfilClientRepositoryFactice implements ProfilClientRepository {
 
   mettreAJour(miseAJour: MiseAJourProfilClient): Observable<ProfilClient> {
     return this.mettreAJourAppels.appeler(miseAJour);
+  }
+}
+
+export class FichesPrestatairesRepositoryFactice implements FichesPrestatairesRepository {
+  readonly ficheAppels = new AppelsDifferes<[string], FichePrestataire>();
+  readonly trustScoreAppels = new AppelsDifferes<[string], TrustScore>();
+
+  fiche(prestataireId: string): Observable<FichePrestataire> {
+    return this.ficheAppels.appeler(prestataireId);
+  }
+
+  trustScore(prestataireId: string): Observable<TrustScore> {
+    return this.trustScoreAppels.appeler(prestataireId);
   }
 }
 

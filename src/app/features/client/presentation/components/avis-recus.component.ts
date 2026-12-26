@@ -5,9 +5,14 @@ import { AvisRecu } from '../../domain/models/profil-client.model';
 
 const ETOILES = [1, 2, 3, 4, 5] as const;
 
+const AUCUN_AVIS_SUR_LE_CLIENT =
+  'Aucun avis pour l’instant. Après une prestation terminée, le prestataire peut vous noter : son avis apparaît ici '
+  + 'une fois révélé (quand vous avez noté vous aussi, ou au plus tard 72 h après la fin de la prestation).';
+
 /**
- * Avis des prestataires sur le client (revue en double aveugle, backend #7) : seuls les avis déjà révélés existent
- * côté API ; un avis encore caché n'apparaît nulle part, et le texte l'explique.
+ * Avis reçus et déjà révélés (revue en double aveugle, backend #7) : ceux des prestataires sur le client (son profil),
+ * ou ceux des clients sur un prestataire (sa fiche). Un avis encore caché n'existe pas côté API ; le texte sans avis
+ * l'explique.
  */
 @Component({
   selector: 'app-avis-recus',
@@ -28,10 +33,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
       </li>
     </ul>
     <ng-template #aucun>
-      <p class="ar__vide">
-        Aucun avis pour l’instant. Après une prestation terminée, le prestataire peut vous noter : son avis apparaît
-        ici une fois révélé (quand vous avez noté vous aussi, ou au plus tard 72 h après la fin de la prestation).
-      </p>
+      <p class="ar__vide">{{ vide }}</p>
     </ng-template>
   `,
   styles: [`
@@ -50,6 +52,8 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
 })
 export class AvisRecusComponent {
   @Input({ required: true }) avis: readonly AvisRecu[] = [];
+  /** Ce que la page dit quand il n'y a encore aucun avis révélé ; par défaut, le message du profil du client. */
+  @Input() vide = AUCUN_AVIS_SUR_LE_CLIENT;
 
   readonly etoiles = ETOILES;
 }

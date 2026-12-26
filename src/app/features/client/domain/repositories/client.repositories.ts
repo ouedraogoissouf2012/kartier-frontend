@@ -1,7 +1,9 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
+import { TrustScore } from '../../../../shared/trust-score/trust-score.model';
 import { DemandeClient, NouvelleDemande } from '../models/demande-client.model';
 import { Devis } from '../models/devis.model';
+import { FichePrestataire } from '../models/fiche-prestataire.model';
 import { MiseAJourProfilClient, ProfilClient } from '../models/profil-client.model';
 import { Sequestre } from '../models/sequestre.model';
 import { CriteresRecherche, ServiceTrouve } from '../models/service-trouve.model';
@@ -53,8 +55,17 @@ export interface ProfilClientRepository {
   mettreAJour(miseAJour: MiseAJourProfilClient): Observable<ProfilClient>;
 }
 
+/** Fiche publique d'un prestataire et ses signaux de confiance, consultés par le client avant de le solliciter. */
+export interface FichesPrestatairesRepository {
+  /** Profil public, sans aucune coordonnée (backend #81). */
+  fiche(prestataireId: string): Observable<FichePrestataire>;
+  /** Trust Score complet, recalculé par le serveur à chaque lecture (backend #6) ; 404 si ce n'est pas un prestataire. */
+  trustScore(prestataireId: string): Observable<TrustScore>;
+}
+
 export const RECHERCHE_SERVICES_REPOSITORY = new InjectionToken<RechercheServicesRepository>('RechercheServicesRepository');
 export const DEMANDES_CLIENT_REPOSITORY = new InjectionToken<DemandesClientRepository>('DemandesClientRepository');
 export const DEVIS_REPOSITORY = new InjectionToken<DevisRepository>('DevisRepository');
 export const SEQUESTRE_REPOSITORY = new InjectionToken<SequestreRepository>('SequestreRepository');
 export const PROFIL_CLIENT_REPOSITORY = new InjectionToken<ProfilClientRepository>('ProfilClientRepository');
+export const FICHES_PRESTATAIRES_REPOSITORY = new InjectionToken<FichesPrestatairesRepository>('FichesPrestatairesRepository');

@@ -9,7 +9,7 @@ import { ConfirmationFactice } from '../../../../shared/testing/confirmation-fac
 import { KYC_ADMIN_REPOSITORY } from '../../domain/repositories/utilisateurs.repositories';
 import { KycAdminRepositoryFactice } from '../../testing/depots-factices';
 import { unCompte, unDossierKyc } from '../../testing/donnees';
-import { contrasteDe } from '../../testing/lisibilite';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { ExamenKycComponent } from './examen-kyc.component';
 
 const lisible = (texte: string | null | undefined): string => (texte ?? '').replace(/\s+/g, ' ').trim();

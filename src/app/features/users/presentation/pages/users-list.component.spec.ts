@@ -16,7 +16,7 @@ import {
 } from '../../domain/repositories/utilisateurs.repositories';
 import { ComptesRepositoryFactice, KycAdminRepositoryFactice, TrustScoresRepositoryFactice } from '../../testing/depots-factices';
 import { unCompte, unDossierKyc, unTrustScore } from '../../testing/donnees';
-import { contrasteDe } from '../../testing/lisibilite';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
 import { ExamenKycComponent, ResultatExamen } from '../components/examen-kyc.component';
 import { ProfilPublicComponent } from '../components/profil-public.component';
 import { UsersListComponent } from './users-list.component';

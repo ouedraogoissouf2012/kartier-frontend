@@ -6,12 +6,12 @@ import {
   ServicePrestataire,
   StatistiquesPrestataire,
 } from '../../domain/models/profil-prestataire.model';
-import { CodeMetrique, MetriqueTrustScore, StatutMetrique, StatutTrustScore, TrustScore } from '../../domain/models/trust-score.model';
 import { DossierKyc, StatutKyc } from '../../domain/models/verification.model';
 
 /**
  * Contrats JSON de l'API (records `web/dto/response` du backend, branche main) et leur traduction en modèles du domaine.
- * Un champ facultatif absent ou vide devient `null` : les pages n'ont qu'un seul « absent » à traiter.
+ * Un champ facultatif absent ou vide devient `null` : les pages n'ont qu'un seul « absent » à traiter. Le contrat du
+ * Trust Score, partagé avec l'espace client, est dans `shared/trust-score/trust-score-api.ts`.
  */
 
 export interface ServiceItemApi {
@@ -52,17 +52,6 @@ export interface StatistiquesApi {
   demandesTerminees: number;
   demandesRefusees: number;
   tauxAcceptation: number;
-}
-
-/** `TrustScoreResponse` (`GET /prestataires/{id}/trust-score`). */
-export interface TrustScoreApi {
-  prestataireId: string;
-  statut: StatutTrustScore;
-  score?: Facultatif<number>;
-  couverture: number;
-  metriques?: Facultatif<
-    { code: CodeMetrique; poids: number; statut: StatutMetrique; valeur?: Facultatif<number>; observations?: Facultatif<number> }[]
-  >;
 }
 
 /** `StatutKycResponse` (`GET /prestataires/kyc`). */
@@ -123,24 +112,6 @@ export function versProfil(p: ProfilApi): ProfilPrestataire {
 /** Seuls les compteurs fiables : voir `StatistiquesPrestataire` (backend #27). */
 export function versStatistiques(s: StatistiquesApi): StatistiquesPrestataire {
   return { totalDemandes: s.totalDemandes, demandesTerminees: s.demandesTerminees };
-}
-
-export function versTrustScore(t: TrustScoreApi): TrustScore {
-  return {
-    prestataireId: t.prestataireId,
-    statut: t.statut,
-    score: nombre(t.score),
-    couverture: t.couverture,
-    metriques: (t.metriques ?? []).map(
-      (m): MetriqueTrustScore => ({
-        code: m.code,
-        poids: m.poids,
-        statut: m.statut,
-        valeur: nombre(m.valeur),
-        observations: nombre(m.observations),
-      }),
-    ),
-  };
 }
 
 export function versDossierKyc(d: DossierKycApi): DossierKyc {

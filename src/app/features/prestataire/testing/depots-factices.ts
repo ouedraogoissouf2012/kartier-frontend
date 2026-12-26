@@ -7,7 +7,7 @@ import {
   ServicePrestataire,
   StatistiquesPrestataire,
 } from '../domain/models/profil-prestataire.model';
-import { TrustScore } from '../domain/models/trust-score.model';
+import { TrustScore } from '../../../shared/trust-score/trust-score.model';
 import { DossierKyc } from '../domain/models/verification.model';
 import {
   ConfiancePrestataireRepository,

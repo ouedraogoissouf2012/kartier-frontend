@@ -1,6 +1,7 @@
 /**
  * Trust Score d'un prestataire (backend #6, `GET /prestataires/{id}/trust-score`, `TrustScoreResponse`) : score de 0 à
  * 100 calculé par le serveur à chaque lecture, détaillé par métrique. Le frontend n'en recalcule rien : il présente.
+ * Partagé par le profil du prestataire (sa propre vue) et son profil public (vue d'un client).
  */
 
 /** `CALCULE`, ou `NON_CALCULE` faute d'historique suffisant (aucune métrique comportementale disponible). */
@@ -32,11 +33,14 @@ export interface TrustScore {
   readonly metriques: readonly MetriqueTrustScore[];
 }
 
+/** Badge d'un compte vérifié par l'équipe Kartier : même libellé que la métrique et que les résultats de recherche. */
+export const LIBELLE_COMPTE_VERIFIE = 'Compte vérifié par Kartier';
+
 const LIBELLES_METRIQUE: Readonly<Record<CodeMetrique, string>> = {
   NOTE: 'Note des clients',
   COMPLETION: 'Prestations menées à terme',
   TEMPS_REPONSE: 'Rapidité de réponse',
-  VERIFICATION: 'Compte vérifié par Kartier',
+  VERIFICATION: LIBELLE_COMPTE_VERIFIE,
   LITIGES: 'Absence de litiges perdus',
 };
 
@@ -65,4 +69,22 @@ export function scoreBorne(score: number): number {
 /** Longueur de l'arc rempli d'une jauge circulaire de circonférence donnée ; vide sans score. */
 export function longueurArcJauge(score: number | null, circonference: number): number {
   return score === null ? 0 : (scoreBorne(score) / 100) * circonference;
+}
+
+/**
+ * Compte vérifié par l'équipe Kartier : le drapeau `verifie` du compte (bascule administrateur), que le serveur reprend
+ * dans la métrique VERIFICATION, toujours mesurée (100 vérifié, 0 sinon : `Mesure.verification`), même sans score.
+ * C'est la source du badge d'un profil public, comme sur le mobile (PR #44) ; les résultats de recherche donnent le même
+ * drapeau (`prestataireVerifie`). `null` si la réponse ne le dit pas : une absence d'information n'est jamais présentée
+ * comme un refus.
+ *
+ * Ce n'est pas la vérification d'identité (KYC) : le statut KYC d'un prestataire n'est lisible que par lui et par
+ * l'administration, et sa validation ne met pas `verifie` à jour (backend #38).
+ */
+export function compteVerifie(trustScore: TrustScore): boolean | null {
+  const verification = trustScore.metriques.find((m) => m.code === 'VERIFICATION');
+  if (verification === undefined || verification.statut !== 'DISPONIBLE' || verification.valeur === null) {
+    return null;
+  }
+  return verification.valeur === 100;
 }

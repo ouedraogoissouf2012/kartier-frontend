@@ -1,4 +1,4 @@
-import { Rgba, composer, couleurCalculee, ratioContraste } from '../../../core/theme/testing/contraste';
+import { Rgba, composer, couleurCalculee, ratioContraste } from './contraste';
 
 /**
  * Lisibilité d'un élément rendu, telle que Chrome la calcule : son fond effectif est la composition de son fond et de
