@@ -16,9 +16,11 @@ import { CompteParVue, VUES_ANNUAIRE, VueAnnuaire, libelleVue } from '../../doma
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-form-field class="fa__recherche" appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Rechercher un nom, un courriel ou un téléphone</mat-label>
+      <!-- Libellé court : un libellé flottant plus long que le champ le ferait déborder sur téléphone (mesuré à 390 px). -->
+      <mat-label>Rechercher un compte</mat-label>
       <mat-icon matPrefix aria-hidden="true">search</mat-icon>
       <input matInput type="search" autocomplete="off" [value]="recherche" (input)="rechercheChange.emit(valeurDe($event))" />
+      <mat-hint>Nom, courriel ou téléphone</mat-hint>
     </mat-form-field>
 
     <div class="fa__vues" role="group" aria-label="Afficher les comptes">

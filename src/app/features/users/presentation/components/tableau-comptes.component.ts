@@ -290,8 +290,8 @@ export interface ExamenDemande {
     .tc__protege { font-size: 12px; color: var(--k-text-2); }
     .tc__vide { color: var(--k-text-2); }
 
-    /* Boutons d'action : libellés et fonds AA dans les deux thèmes (la primaire brute de Material ne l'est pas, #32). */
-    .tc__action { --mdc-text-button-container-height: 34px; --mdc-outlined-button-container-height: 34px; --mdc-filled-button-container-height: 34px; }
+    /* Boutons d'action : libellés et fonds AA dans les deux thèmes (la primaire brute de Material ne l'est pas, #32).
+       Hauteur : 44 px imposés par le design system (styles.scss), taille de cible tactile recommandée. */
     .tc__action mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .tc__action mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
     .tc__action--examiner {

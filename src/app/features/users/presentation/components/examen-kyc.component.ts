@@ -187,6 +187,15 @@ type PieceAffichee =
       --mdc-outlined-text-field-focus-label-text-color: var(--k-on-primary-tint-2);
       --mdc-outlined-text-field-focus-outline-color: var(--k-on-primary-tint-2);
       --mdc-outlined-text-field-caret-color: var(--k-on-primary-tint-2);
+      /* En erreur, le rouge « warn » de Material n'atteint que 4,2:1 sur blanc : rouge de danger du design system (AA). */
+      --mdc-outlined-text-field-error-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-text-field-error-focus-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-text-field-error-hover-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-text-field-error-outline-color: var(--k-danger-strong);
+      --mdc-outlined-text-field-error-focus-outline-color: var(--k-danger-strong);
+      --mdc-outlined-text-field-error-hover-outline-color: var(--k-danger-strong);
+      --mdc-outlined-text-field-error-caret-color: var(--k-danger-strong);
+      --mat-form-field-error-text-color: var(--k-danger-strong);
     }
     .ek__erreur { margin: 0; font-size: 14px; color: var(--k-danger-strong); }
     .ek__actions { gap: 8px; flex-wrap: wrap; --mat-dialog-actions-padding: 8px 24px 20px; }

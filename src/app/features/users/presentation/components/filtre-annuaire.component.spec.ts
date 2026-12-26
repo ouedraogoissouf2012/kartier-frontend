@@ -77,7 +77,9 @@ describe('FiltreAnnuaireComponent', () => {
 
   it('transmet la recherche saisie, et affiche celle reçue', () => {
     const champ = rendu.querySelector<HTMLInputElement>('input[type="search"]')!;
-    expect(rendu.querySelector('mat-label')?.textContent?.trim()).toBe('Rechercher un nom, un courriel ou un téléphone');
+    expect(rendu.querySelector('mat-label')?.textContent?.trim()).toBe('Rechercher un compte');
+    expect(rendu.querySelector('mat-hint')?.textContent?.trim()).toBe('Nom, courriel ou téléphone');
+    expect(champ.getAttribute('aria-describedby')).toContain(rendu.querySelector('mat-hint')!.id);
     champ.value = 'awa';
     champ.dispatchEvent(new Event('input'));
     expect(fixture.componentInstance.recherches).toEqual(['awa']);

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { couleurCalculee } from '../../../../core/theme/testing/contraste';
 import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { Confirmation } from '../../../../shared/confirmation/confirmation';
 import { ConfirmationFactice } from '../../../../shared/testing/confirmation-factice';
@@ -238,6 +239,20 @@ describe('ExamenKycComponent', () => {
   });
 
   for (const sombre of [false, true]) {
+    it(`garde le motif en erreur lisible (AA, rouge de danger et non « warn » de Material) en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+      appliquerThemeDeTest(sombre);
+      recevoirPiece();
+      cliquer('ek__refuser');
+      cliquer('ek__confirmer-refus');
+      for (const selecteur of ['mat-label', 'mat-error']) {
+        const element = rendu.querySelector<HTMLElement>(selecteur)!;
+        element.style.transition = 'none';
+        expect(couleurCalculee(getComputedStyle(element).color)).withContext(selecteur).toEqual(couleurCalculee('var(--k-danger-strong)'));
+        const ratio = contrasteDe(element);
+        expect(ratio).withContext(`${selecteur} : ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it(`garde ses textes et boutons lisibles (AA) en thème ${sombre ? 'sombre' : 'clair'}`, () => {
       appliquerThemeDeTest(sombre);
       recevoirPiece();
