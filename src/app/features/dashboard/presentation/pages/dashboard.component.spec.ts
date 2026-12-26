@@ -46,6 +46,36 @@ describe('DashboardComponent — thème', () => {
     expect(getComputedStyle(rendu.querySelector('.ad-sidebar')!).backdropFilter).toBe('blur(20px)');
   });
 
+  it('nomme le bouton de déconnexion pour les lecteurs d’écran', () => {
+    expect(rendu.querySelector('.ad-footer button[aria-label="Déconnexion"]')).not.toBeNull();
+  });
+
+  /** La fenêtre de Karma est étroite : selon sa largeur réelle, c'est la disposition téléphone ou bureau qui s'applique. */
+  const telephone = (): boolean => matchMedia('(max-width: 767px)').matches;
+
+  it('donne au contenu une marge intérieure, comme les pages des autres espaces (#31)', () => {
+    const marge = getComputedStyle(rendu.querySelector('.ad-main')!);
+    const [verticale, horizontale] = telephone() ? ['20px', '16px'] : ['32px', '40px'];
+    expect([marge.paddingTop, marge.paddingBottom]).toEqual([verticale, verticale]);
+    expect([marge.paddingLeft, marge.paddingRight]).toEqual([horizontale, horizontale]);
+  });
+
+  it('devient sur téléphone une barre du haut avec un menu horizontal défilant (barre latérale sinon)', () => {
+    const coque = getComputedStyle(rendu.querySelector('.ad-shell')!);
+    const menu = getComputedStyle(rendu.querySelector('.ad-nav')!);
+    if (telephone()) {
+      expect(coque.flexDirection).toBe('column');
+      expect(menu.flexDirection).toBe('row');
+      expect(menu.overflowX).toBe('auto');
+      expect(getComputedStyle(rendu.querySelector('.ad-user')!).display).toBe('none');
+      expect(getComputedStyle(rendu.querySelector('.ad-nav-label')!).display).toBe('none');
+    } else {
+      expect(coque.flexDirection).toBe('row');
+      expect(menu.flexDirection).toBe('column');
+      expect(getComputedStyle(rendu.querySelector('.ad-sidebar')!).width).toBe('264px');
+    }
+  });
+
   it("l'avatar de marque suit la couleur primaire du thème", () => {
     appliquerThemeDeTest(false);
     expect(getComputedStyle(rendu.querySelector('.ad-brand-icon')!).backgroundImage).toContain('rgb(224, 123, 57)');
