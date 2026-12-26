@@ -27,6 +27,7 @@ describe('Dossier KYC (administration)', () => {
 
     it('garde lisible un statut inconnu (ajouté au backend avant le frontend), en neutre', () => {
       expect(presentationKyc('SUSPENDED')).toEqual({ libelle: 'SUSPENDED', icone: 'help_outline', ton: 'neutre' });
+      expect(presentationKyc('ARCHIVED')).toEqual({ libelle: 'ARCHIVED', icone: 'help_outline', ton: 'neutre' });
     });
   });
 

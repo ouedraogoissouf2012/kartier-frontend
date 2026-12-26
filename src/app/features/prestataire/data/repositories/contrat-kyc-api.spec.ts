@@ -47,6 +47,8 @@ describe('Contrat du dossier KYC (StatutKycResponse), lu sans confiance', () => 
     it('un statut absent ou inconnu', () => {
       refuse({});
       refuse({ statut: 'SUSPENDED' });
+      // Inconnu mais « cohérent » (pièce, date, ni décision ni motif) : refusé pour son statut seul.
+      refuse({ statut: 'SUSPENDED', typeDocument: 'PDF', soumisLe: SOUMIS });
       refuse({ statut: 'pending' });
       refuse({ statut: 1 });
     });
