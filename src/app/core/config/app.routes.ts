@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from '../auth/admin.guard';
 import { prestataireGuard } from '../auth/prestataire.guard';
 import { clientGuard } from '../auth/client.guard';
+import { provideDepotsPrestataire } from '../../features/prestataire/data/provide-depots-prestataire';
 
 export const routes: Routes = [
   // ── Routes publiques ──────────────────────────────────────────────────────
@@ -75,6 +76,8 @@ export const routes: Routes = [
   {
     path: 'prestataire',
     canActivate: [prestataireGuard],
+    // Racine de composition de la feature : ses pages dépendent de ports, liés ici à leurs implémentations HTTP.
+    providers: provideDepotsPrestataire(),
     loadComponent: () =>
       import('../../features/prestataire/presentation/pages/prestataire-dashboard.component').then(
         m => m.PrestataireDashboardComponent

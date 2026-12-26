@@ -1,151 +1,190 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatIconModule } from '@angular/material/icon';
-import { ApiService } from '../../../../core/http/api.service';
-import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
+import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import {
+  maxLongueurNettoyee,
+  minLongueurNettoyee,
+  nonVide,
+  urlHttps,
+} from '../../../../shared/formulaires/validateurs';
+import { CONTRAINTES, ProfilPrestataire, StatistiquesPrestataire } from '../../domain/models/profil-prestataire.model';
+import { TrustScore } from '../../domain/models/trust-score.model';
+import { DossierKyc } from '../../domain/models/verification.model';
+import {
+  CONFIANCE_PRESTATAIRE_REPOSITORY,
+  PROFIL_PRESTATAIRE_REPOSITORY,
+} from '../../domain/repositories/prestataire.repositories';
+import { AvatarPrestataireComponent } from '../components/avatar-prestataire.component';
+import { BadgeVerificationComponent } from '../components/badge-verification.component';
+import { TrustScoreComponent } from '../components/trust-score.component';
 
+const FORMAT_NOTE = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ETOILES = [1, 2, 3, 4, 5] as const;
+
+/**
+ * Profil du prestataire connecté : photo, identité, badge de vérification d'identité (KYC), Trust Score, statistiques
+ * d'activité, et modification des informations personnelles. Chaque bloc a son propre état (chargement, échec,
+ * données) : l'échec d'un signal de confiance ne masque pas le reste du profil.
+ */
 @Component({
   selector: 'app-mon-profil',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule,
-    MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatProgressSpinnerModule, MatSnackBarModule, MatIconModule,
+    NgIf, NgFor, ReactiveFormsModule,
+    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSnackBarModule,
+    AvatarPrestataireComponent, BadgeVerificationComponent, TrustScoreComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mp">
-
-      <!-- Loading -->
-      <div *ngIf="loading" class="mp__loader">
+      <div *ngIf="profil().statut === 'chargement'" class="mp__attente" role="status">
         <mat-spinner diameter="40"></mat-spinner>
+        <span>Chargement de votre profil…</span>
       </div>
 
-      <ng-container *ngIf="!loading">
+      <div *ngIf="profil().statut === 'erreur'" class="mp__erreur" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <p>{{ messageErreurProfil() }}</p>
+        <button mat-stroked-button type="button" class="mp__reessayer" (click)="charger()">Réessayer</button>
+      </div>
 
-        <!-- ── Header profil ──────────────────────────────────────── -->
-        <div class="mp__hero">
-          <div class="mp__hero-inner">
-            <div class="mp__avatar">{{ initial }}</div>
-            <div class="mp__hero-info">
-              <h1 class="mp__hero-name">{{ profile?.nom }}</h1>
-              <p class="mp__hero-email">{{ profile?.email }}</p>
-              <span class="mp__badge">Prestataire</span>
-            </div>
-          </div>
-
-          <!-- Stats rapides -->
-          <div class="mp__stats-row">
-            <div class="mp__stat">
-              <span class="mp__stat-val">{{ profile?.noteMoyenne ? (profile.noteMoyenne | number:'1.1-1') : '—' }}</span>
-              <span class="mp__stat-lbl">Note moyenne</span>
-              <div class="mp__stat-stars">
-                <mat-icon *ngFor="let s of [1,2,3,4,5]" class="mp__star" [class.mp__star--filled]="s <= (profile?.noteMoyenne || 0)">star</mat-icon>
+      <ng-container *ngIf="donneesProfil() as p">
+        <!-- ── Héros : photo, identité, vérification, statistiques du profil ─────────── -->
+        <section class="mp__heros" aria-labelledby="mp-nom">
+          <div class="mp__identite">
+            <app-avatar-prestataire class="mp__avatar" [nom]="p.nom" [photoUrl]="p.photoUrl"></app-avatar-prestataire>
+            <div class="mp__identite-texte">
+              <h1 id="mp-nom" class="mp__nom">{{ p.nom }}</h1>
+              <p class="mp__email">{{ p.email }}</p>
+              <p *ngIf="p.quartierNom" class="mp__quartier">
+                <mat-icon aria-hidden="true">place</mat-icon>{{ p.quartierNom }}
+              </p>
+              <div class="mp__badges">
+                <span class="k-chip mp__role">Prestataire</span>
+                <app-badge-verification [etat]="verification()"></app-badge-verification>
               </div>
             </div>
-            <div class="mp__stat-div"></div>
-            <div class="mp__stat">
-              <span class="mp__stat-val">{{ profile?.nbEvaluations ?? 0 }}</span>
-              <span class="mp__stat-lbl">Évaluations</span>
-            </div>
-            <div class="mp__stat-div"></div>
-            <div class="mp__stat">
-              <span class="mp__stat-val">{{ profile?.services?.length ?? 0 }}</span>
-              <span class="mp__stat-lbl">Services publiés</span>
-            </div>
-            <div class="mp__stat-div" *ngIf="stats"></div>
-            <div class="mp__stat mp__stat--accent" *ngIf="stats">
-              <span class="mp__stat-val">{{ stats.tauxAcceptation }}%</span>
-              <span class="mp__stat-lbl">Taux acceptation</span>
-            </div>
           </div>
+
+          <dl class="mp__chiffres">
+            <div class="mp__chiffre-bloc mp__note">
+              <dt class="mp__libelle">Note moyenne</dt>
+              <dd class="mp__valeur">
+                <span class="mp__chiffre">{{ note() }}</span>
+                <span class="mp__etoiles" role="img" [attr.aria-label]="libelleEtoiles()">
+                  <mat-icon
+                    *ngFor="let e of etoiles"
+                    aria-hidden="true"
+                    class="mp__etoile"
+                    [class.mp__etoile--pleine]="e <= etoilesPleines()"
+                  >star</mat-icon>
+                </span>
+              </dd>
+            </div>
+            <div class="mp__chiffre-bloc mp__evaluations">
+              <dt class="mp__libelle">Évaluations</dt>
+              <dd class="mp__valeur"><span class="mp__chiffre">{{ p.nbEvaluations }}</span></dd>
+            </div>
+            <div class="mp__chiffre-bloc mp__services">
+              <dt class="mp__libelle">Services publiés</dt>
+              <dd class="mp__valeur"><span class="mp__chiffre">{{ p.services.length }}</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- ── Confiance et activité ─────────────────────────────────────────────── -->
+        <div class="mp__grille">
+          <app-trust-score [etat]="trustScore()" (reessayer)="chargerTrustScore(p.id)"></app-trust-score>
+
+          <section class="mp__activite" aria-labelledby="mp-activite">
+            <h2 id="mp-activite" class="mp__titre-section">Statistiques d'activité</h2>
+            <p class="mp__texte-section">Demandes que vos clients vous ont adressées sur Kartier.</p>
+
+            <div *ngIf="statistiques().statut === 'chargement'" class="mp__stats-attente" role="status">
+              <mat-spinner diameter="24"></mat-spinner><span>Chargement des statistiques…</span>
+            </div>
+            <div *ngIf="statistiques().statut === 'erreur'" class="mp__stats-erreur" role="alert">
+              <p>Statistiques indisponibles : {{ messageErreurStatistiques() }}</p>
+              <button mat-stroked-button type="button" class="mp__stats-reessayer" (click)="chargerStatistiques()">
+                Réessayer
+              </button>
+            </div>
+            <div *ngIf="donneesStatistiques() as s" class="mp__stats">
+              <div class="k-stat-card mp__stat">
+                <div class="k-stat-icon mp__stat-icone mp__stat-icone--info" aria-hidden="true"><mat-icon>inbox</mat-icon></div>
+                <span class="k-stat-value">{{ s.totalDemandes }}</span>
+                <span class="k-stat-label">Demandes reçues</span>
+              </div>
+              <div class="k-stat-card mp__stat">
+                <div class="k-stat-icon mp__stat-icone mp__stat-icone--succes" aria-hidden="true"><mat-icon>task_alt</mat-icon></div>
+                <span class="k-stat-value">{{ s.demandesTerminees }}</span>
+                <span class="k-stat-label">Prestations réalisées</span>
+              </div>
+            </div>
+          </section>
         </div>
 
-        <!-- ── Formulaire édition ──────────────────────────────────── -->
-        <div class="mp__section">
-          <div class="mp__section-head">
-            <div class="mp__section-icon"><mat-icon>edit_note</mat-icon></div>
-            <div>
-              <h2 class="mp__section-title">Informations personnelles</h2>
-              <p class="mp__section-sub">Ces informations sont visibles sur votre profil public</p>
-            </div>
-          </div>
+        <!-- ── Informations personnelles ─────────────────────────────────────────── -->
+        <section class="mp__section" aria-labelledby="mp-infos">
+          <h2 id="mp-infos" class="mp__titre-section">Informations personnelles</h2>
+          <p class="mp__texte-section">Ces informations sont visibles sur votre profil public.</p>
 
-          <form [formGroup]="form" (ngSubmit)="save()" class="mp__form">
-            <div class="mp__row">
-              <mat-form-field appearance="outline" class="mp__field">
+          <form class="mp__formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+            <div class="mp__ligne">
+              <mat-form-field appearance="outline">
                 <mat-label>Nom complet</mat-label>
-                <mat-icon matPrefix class="mp__fi">person_outline</mat-icon>
-                <input matInput formControlName="nom" />
+                <input matInput formControlName="nom" autocomplete="name" required [attr.maxlength]="contraintes.nomMax" />
+                <mat-error *ngIf="formulaire.controls.nom.hasError('vide')">Le nom est obligatoire.</mat-error>
+                <mat-error *ngIf="formulaire.controls.nom.hasError('minlength')">
+                  Au moins {{ contraintes.nomMin }} caractères.
+                </mat-error>
+                <mat-error *ngIf="formulaire.controls.nom.hasError('maxlength')">
+                  Au plus {{ contraintes.nomMax }} caractères.
+                </mat-error>
               </mat-form-field>
 
-              <mat-form-field appearance="outline" class="mp__field">
+              <mat-form-field appearance="outline">
                 <mat-label>Téléphone</mat-label>
-                <mat-icon matPrefix class="mp__fi">phone_outlined</mat-icon>
-                <input matInput formControlName="telephone" />
+                <input matInput type="tel" formControlName="telephone" autocomplete="tel" />
+                <mat-error>Au plus {{ contraintes.telephoneMax }} caractères.</mat-error>
               </mat-form-field>
             </div>
 
-            <mat-form-field appearance="outline" class="mp__field mp__field--full">
-              <mat-label>URL photo de profil</mat-label>
-              <mat-icon matPrefix class="mp__fi">photo_camera</mat-icon>
-              <input matInput formControlName="photoUrl" placeholder="https://..." />
+            <mat-form-field appearance="outline">
+              <mat-label>Adresse de votre photo de profil</mat-label>
+              <input matInput type="url" formControlName="photoUrl" placeholder="https://…" />
+              <mat-hint>Adresse https d'une image (facultatif).</mat-hint>
+              <mat-error *ngIf="formulaire.controls.photoUrl.hasError('urlHttps')">
+                Indiquez une adresse commençant par https://
+              </mat-error>
+              <mat-error *ngIf="formulaire.controls.photoUrl.hasError('maxlength')">
+                Au plus {{ contraintes.photoUrlMax }} caractères.
+              </mat-error>
             </mat-form-field>
 
-            <div class="mp__form-actions">
+            <div class="mp__actions">
               <button
                 mat-flat-button
-                class="mp__btn-save"
                 type="submit"
-                [disabled]="saving || form.pristine"
+                class="k-btn-primary mp__enregistrer"
+                [disabled]="enregistrement() || formulaire.pristine"
               >
-                <mat-spinner *ngIf="saving" diameter="18"></mat-spinner>
-                <mat-icon *ngIf="!saving">save</mat-icon>
-                <span>{{ saving ? 'Enregistrement...' : 'Enregistrer les modifications' }}</span>
+                <mat-spinner *ngIf="enregistrement(); else iconeEnregistrer" diameter="18"></mat-spinner>
+                <ng-template #iconeEnregistrer><mat-icon aria-hidden="true">save</mat-icon></ng-template>
+                {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
               </button>
             </div>
           </form>
-        </div>
-
-        <!-- ── KPIs avancés ────────────────────────────────────────── -->
-        <div class="mp__section" *ngIf="stats">
-          <div class="mp__section-head">
-            <div class="mp__section-icon mp__section-icon--amber"><mat-icon>analytics</mat-icon></div>
-            <div>
-              <h2 class="mp__section-title">Statistiques d'activité</h2>
-              <p class="mp__section-sub">Données basées sur vos échanges avec les clients</p>
-            </div>
-          </div>
-
-          <div class="mp__kpis">
-            <div class="mp__kpi">
-              <div class="mp__kpi-icon mp__kpi-icon--blue"><mat-icon>inbox</mat-icon></div>
-              <div class="mp__kpi-val">{{ stats.totalDemandes }}</div>
-              <div class="mp__kpi-lbl">Demandes reçues</div>
-            </div>
-            <div class="mp__kpi">
-              <div class="mp__kpi-icon mp__kpi-icon--green"><mat-icon>check_circle</mat-icon></div>
-              <div class="mp__kpi-val">{{ stats.demandesTerminees }}</div>
-              <div class="mp__kpi-lbl">Prestations réalisées</div>
-            </div>
-            <div class="mp__kpi">
-              <div class="mp__kpi-icon mp__kpi-icon--brand"><mat-icon>percent</mat-icon></div>
-              <div class="mp__kpi-val">{{ stats.tauxAcceptation }}%</div>
-              <div class="mp__kpi-lbl">Taux d'acceptation</div>
-            </div>
-            <div class="mp__kpi">
-              <div class="mp__kpi-icon mp__kpi-icon--amber"><mat-icon>payments</mat-icon></div>
-              <div class="mp__kpi-val">{{ stats.revenus | number }} F</div>
-              <div class="mp__kpi-lbl">Revenus estimés</div>
-            </div>
-          </div>
-        </div>
-
+        </section>
       </ng-container>
     </div>
   `,
@@ -155,279 +194,285 @@ import { AuthRepository } from '../../../auth/data/repositories/auth.repository'
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --brand: var(--k-primary-500);
-      --brand-dk: var(--k-primary-600);
       display: block;
-      padding: 32px 40px;
+      padding: 20px 16px;
       font-family: var(--fb);
     }
+    .mp { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 
-    .mp__loader { display: flex; justify-content: center; padding: 64px; }
+    .mp__attente {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 64px 16px; color: var(--k-text-2); font-size: 14px;
+    }
+    .mp__erreur {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      padding: 48px 16px;
+      background: var(--k-danger-bg);
+      border: 1px solid var(--k-danger-border);
+      border-radius: 18px;
+      color: var(--k-danger-strong);
+    }
+    .mp__erreur p { margin: 0; font-size: 14px; }
+    .mp__reessayer {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
+    }
 
-    /* ── Hero ───────────────────────────────────────────────────── */
-    .mp__hero {
+    /* ── Héros (zone « chrome », sombre dans les deux thèmes) ───────────────── */
+    .mp__heros {
       background: var(--k-chrome);
+      backdrop-filter: var(--k-glass-blur);
       border-radius: 24px;
-      padding: 32px;
-      margin-bottom: 24px;
-    }
-    .mp__hero-inner {
+      padding: 20px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 20px;
-      margin-bottom: 28px;
     }
+    .mp__identite { display: flex; align-items: center; gap: 16px; }
     .mp__avatar {
-      width: 72px; height: 72px;
+      width: 72px; height: 72px; flex-shrink: 0;
       border-radius: 20px;
-      background: linear-gradient(135deg, var(--brand), var(--brand-dk));
+      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600));
       color: var(--k-on-primary);
-      font-family: var(--fd);
-      font-size: 28px;
-      font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(var(--k-primary-rgb), 0.35);
-    }
-    .mp__hero-name {
-      font-family: var(--fd);
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: rgb(var(--k-on-chrome-rgb));
-      margin: 0 0 4px;
-    }
-    .mp__hero-email {
-      font-family: var(--fb);
-      font-size: 13px;
-      color: rgba(var(--k-on-chrome-rgb), 0.45);
-      margin: 0 0 8px;
-    }
-    .mp__badge {
-      font-family: var(--fb);
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--brand);
-      background: rgba(var(--k-primary-rgb), 0.15);
-      border: 1px solid rgba(var(--k-primary-rgb), 0.25);
-      border-radius: 6px;
-      padding: 3px 10px;
-    }
-
-    /* Stats row */
-    .mp__stats-row {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      background: rgba(var(--k-on-chrome-rgb), 0.04);
-      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.07);
-      border-radius: 16px;
-      padding: 16px 0;
-    }
-    .mp__stat {
-      flex: 1;
-      text-align: center;
-      padding: 0 16px;
-    }
-    .mp__stat-div {
-      width: 1px;
-      height: 40px;
-      background: rgba(var(--k-on-chrome-rgb), 0.08);
-    }
-    .mp__stat-val {
-      display: block;
       font-family: var(--fd);
       font-size: 26px;
       font-weight: 700;
-      color: rgb(var(--k-on-chrome-rgb));
-      letter-spacing: -0.03em;
-      line-height: 1;
+      box-shadow: 0 8px 20px rgba(var(--k-primary-rgb), 0.35);
     }
-    .mp__stat--accent .mp__stat-val { color: var(--brand); }
-    .mp__stat-lbl {
-      display: block;
-      font-family: var(--fb);
+    .mp__identite-texte { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .mp__nom {
+      font-family: var(--fd); font-size: 22px; font-weight: 700; letter-spacing: -0.03em;
+      color: rgb(var(--k-on-chrome-rgb)); margin: 0; overflow-wrap: anywhere;
+    }
+    .mp__email, .mp__quartier { margin: 0; font-size: 13px; color: rgba(var(--k-on-chrome-rgb), 0.72); overflow-wrap: anywhere; }
+    .mp__quartier { display: flex; align-items: center; gap: 4px; }
+    .mp__quartier mat-icon { font-size: 15px; width: 15px; height: 15px; }
+    .mp__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+    .mp__role {
+      padding: 3px 10px;
       font-size: 11px;
-      color: rgba(var(--k-on-chrome-rgb), 0.4);
-      margin-top: 4px;
-    }
-    .mp__stat-stars { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
-    .mp__star {
-      font-size: 14px !important;
-      width: 14px !important; height: 14px !important;
-      color: rgba(var(--k-on-chrome-rgb), 0.15);
-    }
-    .mp__star--filled { color: var(--k-star) !important; }
-
-    /* ── Sections ────────────────────────────────────────────────── */
-    .mp__section {
-      background: var(--k-card);
-      border-radius: 20px;
-      padding: 28px;
-      margin-bottom: 20px;
-      border: 1px solid var(--k-card-border);
-    }
-    .mp__section-head {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .mp__section-icon {
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      background: rgba(var(--k-primary-rgb), 0.10);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .mp__section-icon mat-icon { color: var(--brand); font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .mp__section-icon--amber { background: rgba(var(--k-amber-rgb), 0.12); }
-    .mp__section-icon--amber mat-icon { color: var(--k-amber-strong); }
-
-    .mp__section-title {
-      font-family: var(--fd);
-      font-size: 17px;
       font-weight: 700;
-      color: var(--k-text-strong);
-      margin: 0 0 4px;
-      letter-spacing: -0.02em;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--k-primary-500);
+      background: rgba(var(--k-primary-rgb), 0.15);
     }
-    .mp__section-sub {
-      font-family: var(--fb);
-      font-size: 13px;
-      color: var(--k-text-3);
+
+    .mp__chiffres {
       margin: 0;
-    }
-
-    /* Form */
-    .mp__form { display: flex; flex-direction: column; gap: 8px; }
-    .mp__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .mp__field { width: 100%; }
-    .mp__field--full { width: 100%; }
-    .mp__fi { color: var(--k-text-3) !important; }
-
-    .mp__form-actions { display: flex; margin-top: 8px; }
-    .mp__btn-save {
-      height: 48px !important;
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      border-radius: 14px !important;
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 8px;
-      padding: 0 24px !important;
-      box-shadow: 0 4px 16px rgba(var(--k-primary-rgb), 0.30) !important;
-      transition: all 0.2s ease !important;
-    }
-    .mp__btn-save:hover:not([disabled]) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(var(--k-primary-rgb), 0.40) !important; }
-    .mp__btn-save[disabled] { opacity: 0.5; }
-    .mp__btn-save mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
-
-    /* KPIs */
-    .mp__kpis {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-    }
-    .mp__kpi {
-      background: var(--k-fill-2);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: rgba(var(--k-on-chrome-rgb), 0.04);
+      border: 1px solid rgba(var(--k-on-chrome-rgb), 0.08);
       border-radius: 16px;
-      padding: 20px;
+      padding: 14px 4px;
+    }
+    .mp__chiffre-bloc {
+      display: flex; flex-direction: column-reverse; align-items: center; gap: 4px;
+      text-align: center; padding: 0 8px;
+    }
+    .mp__chiffre-bloc + .mp__chiffre-bloc { border-left: 1px solid rgba(var(--k-on-chrome-rgb), 0.08); }
+    .mp__libelle { font-size: 11px; color: rgba(var(--k-on-chrome-rgb), 0.72); }
+    .mp__valeur { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .mp__chiffre {
+      font-family: var(--fd); font-size: 24px; font-weight: 700; line-height: 1;
+      letter-spacing: -0.03em; color: rgb(var(--k-on-chrome-rgb));
+    }
+    .mp__etoiles { display: flex; gap: 1px; }
+    .mp__etoile { font-size: 14px; width: 14px; height: 14px; color: rgba(var(--k-on-chrome-rgb), 0.2); }
+    .mp__etoile--pleine { color: var(--k-star); }
+
+    /* ── Confiance et activité ───────────────────────────────────────────────── */
+    .mp__grille { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: stretch; }
+    .mp__activite, .mp__section {
+      background: var(--k-card);
+      backdrop-filter: var(--k-glass-blur);
       border: 1px solid var(--k-card-border);
-      text-align: center;
+      border-radius: 20px;
+      padding: 20px;
     }
-    .mp__kpi-icon {
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      display: flex; align-items: center; justify-content: center;
-      margin: 0 auto 12px;
+    .mp__titre-section {
+      font-family: var(--fd); font-size: 17px; font-weight: 700; letter-spacing: -0.02em;
+      color: var(--k-text-strong); margin: 0 0 4px;
     }
-    .mp__kpi-icon mat-icon { font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .mp__kpi-icon--brand { background: rgba(var(--k-primary-rgb), 0.10); }
-    .mp__kpi-icon--brand mat-icon { color: var(--brand); }
-    .mp__kpi-icon--amber { background: rgba(var(--k-amber-rgb), 0.12); }
-    .mp__kpi-icon--amber mat-icon { color: var(--k-amber-strong); }
-    .mp__kpi-icon--blue { background: rgba(var(--k-info-rgb), 0.10); }
-    .mp__kpi-icon--blue mat-icon { color: var(--k-info); }
-    .mp__kpi-icon--green { background: rgba(var(--k-success-rgb), 0.10); }
-    .mp__kpi-icon--green mat-icon { color: var(--k-success); }
+    .mp__texte-section { font-size: 13px; color: var(--k-text-2); margin: 0 0 20px; }
 
-    .mp__kpi-val {
-      font-family: var(--fd);
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--k-text-strong);
-      line-height: 1;
+    .mp__stats-attente, .mp__stats-erreur {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--k-text-2);
     }
-    .mp__kpi-lbl {
-      font-family: var(--fb);
-      font-size: 11px;
-      color: var(--k-text-3);
-      margin-top: 4px;
-    }
+    .mp__stats-erreur p { margin: 0; flex: 1 1 200px; color: var(--k-danger-strong); }
+    .mp__stats-reessayer { --mdc-outlined-button-label-text-color: var(--k-on-primary-tint-2); }
+    .mp__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .mp__stat { padding: 16px; }
+    .mp__stat .k-stat-value { font-family: var(--fd); font-size: 28px; }
+    .mp__stat-icone { width: 40px; height: 40px; border-radius: 12px; }
+    .mp__stat-icone--info { background: rgba(var(--k-info-rgb), 0.12); color: var(--k-info-strong); }
+    .mp__stat-icone--succes { background: rgba(var(--k-success-rgb), 0.12); color: var(--k-success-text); }
 
-    @media (max-width: 1024px) {
-      :host { padding: 24px; }
-      .mp__kpis { grid-template-columns: repeat(2, 1fr); }
+    /* ── Formulaire ──────────────────────────────────────────────────────────── */
+    .mp__formulaire { display: flex; flex-direction: column; gap: 8px; }
+    .mp__formulaire mat-form-field { width: 100%; }
+    .mp__ligne { display: grid; grid-template-columns: 1fr; gap: 8px 12px; }
+    .mp__actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .mp__enregistrer mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .mp__enregistrer mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
+
+    @media (min-width: 640px) {
+      .mp__ligne { grid-template-columns: 1fr 1fr; }
+      .mp__heros { padding: 28px; }
+      .mp__avatar { width: 88px; height: 88px; font-size: 30px; }
+      .mp__chiffre { font-size: 28px; }
     }
-    @media (max-width: 640px) {
-      .mp__row { grid-template-columns: 1fr; }
-      .mp__stats-row { flex-wrap: wrap; padding: 12px; }
+    @media (min-width: 768px) {
+      :host { padding: 32px 40px; }
+      .mp__activite, .mp__section { padding: 28px; }
+    }
+    @media (min-width: 1200px) {
+      .mp__grille { grid-template-columns: 3fr 2fr; }
     }
   `],
 })
 export class MonProfilComponent implements OnInit {
-  form: FormGroup;
-  loading = false;
-  saving = false;
-  profile: any = null;
-  stats: any = null;
-  initial = '?';
+  private readonly profils = inject(PROFIL_PRESTATAIRE_REPOSITORY);
+  private readonly confiance = inject(CONFIANCE_PRESTATAIRE_REPOSITORY);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(NonNullableFormBuilder);
 
-  constructor(
-    private fb: FormBuilder,
-    private api: ApiService,
-    private authRepository: AuthRepository,
-    private snackBar: MatSnackBar
-  ) {
-    this.form = this.fb.group({ nom: [''], telephone: [''], photoUrl: [''] });
-  }
+  readonly contraintes = CONTRAINTES;
+  readonly etoiles = ETOILES;
+
+  readonly profil = signal<EtatChargement<ProfilPrestataire>>(EN_CHARGEMENT);
+  readonly trustScore = signal<EtatChargement<TrustScore>>(EN_CHARGEMENT);
+  readonly verification = signal<EtatChargement<DossierKyc>>(EN_CHARGEMENT);
+  readonly statistiques = signal<EtatChargement<StatistiquesPrestataire>>(EN_CHARGEMENT);
+  readonly enregistrement = signal(false);
+
+  readonly donneesProfil = computed(() => {
+    const etat = this.profil();
+    return etat.statut === 'pret' ? etat.donnees : null;
+  });
+  readonly donneesStatistiques = computed(() => {
+    const etat = this.statistiques();
+    return etat.statut === 'pret' ? etat.donnees : null;
+  });
+  readonly messageErreurProfil = computed(() => messageDe(this.profil()));
+  readonly messageErreurStatistiques = computed(() => messageDe(this.statistiques()));
+
+  readonly note = computed(() => {
+    const note = this.donneesProfil()?.noteMoyenne ?? null;
+    return note === null ? '—' : FORMAT_NOTE.format(note);
+  });
+  readonly etoilesPleines = computed(() => Math.round(this.donneesProfil()?.noteMoyenne ?? 0));
+  readonly libelleEtoiles = computed(() =>
+    this.donneesProfil()?.noteMoyenne == null ? 'Pas encore de note' : `Note moyenne : ${this.note()} sur 5`,
+  );
+
+  readonly formulaire = this.fb.group({
+    nom: this.fb.control('', [nonVide, minLongueurNettoyee(CONTRAINTES.nomMin), maxLongueurNettoyee(CONTRAINTES.nomMax)]),
+    telephone: this.fb.control('', maxLongueurNettoyee(CONTRAINTES.telephoneMax)),
+    photoUrl: this.fb.control('', [urlHttps, maxLongueurNettoyee(CONTRAINTES.photoUrlMax)]),
+  });
 
   ngOnInit(): void {
-    this.loading = true;
-    this.api.get<any>('/users/me').subscribe({
-      next: (p) => {
-        this.profile = p;
-        this.initial = p.nom?.[0]?.toUpperCase() ?? '?';
-        this.form.patchValue({ nom: p.nom, telephone: p.telephone, photoUrl: p.photoUrl });
-        this.loading = false;
-      },
-      error: () => { this.loading = false; },
-    });
-    this.api.get<any>('/users/me/stats').subscribe({
-      next: (s) => { this.stats = s; },
-      error: () => {},
-    });
+    this.charger();
   }
 
-  save(): void {
-    this.saving = true;
-    this.api.put('/users/me', this.form.value).subscribe({
-      next: () => {
-        this.saving = false;
-        this.form.markAsPristine();
-        this.snackBar.open('Profil mis à jour', 'OK', { duration: 3000 });
-      },
-      error: () => {
-        this.saving = false;
-        this.snackBar.open('Erreur lors de la mise à jour', 'OK', { duration: 3000 });
-      },
+  /** Charge tout le profil : identité (puis Trust Score), vérification et statistiques, en parallèle. */
+  charger(): void {
+    this.chargerProfil();
+    this.chargerVerification();
+    this.chargerStatistiques();
+  }
+
+  chargerTrustScore(prestataireId: string): void {
+    this.trustScore.set(EN_CHARGEMENT);
+    this.confiance
+      .trustScore(prestataireId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (score) => this.trustScore.set(etatPret(score)),
+        error: (erreur: unknown) =>
+          this.trustScore.set(etatErreur(messageErreurHttp(erreur, 'Trust Score indisponible pour le moment.'))),
+      });
+  }
+
+  chargerStatistiques(): void {
+    this.statistiques.set(EN_CHARGEMENT);
+    this.profils
+      .mesStatistiques()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (statistiques) => this.statistiques.set(etatPret(statistiques)),
+        error: (erreur: unknown) =>
+          this.statistiques.set(etatErreur(messageErreurHttp(erreur, 'réessayez dans un instant.'))),
+      });
+  }
+
+  enregistrer(): void {
+    if (this.enregistrement() || this.formulaire.pristine) {
+      return;
+    }
+    if (this.formulaire.invalid) {
+      this.formulaire.markAllAsTouched();
+      return;
+    }
+    const { nom, telephone, photoUrl } = this.formulaire.getRawValue();
+    this.enregistrement.set(true);
+    this.profils
+      .mettreAJour({ nom: nom.trim(), telephone: telephone.trim(), photoUrl: photoUrl.trim() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profil) => {
+          this.enregistrement.set(false);
+          this.profil.set(etatPret(profil));
+          this.remplirFormulaire(profil);
+          this.snackBar.open('Profil mis à jour', 'OK', { duration: 3000 });
+        },
+        error: (erreur: unknown) => {
+          this.enregistrement.set(false);
+          this.snackBar.open(messageErreurHttp(erreur, 'La mise à jour a échoué. Réessayez.'), 'OK', { duration: 4000 });
+        },
+      });
+  }
+
+  private chargerProfil(): void {
+    this.profil.set(EN_CHARGEMENT);
+    this.profils
+      .monProfil()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profil) => {
+          this.profil.set(etatPret(profil));
+          this.remplirFormulaire(profil);
+          this.chargerTrustScore(profil.id);
+        },
+        error: (erreur: unknown) =>
+          this.profil.set(etatErreur(messageErreurHttp(erreur, 'Impossible de charger votre profil.'))),
+      });
+  }
+
+  private chargerVerification(): void {
+    this.verification.set(EN_CHARGEMENT);
+    this.confiance
+      .monDossierKyc()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (dossier) => this.verification.set(etatPret(dossier)),
+        error: (erreur: unknown) =>
+          this.verification.set(etatErreur(messageErreurHttp(erreur, 'Statut de vérification indisponible.'))),
+      });
+  }
+
+  private remplirFormulaire(profil: ProfilPrestataire): void {
+    this.formulaire.reset({
+      nom: profil.nom,
+      telephone: profil.telephone ?? '',
+      photoUrl: profil.photoUrl ?? '',
     });
   }
+}
+
+function messageDe<T>(etat: EtatChargement<T>): string {
+  return etat.statut === 'erreur' ? etat.message : '';
 }

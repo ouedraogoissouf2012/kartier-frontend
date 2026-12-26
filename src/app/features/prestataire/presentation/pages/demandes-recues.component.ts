@@ -1,112 +1,91 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgIf } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { ApiService } from '../../../../core/http/api.service';
+import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import {
+  DemandeRecue,
+  FiltreStatut,
+  StatutCible,
+  compterParStatut,
+  filtrerParStatut,
+  libelleFiltre,
+  messageApresTransition,
+} from '../../domain/models/demande-recue.model';
+import { DEMANDES_RECUES_REPOSITORY } from '../../domain/repositories/prestataire.repositories';
+import { FiltreStatutComponent } from '../components/filtre-statut.component';
+import { ActionDemande, TableauDemandesComponent } from '../components/tableau-demandes.component';
 
-interface Demande {
-  id: string;
-  clientNom: string;
-  categorie: string;
-  titre: string;
-  description?: string;
-  adresse?: string;
-  statut: 'OUVERTE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
-  createdAt: string;
-}
+const AUCUNE_DEMANDE: readonly DemandeRecue[] = [];
 
+/**
+ * Demandes reçues par le prestataire : tableau filtrable par statut, avec les actions rapides que permet la machine
+ * d'états. Le serveur fait autorité : la ligne affichée après une action est celle qu'il renvoie, et un refus (409,
+ * demande modifiée entre-temps, par exemple annulée par le client) recharge la liste.
+ */
 @Component({
   selector: 'app-demandes-recues',
   standalone: true,
   imports: [
-    CommonModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatSnackBarModule,
+    NgIf, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
+    FiltreStatutComponent, TableauDemandesComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="dr">
+      <header class="dr__entete">
+        <h1 class="dr__titre">Demandes reçues</h1>
+        <p class="dr__sous-titre">Acceptez, refusez ou clôturez les demandes de vos clients</p>
+      </header>
 
-      <!-- ── En-tête ──────────────────────────────────────────────── -->
-      <div class="dr__header">
-        <div>
-          <h1 class="dr__title">Demandes reçues</h1>
-          <p class="dr__sub">Gérez les demandes de vos clients</p>
+      <div *ngIf="etat().statut === 'chargement'" class="dr__attente" role="status">
+        <mat-spinner diameter="40"></mat-spinner>
+        <span>Chargement des demandes…</span>
+      </div>
+
+      <div *ngIf="etat().statut === 'erreur'" class="dr__erreur" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <p>{{ messageErreur() }}</p>
+        <button mat-stroked-button type="button" class="dr__reessayer" (click)="charger()">Réessayer</button>
+      </div>
+
+      <ng-container *ngIf="etat().statut === 'pret'">
+        <div *ngIf="demandes().length === 0; else liste" class="dr__vide">
+          <div class="dr__vide-icone" aria-hidden="true"><mat-icon>inbox</mat-icon></div>
+          <p class="dr__vide-titre">Aucune demande reçue</p>
+          <p class="dr__vide-texte">Les demandes de vos clients apparaîtront ici.</p>
         </div>
-        <div class="dr__count-pills">
-          <span class="dr__pill dr__pill--blue">
-            <mat-icon>inbox</mat-icon>
-            {{ countByStatut('OUVERTE') }} ouvertes
-          </span>
-          <span class="dr__pill dr__pill--brand">
-            <mat-icon>build</mat-icon>
-            {{ countByStatut('EN_COURS') }} en cours
-          </span>
-        </div>
-      </div>
 
-      <!-- Loading -->
-      <div *ngIf="loading" class="dr__loader">
-        <mat-spinner diameter="40" color="primary"></mat-spinner>
-      </div>
+        <ng-template #liste>
+          <app-filtre-statut
+            class="dr__filtre"
+            [compte]="compte()"
+            [selection]="filtre()"
+            (selectionChange)="filtre.set($event)"
+          ></app-filtre-statut>
 
-      <!-- Empty -->
-      <div *ngIf="!loading && demandes.length === 0" class="dr__empty">
-        <div class="dr__empty-icon"><mat-icon>inbox</mat-icon></div>
-        <p class="dr__empty-title">Aucune demande reçue</p>
-        <p class="dr__empty-sub">Vos futures demandes clients apparaîtront ici</p>
-      </div>
+          <app-tableau-demandes
+            *ngIf="visibles().length > 0; else aucune"
+            [demandes]="visibles()"
+            [actionsEnCours]="actionsEnCours()"
+            (action)="executer($event)"
+          ></app-tableau-demandes>
 
-      <!-- Liste -->
-      <div *ngIf="!loading && demandes.length > 0" class="dr__grid">
-        <div *ngFor="let d of demandes" class="dr__card" [class]="'dr__card--' + d.statut.toLowerCase()">
-
-          <!-- Card header -->
-          <div class="dr__card-head">
-            <div class="dr__cat-icon">{{ getCatEmoji(d.categorie) }}</div>
-            <div class="dr__card-meta">
-              <span class="dr__card-titre">{{ d.titre }}</span>
-              <span class="dr__card-sub">{{ d.categorie }} · {{ d.clientNom }}</span>
+          <ng-template #aucune>
+            <div class="dr__aucune">
+              <p>Aucune demande « {{ libelleFiltreActif() }} ».</p>
+              <button mat-button type="button" class="dr__voir-toutes" (click)="filtre.set('TOUTES')">
+                Voir toutes les demandes
+              </button>
             </div>
-            <span class="dr__statut" [class]="'dr__statut--' + d.statut.toLowerCase()">
-              {{ getStatutLabel(d.statut) }}
-            </span>
-          </div>
-
-          <!-- Body -->
-          <div class="dr__card-body" *ngIf="d.description || d.adresse">
-            <p *ngIf="d.description" class="dr__desc">{{ d.description }}</p>
-            <p *ngIf="d.adresse" class="dr__addr">
-              <mat-icon>place</mat-icon>{{ d.adresse }}
-            </p>
-          </div>
-
-          <!-- Footer -->
-          <div class="dr__card-foot">
-            <span class="dr__date">
-              <mat-icon>schedule</mat-icon>
-              {{ d.createdAt | date:'dd MMM yyyy · HH:mm' }}
-            </span>
-            <div class="dr__actions">
-              <ng-container *ngIf="d.statut === 'OUVERTE'">
-                <button mat-stroked-button class="dr__btn dr__btn--refuse" (click)="updateStatut(d, 'ANNULEE')">
-                  <mat-icon>close</mat-icon> Refuser
-                </button>
-                <button mat-flat-button class="dr__btn dr__btn--accept" (click)="updateStatut(d, 'EN_COURS')">
-                  <mat-icon>check</mat-icon> Accepter
-                </button>
-              </ng-container>
-              <ng-container *ngIf="d.statut === 'EN_COURS'">
-                <button mat-flat-button class="dr__btn dr__btn--done" (click)="updateStatut(d, 'TERMINEE')">
-                  <mat-icon>done_all</mat-icon> Marquer terminée
-                </button>
-              </ng-container>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
+          </ng-template>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
@@ -115,261 +94,157 @@ interface Demande {
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --brand: var(--k-primary-500);
       display: block;
-      padding: 32px 40px;
+      padding: 20px 16px;
       font-family: var(--fb);
     }
 
-    /* ── Header ────────────────────────────────────────────────── */
-    .dr__header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 32px;
-    }
-    .dr__title {
+    .dr { max-width: 1200px; margin: 0 auto; }
+    .dr__entete { margin-bottom: 20px; }
+    .dr__titre {
       font-family: var(--fd);
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.03em;
       color: var(--k-text-strong);
       margin: 0 0 4px;
     }
-    .dr__sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
-    .dr__count-pills { display: flex; gap: 10px; flex-wrap: wrap; }
-    .dr__pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-family: var(--fb);
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .dr__pill mat-icon { font-size: 15px !important; width: 15px !important; height: 15px !important; }
-    .dr__pill--blue { background: var(--k-info-bg); color: var(--k-info-text); }
-    .dr__pill--brand { background: var(--k-primary-50); color: var(--brand); }
+    .dr__sous-titre { font-size: 14px; color: var(--k-text-2); margin: 0; }
+    .dr__filtre { margin-bottom: 16px; }
 
-    /* Loader / Empty */
-    .dr__loader { display: flex; justify-content: center; padding: 64px; }
-    .dr__empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 80px 32px;
-      text-align: center;
+    .dr__attente {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 64px 16px; color: var(--k-text-2); font-size: 14px;
     }
-    .dr__empty-icon {
-      width: 80px; height: 80px;
-      border-radius: 24px;
-      background: var(--k-fill);
+    .dr__erreur {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      padding: 48px 16px;
+      background: var(--k-danger-bg);
+      border: 1px solid var(--k-danger-border);
+      border-radius: 18px;
+      color: var(--k-danger-strong);
+    }
+    .dr__erreur p { margin: 0; font-size: 14px; }
+    /* Libellés de boutons Material lisibles (AA) : la couleur primaire brute ne l'est pas en clair (#32). */
+    .dr__reessayer {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
+    }
+    .dr__voir-toutes { --mdc-text-button-label-text-color: var(--k-on-primary-tint-2); }
+
+    .dr__vide { display: flex; flex-direction: column; align-items: center; padding: 64px 16px; text-align: center; }
+    .dr__vide-icone {
+      width: 80px; height: 80px; border-radius: 24px; margin-bottom: 20px;
       display: flex; align-items: center; justify-content: center;
-      margin-bottom: 20px;
-    }
-    .dr__empty-icon mat-icon { font-size: 36px !important; width: 36px !important; height: 36px !important; color: var(--k-text-3); }
-    .dr__empty-title {
-      font-family: var(--fd);
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--k-text-strong);
-      margin: 0 0 8px;
-    }
-    .dr__empty-sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
-
-    /* ── Cards grid ─────────────────────────────────────────────── */
-    .dr__grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-      gap: 16px;
-    }
-
-    .dr__card {
-      background: var(--k-card);
-      border-radius: 20px;
-      border: 1px solid var(--k-card-border);
-      overflow: hidden;
-      transition: box-shadow 0.2s ease, transform 0.2s ease;
-    }
-    .dr__card:hover { box-shadow: 0 8px 24px rgba(var(--k-shadow-rgb), 0.08); transform: translateY(-1px); }
-    .dr__card--ouverte { border-left: 3px solid var(--k-info); }
-    .dr__card--en_cours { border-left: 3px solid var(--brand); }
-    .dr__card--terminee { border-left: 3px solid var(--k-success); }
-    .dr__card--annulee  { border-left: 3px solid var(--k-neutral); opacity: 0.7; }
-
-    /* Card head */
-    .dr__card-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 16px 20px;
-    }
-    .dr__cat-icon {
-      width: 44px; height: 44px;
-      border-radius: 12px;
       background: var(--k-fill);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px;
-      flex-shrink: 0;
     }
-    .dr__card-meta { flex: 1; min-width: 0; }
-    .dr__card-titre {
-      display: block;
-      font-family: var(--fd);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--k-text-strong);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      letter-spacing: -0.01em;
+    .dr__vide-icone mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--k-text-2); }
+    .dr__vide-titre {
+      font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--k-text-strong); margin: 0 0 8px;
     }
-    .dr__card-sub {
-      display: block;
-      font-family: var(--fb);
-      font-size: 12px;
-      color: var(--k-text-3);
-      margin-top: 2px;
-    }
+    .dr__vide-texte { font-size: 14px; color: var(--k-text-2); margin: 0; }
 
-    /* Statuts */
-    .dr__statut {
-      font-family: var(--fb);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
-      white-space: nowrap;
-      flex-shrink: 0;
+    .dr__aucune {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 40px 16px; text-align: center; color: var(--k-text-2); font-size: 14px;
     }
-    .dr__statut--ouverte  { background: var(--k-info-bg); color: var(--k-info-text); }
-    .dr__statut--en_cours { background: var(--k-primary-50); color: var(--brand); }
-    .dr__statut--terminee { background: var(--k-success-bg); color: var(--k-success); }
-    .dr__statut--annulee  { background: var(--k-neutral-bg); color: var(--k-neutral); }
+    .dr__aucune p { margin: 0; }
 
-    /* Body */
-    .dr__card-body { padding: 0 20px 12px; border-top: 1px solid var(--k-divider); margin-top: 0; }
-    .dr__desc {
-      font-family: var(--fb);
-      font-size: 13px;
-      color: var(--k-text-2);
-      margin: 12px 0 6px;
-      line-height: 1.5;
-    }
-    .dr__addr {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--fb);
-      font-size: 12px;
-      color: var(--k-text-3);
-      margin: 4px 0 0;
-    }
-    .dr__addr mat-icon { font-size: 14px !important; width: 14px !important; height: 14px !important; }
-
-    /* Footer */
-    .dr__card-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 20px;
-      border-top: 1px solid var(--k-divider);
-      gap: 12px;
-    }
-    .dr__date {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--fb);
-      font-size: 11px;
-      color: var(--k-text-3);
-    }
-    .dr__date mat-icon { font-size: 13px !important; width: 13px !important; height: 13px !important; }
-
-    .dr__actions { display: flex; gap: 8px; }
-    .dr__btn {
-      font-family: var(--fb) !important;
-      font-size: 12px !important;
-      font-weight: 600 !important;
-      border-radius: 10px !important;
-      height: 36px !important;
-      line-height: 36px !important;
-      padding: 0 14px !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 6px;
-    }
-    .dr__btn mat-icon { font-size: 15px !important; width: 15px !important; height: 15px !important; }
-    .dr__btn--accept {
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      box-shadow: 0 2px 8px rgba(var(--k-primary-rgb), 0.30) !important;
-    }
-    .dr__btn--refuse {
-      color: var(--k-danger) !important;
-      border-color: var(--k-danger-border) !important;
-    }
-    .dr__btn--done {
-      background: linear-gradient(135deg, var(--k-success), var(--k-success-dk)) !important;
-      color: var(--k-on-success) !important;
-      box-shadow: 0 2px 8px rgba(var(--k-success-rgb), 0.25) !important;
-    }
-
-    @media (max-width: 640px) {
-      :host { padding: 20px; }
-      .dr__grid { grid-template-columns: 1fr; }
-      .dr__card-foot { flex-direction: column; align-items: flex-start; }
+    @media (min-width: 768px) {
+      :host { padding: 32px 40px; }
+      .dr__titre { font-size: 24px; }
     }
   `],
 })
 export class DemandesRecuesComponent implements OnInit {
-  demandes: Demande[] = [];
-  loading = false;
+  private readonly depot = inject(DEMANDES_RECUES_REPOSITORY);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly catEmojis: Record<string, string> = {
-    PLOMBERIE: '🔧', ELECTRICITE: '⚡', JARDINAGE: '🌿',
-    MENAGE: '🧹', GARDIENNAGE: '🔒', COURS_PARTICULIERS: '📚',
-    DEMENAGEMENT: '📦', PEINTURE: '🎨', INFORMATIQUE: '💻',
-    CUISINE: '🍳', BABY_SITTING: '👶', AUTRE: '⚙️',
-  };
+  readonly etat = signal<EtatChargement<readonly DemandeRecue[]>>(EN_CHARGEMENT);
+  readonly filtre = signal<FiltreStatut>('TOUTES');
+  /** Demandes dont un changement de statut attend la réponse du serveur, avec le statut visé. */
+  readonly actionsEnCours = signal<ReadonlyMap<string, StatutCible>>(new Map());
 
-  constructor(private api: ApiService, private snackBar: MatSnackBar) {}
+  readonly demandes = computed(() => {
+    const etat = this.etat();
+    return etat.statut === 'pret' ? etat.donnees : AUCUNE_DEMANDE;
+  });
+  readonly compte = computed(() => compterParStatut(this.demandes()));
+  readonly visibles = computed(() => filtrerParStatut(this.demandes(), this.filtre()));
+  readonly libelleFiltreActif = computed(() => libelleFiltre(this.filtre()));
+  readonly messageErreur = computed(() => {
+    const etat = this.etat();
+    return etat.statut === 'erreur' ? etat.message : '';
+  });
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.charger();
+  }
 
-  load(): void {
-    this.loading = true;
-    this.api.get<Demande[]>('/demandes/recues').subscribe({
-      next: (data) => { this.demandes = data; this.loading = false; },
-      error: () => { this.loading = false; },
+  /** Charge la liste ; en mode silencieux (après un refus du serveur), la liste affichée reste visible pendant l'appel. */
+  charger(options: { silencieux: boolean } = { silencieux: false }): void {
+    if (!options.silencieux) {
+      this.etat.set(EN_CHARGEMENT);
+    }
+    this.depot
+      .lister()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (demandes) => this.etat.set(etatPret(demandes)),
+        error: (erreur: unknown) => {
+          if (!options.silencieux) {
+            this.etat.set(etatErreur(messageErreurHttp(erreur, 'Impossible de charger vos demandes.')));
+          }
+        },
+      });
+  }
+
+  executer({ demande, cible }: ActionDemande): void {
+    if (this.actionsEnCours().has(demande.id)) {
+      return;
+    }
+    this.marquerEnCours(demande.id, cible);
+    this.depot
+      .changerStatut(demande.id, cible)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (enregistree) => {
+          this.liberer(demande.id);
+          this.remplacer(enregistree);
+          this.informer(messageApresTransition(cible));
+        },
+        error: (erreur: unknown) => {
+          this.liberer(demande.id);
+          this.informer(messageErreurHttp(erreur, "L'action n'a pas abouti. Réessayez."));
+          if (erreur instanceof HttpErrorResponse && erreur.status === 409) {
+            this.charger({ silencieux: true });
+          }
+        },
+      });
+  }
+
+  private remplacer(enregistree: DemandeRecue): void {
+    this.etat.update((etat) =>
+      etat.statut === 'pret'
+        ? etatPret(etat.donnees.map((d) => (d.id === enregistree.id ? enregistree : d)))
+        : etat,
+    );
+  }
+
+  private marquerEnCours(demandeId: string, cible: StatutCible): void {
+    this.actionsEnCours.update((enCours) => new Map(enCours).set(demandeId, cible));
+  }
+
+  private liberer(demandeId: string): void {
+    this.actionsEnCours.update((enCours) => {
+      const suivant = new Map(enCours);
+      suivant.delete(demandeId);
+      return suivant;
     });
   }
 
-  updateStatut(d: Demande, statut: string): void {
-    this.api.put(`/demandes/${d.id}/statut`, { statut }).subscribe({
-      next: () => {
-        d.statut = statut as Demande['statut'];
-        const msg = statut === 'EN_COURS' ? 'Demande acceptée'
-                  : statut === 'TERMINEE'  ? 'Prestation marquée terminée'
-                  : 'Demande refusée';
-        this.snackBar.open(msg, 'OK', { duration: 3000 });
-      },
-      error: () => this.snackBar.open('Erreur', 'OK', { duration: 3000 }),
-    });
-  }
-
-  countByStatut(statut: string): number {
-    return this.demandes.filter(d => d.statut === statut).length;
-  }
-
-  getStatutLabel(statut: string): string {
-    return ({ OUVERTE: 'Ouverte', EN_COURS: 'En cours', TERMINEE: 'Terminée', ANNULEE: 'Annulée' } as Record<string, string>)[statut] ?? statut;
-  }
-
-  getCatEmoji(cat: string): string {
-    return this.catEmojis[cat] ?? '⚙️';
+  private informer(message: string): void {
+    this.snackBar.open(message, 'OK', { duration: 3000 });
   }
 }

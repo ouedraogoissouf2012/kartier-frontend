@@ -1,214 +1,199 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { DemandeRecue } from '../../domain/models/demande-recue.model';
+import { DEMANDES_RECUES_REPOSITORY } from '../../domain/repositories/prestataire.repositories';
+import { DemandesRecuesRepositoryFactice } from '../../testing/depots-factices';
+import { uneDemande } from '../../testing/donnees';
 import { DemandesRecuesComponent } from './demandes-recues.component';
-import { environment } from '../../../../../environments/environment';
-
-const API = environment.apiUrl;
-
-const makeDemande = (overrides: Partial<{
-  id: string;
-  statut: 'OUVERTE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
-  categorie: string;
-}> = {}) => ({
-  id:           overrides.id        ?? 'd1',
-  clientNom:    'Fatou Traoré',
-  categorie:    overrides.categorie ?? 'PLOMBERIE',
-  titre:        'Fuite sous l\'évier',
-  description:  'Urgence, fuite importante.',
-  adresse:      'Cocody, Abidjan',
-  statut:       overrides.statut    ?? 'OUVERTE',
-  createdAt:    '2025-03-01T10:00:00Z',
-});
 
 describe('DemandesRecuesComponent', () => {
   let fixture: ComponentFixture<DemandesRecuesComponent>;
-  let component: DemandesRecuesComponent;
-  let http: HttpTestingController;
-  let snackBarSpy: jasmine.SpyObj<MatSnackBar>;
+  let rendu: HTMLElement;
+  let depot: DemandesRecuesRepositoryFactice;
+  let snackBar: jasmine.SpyObj<MatSnackBar>;
 
-  beforeEach(async () => {
-    snackBarSpy = jasmine.createSpyObj('MatSnackBar', ['open']);
+  const LISTE: readonly DemandeRecue[] = [
+    uneDemande({ id: 'd1', titre: 'Fuite sous l’évier', statut: 'OUVERTE' }),
+    uneDemande({ id: 'd2', titre: 'Prise grillée', categorie: 'ELECTRICITE', statut: 'EN_COURS' }),
+    uneDemande({ id: 'd3', titre: 'Peinture salon', categorie: 'PEINTURE', statut: 'TERMINEE' }),
+    uneDemande({ id: 'd4', titre: 'Ménage hebdomadaire', categorie: 'MENAGE', statut: 'ANNULEE' }),
+    uneDemande({ id: 'd5', titre: 'Robinet qui goutte', statut: 'OUVERTE' }),
+  ];
 
-    await TestBed.configureTestingModule({
+  const titres = (): string[] =>
+    Array.from(rendu.querySelectorAll('tbody .td__titre')).map((t) => t.textContent!.trim());
+  const filtre = (libelle: string): HTMLButtonElement =>
+    Array.from(rendu.querySelectorAll<HTMLButtonElement>('app-filtre-statut button')).find((b) =>
+      b.textContent!.includes(libelle),
+    )!;
+  const bouton = (titreDemande: string, action: string): HTMLButtonElement =>
+    rendu.querySelector<HTMLButtonElement>(`button[aria-label="${action} : ${titreDemande}"]`)!;
+  const charger = (demandes: readonly DemandeRecue[]): void => {
+    depot.listerAppels.repondre(demandes);
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    depot = new DemandesRecuesRepositoryFactice();
+    snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    TestBed.configureTestingModule({
       imports: [DemandesRecuesComponent, NoopAnimationsModule],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
-    })
-    .overrideComponent(DemandesRecuesComponent, {
-      add: { providers: [{ provide: MatSnackBar, useValue: snackBarSpy }] },
-    })
-    .compileComponents();
-
-    fixture   = TestBed.createComponent(DemandesRecuesComponent);
-    component = fixture.componentInstance;
-    http      = TestBed.inject(HttpTestingController);
+      providers: [{ provide: DEMANDES_RECUES_REPOSITORY, useValue: depot }],
+    }).overrideComponent(DemandesRecuesComponent, {
+      add: { providers: [{ provide: MatSnackBar, useValue: snackBar }] },
+    });
+    fixture = TestBed.createComponent(DemandesRecuesComponent);
+    rendu = fixture.nativeElement;
+    fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  describe('chargement, vide, erreur', () => {
+    it('demande la liste à l’ouverture et annonce le chargement', () => {
+      expect(depot.listerAppels.nombre).toBe(1);
+      expect(rendu.querySelector('[role="status"]')?.textContent).toContain('Chargement des demandes');
+      expect(rendu.querySelector('app-tableau-demandes')).toBeNull();
+    });
 
-  // ── DR-01 : OUVERTE → pill bleue "1 ouvertes" ───────────────────────────
+    it('distingue une liste vide (aucune demande reçue) d’un échec', () => {
+      charger([]);
+      expect(rendu.querySelector('.dr__vide')?.textContent).toContain('Aucune demande reçue');
+      expect(rendu.querySelector('[role="alert"]')).toBeNull();
+      expect(rendu.querySelector('app-filtre-statut')).toBeNull();
+    });
 
-  it('DR-01 : affiche la pill "1 ouvertes" quand il y a 1 demande OUVERTE', () => {
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ statut: 'OUVERTE' })]);
-    fixture.detectChanges();
+    it("affiche l'échec du chargement avec son message, sans le faire passer pour une liste vide", () => {
+      depot.listerAppels.echouer(new HttpErrorResponse({ status: 500 }));
+      fixture.detectChanges();
+      expect(rendu.querySelector('[role="alert"]')?.textContent).toContain('Impossible de charger vos demandes');
+      expect(rendu.querySelector('.dr__vide')).toBeNull();
+    });
 
-    expect(component.countByStatut('OUVERTE')).toBe(1);
-    const pill: HTMLElement = fixture.nativeElement.querySelector('.dr__pill--blue');
-    expect(pill?.textContent).toContain('1 ouvertes');
+    it('relance le chargement depuis le message d’échec', () => {
+      depot.listerAppels.echouer(new HttpErrorResponse({ status: 0 }));
+      fixture.detectChanges();
+      expect(rendu.querySelector('[role="alert"]')?.textContent).toContain('Serveur injoignable');
+      rendu.querySelector<HTMLButtonElement>('.dr__reessayer')!.click();
+      fixture.detectChanges();
+      expect(depot.listerAppels.nombre).toBe(2);
+      charger(LISTE);
+      expect(titres().length).toBe(5);
+    });
   });
 
-  // ── DR-02 : Accepter → PUT + statut passe à EN_COURS ─────────────────────
+  describe('tableau et filtre par statut', () => {
+    beforeEach(() => charger(LISTE));
 
-  it('DR-02 : accepter une demande envoie PUT et change statut en EN_COURS', fakeAsync(() => {
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ id: 'd1', statut: 'OUVERTE' })]);
-    fixture.detectChanges();
+    it('affiche toutes les demandes par défaut, dans l’ordre reçu du serveur', () => {
+      expect(titres()).toEqual([
+        'Fuite sous l’évier', 'Prise grillée', 'Peinture salon', 'Ménage hebdomadaire', 'Robinet qui goutte',
+      ]);
+      expect(filtre('Toutes').getAttribute('aria-pressed')).toBe('true');
+    });
 
-    const demande = component.demandes[0];
-    component.updateStatut(demande, 'EN_COURS');
-    tick();
+    it('compte les demandes de chaque statut dans le filtre', () => {
+      const textes = Array.from(rendu.querySelectorAll('app-filtre-statut button')).map((b) =>
+        b.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+      expect(textes).toEqual(['Toutes 5', 'Ouvertes 2', 'En cours 1', 'Terminées 1', 'Annulées 1']);
+    });
 
-    const req = http.expectOne(`${API}/demandes/d1/statut`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ statut: 'EN_COURS' });
-    req.flush({});
-    tick();
-
-    expect(demande.statut).toBe('EN_COURS');
-  }));
-
-  // ── DR-03 : Refuser → PUT + statut passe à ANNULEE ───────────────────────
-
-  it('DR-03 : refuser une demande envoie PUT et change statut en ANNULEE', fakeAsync(() => {
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ id: 'd2', statut: 'OUVERTE' })]);
-    fixture.detectChanges();
-
-    const demande = component.demandes[0];
-    component.updateStatut(demande, 'ANNULEE');
-    tick();
-
-    const req = http.expectOne(`${API}/demandes/d2/statut`);
-    req.flush({});
-    tick();
-
-    expect(demande.statut).toBe('ANNULEE');
-  }));
-
-  // ── DR-04 : Marquer terminée → PUT + statut passe à TERMINEE ─────────────
-
-  it('DR-04 : marquer terminée envoie PUT et change statut en TERMINEE', fakeAsync(() => {
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ id: 'd3', statut: 'EN_COURS' })]);
-    fixture.detectChanges();
-
-    const demande = component.demandes[0];
-    component.updateStatut(demande, 'TERMINEE');
-    tick();
-
-    const req = http.expectOne(`${API}/demandes/d3/statut`);
-    req.flush({});
-    tick();
-
-    expect(demande.statut).toBe('TERMINEE');
-  }));
-
-  // ── DR-05 : countByStatut ────────────────────────────────────────────────
-
-  it('DR-05 : countByStatut retourne le bon compte pour chaque statut', () => {
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([
-      makeDemande({ id: 'd1', statut: 'OUVERTE' }),
-      makeDemande({ id: 'd2', statut: 'OUVERTE' }),
-      makeDemande({ id: 'd3', statut: 'OUVERTE' }),
-      makeDemande({ id: 'd4', statut: 'EN_COURS' }),
-      makeDemande({ id: 'd5', statut: 'TERMINEE' }),
-    ]);
-    fixture.detectChanges();
-
-    expect(component.countByStatut('OUVERTE')).toBe(3);
-    expect(component.countByStatut('EN_COURS')).toBe(1);
-    expect(component.countByStatut('TERMINEE')).toBe(1);
-    expect(component.countByStatut('ANNULEE')).toBe(0);
+    it('ne montre que les demandes du statut choisi', () => {
+      filtre('Ouvertes').click();
+      fixture.detectChanges();
+      expect(titres()).toEqual(['Fuite sous l’évier', 'Robinet qui goutte']);
+      expect(filtre('Ouvertes').getAttribute('aria-pressed')).toBe('true');
+      filtre('Terminées').click();
+      fixture.detectChanges();
+      expect(titres()).toEqual(['Peinture salon']);
+    });
   });
 
-  // ── Snackbar message selon statut ────────────────────────────────────────
-
-  it('affiche le snackbar "Demande acceptée" après une mise à jour EN_COURS', fakeAsync(() => {
-    snackBarSpy.open.calls.reset();
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ id: 'd1', statut: 'OUVERTE' })]);
-
-    component.updateStatut(component.demandes[0], 'EN_COURS');
-    http.expectOne(`${API}/demandes/d1/statut`).flush({});
-    tick();
-
-    expect(snackBarSpy.open).toHaveBeenCalledWith('Demande acceptée', 'OK', jasmine.any(Object));
-  }));
-
-  it('affiche le snackbar "Prestation marquée terminée" après une mise à jour TERMINEE', fakeAsync(() => {
-    snackBarSpy.open.calls.reset();
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ id: 'd1', statut: 'EN_COURS' })]);
-
-    component.updateStatut(component.demandes[0], 'TERMINEE');
-    http.expectOne(`${API}/demandes/d1/statut`).flush({});
-    tick();
-
-    expect(snackBarSpy.open).toHaveBeenCalledWith('Prestation marquée terminée', 'OK', jasmine.any(Object));
-  }));
-
-  it('affiche le snackbar "Demande refusée" après une mise à jour ANNULEE', fakeAsync(() => {
-    snackBarSpy.open.calls.reset();
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).flush([makeDemande({ id: 'd1', statut: 'OUVERTE' })]);
-
-    component.updateStatut(component.demandes[0], 'ANNULEE');
-    http.expectOne(`${API}/demandes/d1/statut`).flush({});
-    tick();
-
-    expect(snackBarSpy.open).toHaveBeenCalledWith('Demande refusée', 'OK', jasmine.any(Object));
-  }));
-
-  // ── getStatutLabel ────────────────────────────────────────────────────────
-
-  it('getStatutLabel retourne les libellés français corrects', () => {
-    expect(component.getStatutLabel('OUVERTE')).toBe('Ouverte');
-    expect(component.getStatutLabel('EN_COURS')).toBe('En cours');
-    expect(component.getStatutLabel('TERMINEE')).toBe('Terminée');
-    expect(component.getStatutLabel('ANNULEE')).toBe('Annulée');
+  describe('filtre sans résultat', () => {
+    it('dit quand aucune demande n’a le statut choisi et permet de revenir à toutes', () => {
+      charger([uneDemande({ id: 'd1', statut: 'OUVERTE' })]);
+      filtre('Annulées').click();
+      fixture.detectChanges();
+      expect(titres()).toEqual([]);
+      expect(rendu.querySelector('.dr__aucune')?.textContent).toContain('Aucune demande « Annulées »');
+      rendu.querySelector<HTMLButtonElement>('.dr__voir-toutes')!.click();
+      fixture.detectChanges();
+      expect(titres().length).toBe(1);
+      expect(filtre('Toutes').getAttribute('aria-pressed')).toBe('true');
+    });
   });
 
-  it('getStatutLabel retourne la valeur brute pour un statut inconnu', () => {
-    expect(component.getStatutLabel('INCONNU')).toBe('INCONNU');
-  });
+  describe('actions rapides', () => {
+    beforeEach(() => charger(LISTE));
 
-  // ── getCatEmoji ───────────────────────────────────────────────────────────
+    it('accepter envoie la transition EN_COURS et affiche la demande telle que le serveur l’a enregistrée', () => {
+      bouton('Fuite sous l’évier', 'Accepter').click();
+      expect(depot.changerStatutAppels.parametres()).toEqual(['d1', 'EN_COURS']);
+      depot.changerStatutAppels.repondre({ ...LISTE[0], statut: 'EN_COURS', clientNom: 'Koffi A. (maj serveur)' });
+      fixture.detectChanges();
+      const ligne = rendu.querySelectorAll('tbody tr')[0];
+      expect(ligne.querySelector('.td__c-statut')?.textContent).toContain('En cours');
+      expect(ligne.querySelector('.td__c-client')?.textContent).toContain('Koffi A. (maj serveur)');
+      expect(snackBar.open).toHaveBeenCalledWith('Demande acceptée', 'OK', jasmine.objectContaining({ duration: 3000 }));
+    });
 
-  it('getCatEmoji retourne l\'emoji correct pour PLOMBERIE', () => {
-    expect(component.getCatEmoji('PLOMBERIE')).toBe('🔧');
-  });
+    it('refuser envoie ANNULEE ; marquer terminée envoie TERMINEE', () => {
+      bouton('Fuite sous l’évier', 'Refuser').click();
+      expect(depot.changerStatutAppels.parametres()).toEqual(['d1', 'ANNULEE']);
+      depot.changerStatutAppels.repondre({ ...LISTE[0], statut: 'ANNULEE' });
+      fixture.detectChanges();
+      expect(snackBar.open).toHaveBeenCalledWith('Demande refusée', 'OK', jasmine.any(Object));
 
-  it('getCatEmoji retourne ⚙️ pour une catégorie inconnue', () => {
-    expect(component.getCatEmoji('INCONNUE')).toBe('⚙️');
-  });
+      bouton('Prise grillée', 'Marquer terminée').click();
+      expect(depot.changerStatutAppels.parametres()).toEqual(['d2', 'TERMINEE']);
+      depot.changerStatutAppels.repondre({ ...LISTE[1], statut: 'TERMINEE' });
+      fixture.detectChanges();
+      expect(snackBar.open).toHaveBeenCalledWith('Prestation marquée terminée', 'OK', jasmine.any(Object));
+      expect(rendu.querySelectorAll('tbody tr')[1].querySelector('.td__c-statut')?.textContent).toContain('Terminée');
+    });
 
-  // ── Erreur HTTP ───────────────────────────────────────────────────────────
+    it("n'envoie pas deux fois la même action : les boutons de la demande sont bloqués jusqu'à la réponse", () => {
+      bouton('Fuite sous l’évier', 'Accepter').click();
+      fixture.detectChanges();
+      expect(bouton('Fuite sous l’évier', 'Accepter').disabled).toBeTrue();
+      expect(bouton('Fuite sous l’évier', 'Refuser').disabled).toBeTrue();
+      bouton('Fuite sous l’évier', 'Refuser').click();
+      fixture.componentInstance.executer({ demande: LISTE[0], cible: 'ANNULEE' });
+      expect(depot.changerStatutAppels.nombre).toBe(1);
+      expect(bouton('Prise grillée', 'Marquer terminée').disabled).toBeFalse();
+    });
 
-  it('gère une erreur HTTP 500 lors du chargement sans crash', () => {
-    fixture.detectChanges();
-    http.expectOne(`${API}/demandes/recues`).error(new ProgressEvent('error'));
-    fixture.detectChanges();
+    it('met à jour les compteurs du filtre après une transition', () => {
+      bouton('Fuite sous l’évier', 'Accepter').click();
+      depot.changerStatutAppels.repondre({ ...LISTE[0], statut: 'EN_COURS' });
+      fixture.detectChanges();
+      expect(filtre('Ouvertes').textContent!.replace(/\s+/g, ' ')).toContain('Ouvertes 1');
+      expect(filtre('En cours').textContent!.replace(/\s+/g, ' ')).toContain('En cours 2');
+    });
 
-    expect(component.loading).toBeFalse();
-    expect(component.demandes.length).toBe(0);
+    it('sur un refus du serveur (409 : la demande a changé entre-temps), montre son message et recharge la liste sans la masquer', () => {
+      bouton('Fuite sous l’évier', 'Accepter').click();
+      depot.changerStatutAppels.echouer(new HttpErrorResponse({
+        status: 409, error: { status: 409, message: 'La demande a été annulée par le client.' },
+      }));
+      fixture.detectChanges();
+      expect(snackBar.open).toHaveBeenCalledWith('La demande a été annulée par le client.', 'OK', jasmine.any(Object));
+      expect(depot.listerAppels.nombre).toBe(2);
+      expect(titres().length).toBe(5);
+      expect(bouton('Fuite sous l’évier', 'Accepter').disabled).toBeFalse();
+      charger([{ ...LISTE[0], statut: 'ANNULEE' }]);
+      expect(rendu.querySelector('tbody tr .td__c-statut')?.textContent).toContain('Annulée');
+    });
+
+    it('sur une autre erreur, libère la demande, affiche un message et ne recharge pas', () => {
+      bouton('Fuite sous l’évier', 'Accepter').click();
+      depot.changerStatutAppels.echouer(new HttpErrorResponse({ status: 500 }));
+      fixture.detectChanges();
+      expect(snackBar.open).toHaveBeenCalledWith("L'action n'a pas abouti. Réessayez.", 'OK', jasmine.any(Object));
+      expect(depot.listerAppels.nombre).toBe(1);
+      expect(bouton('Fuite sous l’évier', 'Accepter').disabled).toBeFalse();
+      expect(rendu.querySelector('tbody tr .td__c-statut')?.textContent).toContain('Ouverte');
+    });
   });
 });

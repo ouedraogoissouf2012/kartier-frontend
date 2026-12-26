@@ -267,6 +267,28 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       background-color: var(--k-canvas);
       background-image: var(--k-ambiance);
     }
+
+    /* ── Téléphone (#3) : barre du haut (marque, thème, déconnexion) et menu horizontal défilant ── */
+    @media (max-width: 767px) {
+      .pd-shell { flex-direction: column; height: 100dvh; }
+      .pd-sidebar { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; box-shadow: none; }
+      .pd-brand { order: 1; flex: 1; min-width: 0; padding: 12px 16px; border-bottom: 0; }
+      .pd-brand-icon { width: 36px; height: 36px; }
+      .pd-footer { order: 2; padding: 8px 12px; border-top: 0; }
+      .pd-user { display: none; }
+      .pd-nav {
+        order: 3;
+        flex: 1 0 100%;
+        flex-direction: row;
+        gap: 4px;
+        padding: 0 12px 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .pd-nav-label { display: none; }
+      .pd-nav-item { flex-shrink: 0; gap: 8px; padding: 8px 10px; font-size: 13px; }
+      .pd-main { min-height: 0; }
+    }
   `],
 })
 export class PrestataireDashboardComponent {

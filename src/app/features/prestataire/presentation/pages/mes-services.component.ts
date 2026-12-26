@@ -1,139 +1,133 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { ApiService } from '../../../../core/http/api.service';
-import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
+import { messageErreurHttp } from '../../../../core/http/message-erreur';
+import {
+  CATEGORIES_SERVICE,
+  CODES_CATEGORIE_SERVICE,
+  CategorieService,
+} from '../../../../shared/categories/categorie-service';
+import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import { maxLongueurNettoyee, minLongueurNettoyee, nonVide } from '../../../../shared/formulaires/validateurs';
+import { CONTRAINTES, ServicePrestataire } from '../../domain/models/profil-prestataire.model';
+import { SERVICES_PRESTATAIRE_REPOSITORY } from '../../domain/repositories/prestataire.repositories';
+import { CarteServiceComponent } from '../components/carte-service.component';
 
-const CATEGORIES = [
-  { value: 'PLOMBERIE',         label: 'Plomberie',         emoji: '🔧' },
-  { value: 'ELECTRICITE',       label: 'Électricité',        emoji: '⚡' },
-  { value: 'JARDINAGE',         label: 'Jardinage',          emoji: '🌿' },
-  { value: 'MENAGE',            label: 'Ménage',             emoji: '🧹' },
-  { value: 'GARDIENNAGE',       label: 'Gardiennage',        emoji: '🔒' },
-  { value: 'COURS_PARTICULIERS',label: 'Cours particuliers', emoji: '📚' },
-  { value: 'DEMENAGEMENT',      label: 'Déménagement',       emoji: '📦' },
-  { value: 'PEINTURE',          label: 'Peinture',           emoji: '🎨' },
-  { value: 'INFORMATIQUE',      label: 'Informatique',       emoji: '💻' },
-  { value: 'CUISINE',           label: 'Cuisine',            emoji: '🍳' },
-  { value: 'BABY_SITTING',      label: 'Baby-sitting',       emoji: '👶' },
-  { value: 'AUTRE',             label: 'Autre',              emoji: '⚙️' },
-];
+const AUCUN_SERVICE: readonly ServicePrestataire[] = [];
 
+/** Services publiés par le prestataire : grille aux couleurs des catégories, et publication d'un nouveau service. */
 @Component({
   selector: 'app-mes-services',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule,
-    MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatSelectModule,
+    NgIf, NgFor, ReactiveFormsModule,
+    MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatProgressSpinnerModule, MatSnackBarModule,
+    CarteServiceComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ms">
-
-      <!-- ── En-tête ──────────────────────────────────────────────── -->
-      <div class="ms__header">
+      <header class="ms__entete">
         <div>
-          <h1 class="ms__title">Mes services</h1>
-          <p class="ms__sub">{{ services.length }} service(s) publié(s)</p>
+          <h1 class="ms__titre">Mes services</h1>
+          <p class="ms__sous-titre">{{ decompte() }}</p>
         </div>
-        <button mat-flat-button class="ms__btn-add" (click)="showForm = !showForm">
-          <mat-icon>{{ showForm ? 'close' : 'add' }}</mat-icon>
-          {{ showForm ? 'Annuler' : 'Ajouter un service' }}
+        <button
+          mat-flat-button
+          type="button"
+          class="k-btn-primary ms__ajouter"
+          [attr.aria-expanded]="formulaireOuvert()"
+          aria-controls="ms-formulaire"
+          (click)="basculerFormulaire()"
+        >
+          <mat-icon aria-hidden="true">{{ formulaireOuvert() ? 'close' : 'add' }}</mat-icon>
+          {{ formulaireOuvert() ? 'Annuler' : 'Ajouter un service' }}
         </button>
-      </div>
+      </header>
 
-      <!-- ── Formulaire d'ajout ─────────────────────────────────────── -->
-      <div *ngIf="showForm" class="ms__form-card k-animate">
-        <div class="ms__form-head">
-          <div class="ms__form-head-icon"><mat-icon>home_repair_service</mat-icon></div>
-          <div>
-            <h3 class="ms__form-title">Nouveau service</h3>
-            <p class="ms__form-sub">Décrivez le service que vous proposez</p>
-          </div>
-        </div>
+      <section *ngIf="formulaireOuvert()" id="ms-formulaire" class="ms__carte-formulaire k-animate" aria-labelledby="ms-nouveau">
+        <h2 id="ms-nouveau" class="ms__formulaire-titre">Nouveau service</h2>
+        <p class="ms__formulaire-texte">Décrivez le service que vous proposez aux clients du quartier.</p>
 
-        <form [formGroup]="form" (ngSubmit)="createService()" class="ms__form">
-          <div class="ms__form-row">
-            <mat-form-field appearance="outline" class="ms__field">
+        <form class="ms__formulaire" [formGroup]="formulaire" (ngSubmit)="publier()" novalidate>
+          <div class="ms__ligne">
+            <mat-form-field appearance="outline">
               <mat-label>Catégorie</mat-label>
-              <mat-select formControlName="categorie">
-                <mat-option *ngFor="let c of categories" [value]="c.value">
-                  {{ c.emoji }} {{ c.label }}
-                </mat-option>
+              <mat-select formControlName="categorie" required>
+                <mat-option *ngFor="let c of categories" [value]="c.code">{{ c.emoji }} {{ c.libelle }}</mat-option>
               </mat-select>
+              <mat-error>Choisissez une catégorie.</mat-error>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="ms__field">
-              <mat-label>Tarif horaire (FCFA)</mat-label>
-              <mat-icon matPrefix class="ms__fi">payments</mat-icon>
-              <input matInput type="number" formControlName="tarif" placeholder="Laisser vide = à discuter" />
+            <mat-form-field appearance="outline">
+              <mat-label>Tarif horaire (F CFA)</mat-label>
+              <input matInput type="number" min="1" inputmode="numeric" formControlName="tarif" />
+              <mat-hint>Laissez vide pour un prix à discuter.</mat-hint>
+              <mat-error>Le tarif doit être supérieur à zéro.</mat-error>
             </mat-form-field>
           </div>
 
-          <mat-form-field appearance="outline" class="ms__field ms__field--full">
+          <mat-form-field appearance="outline">
             <mat-label>Titre du service</mat-label>
-            <mat-icon matPrefix class="ms__fi">title</mat-icon>
-            <input matInput formControlName="titre" placeholder="Ex: Réparation plomberie urgente" />
+            <input matInput formControlName="titre" required [attr.maxlength]="contraintes.titreMax" />
+            <mat-error *ngIf="formulaire.controls.titre.hasError('vide')">Le titre est obligatoire.</mat-error>
+            <mat-error *ngIf="formulaire.controls.titre.hasError('minlength')">
+              Au moins {{ contraintes.titreMin }} caractères.
+            </mat-error>
+            <mat-error *ngIf="formulaire.controls.titre.hasError('maxlength')">
+              Au plus {{ contraintes.titreMax }} caractères.
+            </mat-error>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="ms__field ms__field--full">
-            <mat-label>Description (optionnel)</mat-label>
-            <mat-icon matPrefix class="ms__fi">description</mat-icon>
-            <textarea matInput formControlName="description" rows="3"
-              placeholder="Décrivez votre expertise, votre zone d'intervention...">
-            </textarea>
+          <mat-form-field appearance="outline">
+            <mat-label>Description (facultative)</mat-label>
+            <textarea matInput formControlName="description" rows="3"></textarea>
+            <mat-hint align="end">{{ formulaire.controls.description.value.length }} / {{ contraintes.descriptionMax }}</mat-hint>
+            <mat-error>Au plus {{ contraintes.descriptionMax }} caractères.</mat-error>
           </mat-form-field>
 
-          <div class="ms__form-actions">
-            <button mat-flat-button class="ms__btn-publish" type="submit" [disabled]="form.invalid || saving">
-              <mat-spinner *ngIf="saving" diameter="18"></mat-spinner>
-              <mat-icon *ngIf="!saving">publish</mat-icon>
-              <span>{{ saving ? 'Publication...' : 'Publier le service' }}</span>
+          <div class="ms__actions">
+            <button mat-flat-button type="submit" class="k-btn-primary ms__publier" [disabled]="publication()">
+              <mat-spinner *ngIf="publication(); else iconePublier" diameter="18"></mat-spinner>
+              <ng-template #iconePublier><mat-icon aria-hidden="true">publish</mat-icon></ng-template>
+              {{ publication() ? 'Publication…' : 'Publier le service' }}
             </button>
           </div>
         </form>
-      </div>
+      </section>
 
-      <!-- Loading -->
-      <div *ngIf="loading" class="ms__loader">
+      <div *ngIf="etat().statut === 'chargement'" class="ms__attente" role="status">
         <mat-spinner diameter="40"></mat-spinner>
+        <span>Chargement de vos services…</span>
       </div>
 
-      <!-- Empty -->
-      <div *ngIf="!loading && services.length === 0 && !showForm" class="ms__empty">
-        <div class="ms__empty-icon">🔧</div>
-        <p class="ms__empty-title">Aucun service publié</p>
-        <p class="ms__empty-sub">Ajoutez votre premier service pour être visible des clients</p>
-        <button mat-flat-button class="ms__btn-add ms__btn-add--center" (click)="showForm = true">
-          <mat-icon>add</mat-icon> Ajouter un service
-        </button>
+      <div *ngIf="etat().statut === 'erreur'" class="ms__erreur" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <p>{{ messageErreur() }}</p>
+        <button mat-stroked-button type="button" class="ms__reessayer" (click)="charger()">Réessayer</button>
       </div>
 
-      <!-- Grille de services -->
-      <div *ngIf="!loading && services.length > 0" class="ms__grid">
-        <div *ngFor="let s of services" class="ms__card">
-          <div class="ms__card-head">
-            <div class="ms__card-emoji">{{ getCatEmoji(s.categorie) }}</div>
-            <div class="ms__card-meta">
-              <span class="ms__card-titre">{{ s.titre }}</span>
-              <span class="ms__card-cat">{{ getCatLabel(s.categorie) }}</span>
-            </div>
-            <div class="ms__tarif-badge">
-              {{ s.tarif ? (s.tarif | number) + ' F/h' : 'À discuter' }}
-            </div>
-          </div>
-          <p *ngIf="s.description" class="ms__card-desc">{{ s.description }}</p>
+      <ng-container *ngIf="etat().statut === 'pret'">
+        <div *ngIf="services().length === 0; else grille" class="ms__vide">
+          <div class="ms__vide-icone" aria-hidden="true">🔧</div>
+          <p class="ms__vide-titre">Aucun service publié</p>
+          <p class="ms__vide-texte">Ajoutez votre premier service pour être visible des clients.</p>
         </div>
-      </div>
-
+        <ng-template #grille>
+          <ul class="ms__grille">
+            <li *ngFor="let s of services(); trackBy: parIdentifiant"><app-carte-service [service]="s"></app-carte-service></li>
+          </ul>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
@@ -142,259 +136,173 @@ const CATEGORIES = [
     :host {
       --fd: 'Space Grotesk', sans-serif;
       --fb: 'Plus Jakarta Sans', sans-serif;
-      --brand: var(--k-primary-500);
-      --brand-dk: var(--k-primary-600);
       display: block;
-      padding: 32px 40px;
+      padding: 20px 16px;
       font-family: var(--fb);
     }
+    .ms { max-width: 1200px; margin: 0 auto; }
 
-    /* Header */
-    .ms__header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 28px;
+    .ms__entete {
+      display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+      margin-bottom: 24px;
     }
-    .ms__title {
-      font-family: var(--fd);
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--k-text-strong);
-      margin: 0 0 4px;
+    .ms__titre {
+      font-family: var(--fd); font-size: 22px; font-weight: 700; letter-spacing: -0.03em;
+      color: var(--k-text-strong); margin: 0 0 4px;
     }
-    .ms__sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
+    .ms__sous-titre { font-size: 14px; color: var(--k-text-2); margin: 0; }
+    .ms__ajouter mat-icon, .ms__publier mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .ms__publier mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
 
-    .ms__btn-add {
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      height: 44px !important;
-      border-radius: 12px !important;
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(var(--k-primary-rgb), 0.28) !important;
-    }
-    .ms__btn-add mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
-    .ms__btn-add--center { margin: 16px auto 0; }
-
-    /* Form card */
-    .ms__form-card {
+    .ms__carte-formulaire {
       background: var(--k-card);
+      backdrop-filter: var(--k-glass-blur);
+      border: 1px solid var(--k-card-border);
       border-radius: 20px;
-      padding: 28px;
-      margin-bottom: 24px;
-      border: 1px solid var(--k-card-border);
-      box-shadow: 0 4px 16px rgba(var(--k-shadow-rgb), 0.06);
-    }
-    .ms__form-head {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .ms__form-head-icon {
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      background: rgba(var(--k-primary-rgb), 0.10);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .ms__form-head-icon mat-icon { color: var(--brand); font-size: 22px !important; width: 22px !important; height: 22px !important; }
-    .ms__form-title {
-      font-family: var(--fd);
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--k-text-strong);
-      margin: 0 0 4px;
-    }
-    .ms__form-sub { font-family: var(--fb); font-size: 13px; color: var(--k-text-3); margin: 0; }
-
-    .ms__form { display: flex; flex-direction: column; gap: 8px; }
-    .ms__form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .ms__field { width: 100%; }
-    .ms__field--full { width: 100%; }
-    .ms__fi { color: var(--k-text-3) !important; }
-
-    .ms__form-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
-    .ms__btn-publish {
-      font-family: var(--fb) !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      height: 48px !important;
-      border-radius: 14px !important;
-      background: linear-gradient(135deg, var(--k-primary-500), var(--k-primary-600)) !important;
-      color: var(--k-on-primary) !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 8px;
-      padding: 0 28px !important;
-      box-shadow: 0 4px 16px rgba(var(--k-primary-rgb), 0.28) !important;
-    }
-    .ms__btn-publish[disabled] { opacity: 0.5; }
-    .ms__btn-publish mat-icon { font-size: 18px !important; width: 18px !important; height: 18px !important; }
-
-    /* Loader / Empty */
-    .ms__loader { display: flex; justify-content: center; padding: 64px; }
-    .ms__empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 80px 32px;
-      text-align: center;
-    }
-    .ms__empty-icon {
-      font-size: 52px;
-      margin-bottom: 16px;
-      display: block;
-    }
-    .ms__empty-title {
-      font-family: var(--fd);
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--k-text-strong);
-      margin: 0 0 8px;
-    }
-    .ms__empty-sub { font-family: var(--fb); font-size: 14px; color: var(--k-text-3); margin: 0; }
-
-    /* Grid */
-    .ms__grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 16px;
-    }
-    .ms__card {
-      background: var(--k-card);
-      border-radius: 18px;
-      border: 1px solid var(--k-card-border);
       padding: 20px;
-      transition: box-shadow 0.2s, transform 0.2s;
+      margin-bottom: 24px;
     }
-    .ms__card:hover { box-shadow: 0 8px 24px rgba(var(--k-shadow-rgb), 0.08); transform: translateY(-1px); }
-    .ms__card-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
+    .ms__formulaire-titre {
+      font-family: var(--fd); font-size: 17px; font-weight: 700; color: var(--k-text-strong); margin: 0 0 4px;
     }
-    .ms__card-emoji {
-      width: 42px; height: 42px;
-      border-radius: 12px;
-      background: var(--k-fill);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
+    .ms__formulaire-texte { font-size: 13px; color: var(--k-text-2); margin: 0 0 20px; }
+    .ms__formulaire { display: flex; flex-direction: column; gap: 8px; }
+    .ms__formulaire mat-form-field { width: 100%; }
+    .ms__ligne { display: grid; grid-template-columns: 1fr; gap: 8px 12px; }
+    .ms__actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+    .ms__attente {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      padding: 64px 16px; color: var(--k-text-2); font-size: 14px;
     }
-    .ms__card-meta { flex: 1; min-width: 0; }
-    .ms__card-titre {
-      display: block;
-      font-family: var(--fd);
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--k-text-strong);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .ms__erreur {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      padding: 48px 16px;
+      background: var(--k-danger-bg);
+      border: 1px solid var(--k-danger-border);
+      border-radius: 18px;
+      color: var(--k-danger-strong);
     }
-    .ms__card-cat {
-      display: block;
-      font-family: var(--fb);
-      font-size: 11px;
-      color: var(--k-text-3);
-      margin-top: 2px;
-    }
-    .ms__tarif-badge {
-      font-family: var(--fb);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--brand);
-      background: rgba(var(--k-primary-rgb), 0.10);
-      border: 1px solid rgba(var(--k-primary-rgb), 0.20);
-      border-radius: 8px;
-      padding: 4px 10px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .ms__card-desc {
-      font-family: var(--fb);
-      font-size: 13px;
-      color: var(--k-text-2);
-      line-height: 1.5;
-      margin: 0;
-      padding-top: 10px;
-      border-top: 1px solid var(--k-divider);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    .ms__erreur p { margin: 0; font-size: 14px; }
+    .ms__reessayer {
+      --mdc-outlined-button-label-text-color: var(--k-danger-strong);
+      --mdc-outlined-button-outline-color: var(--k-danger-border);
     }
 
-    @media (max-width: 640px) {
-      :host { padding: 20px; }
-      .ms__form-row { grid-template-columns: 1fr; }
-      .ms__grid { grid-template-columns: 1fr; }
+    .ms__vide { display: flex; flex-direction: column; align-items: center; padding: 64px 16px; text-align: center; }
+    .ms__vide-icone { font-size: 52px; margin-bottom: 16px; }
+    .ms__vide-titre {
+      font-family: var(--fd); font-size: 18px; font-weight: 700; color: var(--k-text-strong); margin: 0 0 8px;
+    }
+    .ms__vide-texte { font-size: 14px; color: var(--k-text-2); margin: 0; }
+
+    .ms__grille {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .ms__ligne { grid-template-columns: 1fr 1fr; }
+      .ms__grille { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      :host { padding: 32px 40px; }
+      .ms__titre { font-size: 24px; }
+      .ms__carte-formulaire { padding: 28px; }
     }
   `],
 })
 export class MesServicesComponent implements OnInit {
-  services: any[] = [];
-  loading = false;
-  saving = false;
-  showForm = false;
-  categories = CATEGORIES;
-  form: FormGroup;
-  private userId: string;
+  private readonly depot = inject(SERVICES_PRESTATAIRE_REPOSITORY);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(NonNullableFormBuilder);
 
-  constructor(
-    private fb: FormBuilder,
-    private api: ApiService,
-    private authRepository: AuthRepository,
-    private snackBar: MatSnackBar
-  ) {
-    this.userId = this.authRepository.getCurrentUser()?.id ?? '';
-    this.form = this.fb.group({
-      categorie:   ['', Validators.required],
-      titre:       ['', Validators.required],
-      description: [''],
-      tarif:       [null],
-    });
+  readonly contraintes = CONTRAINTES;
+  readonly categories = CODES_CATEGORIE_SERVICE.map((code) => ({ code, ...CATEGORIES_SERVICE[code] }));
+
+  readonly etat = signal<EtatChargement<readonly ServicePrestataire[]>>(EN_CHARGEMENT);
+  readonly formulaireOuvert = signal(false);
+  readonly publication = signal(false);
+
+  readonly services = computed(() => {
+    const etat = this.etat();
+    return etat.statut === 'pret' ? etat.donnees : AUCUN_SERVICE;
+  });
+  readonly decompte = computed(() => {
+    const n = this.services().length;
+    if (n === 0) {
+      return 'Aucun service publié';
+    }
+    return n === 1 ? '1 service publié' : `${n} services publiés`;
+  });
+  readonly messageErreur = computed(() => {
+    const etat = this.etat();
+    return etat.statut === 'erreur' ? etat.message : '';
+  });
+
+  readonly formulaire = this.fb.group({
+    categorie: this.fb.control<CategorieService | ''>('', Validators.required),
+    titre: this.fb.control('', [
+      nonVide,
+      minLongueurNettoyee(CONTRAINTES.titreMin),
+      maxLongueurNettoyee(CONTRAINTES.titreMax),
+    ]),
+    description: this.fb.control('', maxLongueurNettoyee(CONTRAINTES.descriptionMax)),
+    /** Facultatif (prix à discuter) ; s'il est donné, strictement positif. */
+    tarif: this.fb.control<number | null>(null, Validators.min(1)),
+  });
+
+  ngOnInit(): void {
+    this.charger();
   }
 
-  ngOnInit(): void { this.loadServices(); }
-
-  loadServices(): void {
-    this.loading = true;
-    this.api.get<any>(`/users/${this.userId}/profile`).subscribe({
-      next: (p) => { this.services = p.services ?? []; this.loading = false; },
-      error: () => { this.loading = false; },
-    });
+  charger(): void {
+    this.etat.set(EN_CHARGEMENT);
+    this.depot
+      .mesServices()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (services) => this.etat.set(etatPret(services)),
+        error: (erreur: unknown) =>
+          this.etat.set(etatErreur(messageErreurHttp(erreur, 'Impossible de charger vos services.'))),
+      });
   }
 
-  createService(): void {
-    if (this.form.invalid) return;
-    this.saving = true;
-    const body = { ...this.form.value, tarif: this.form.value.tarif || null };
-    this.api.post('/services', body).subscribe({
-      next: () => {
-        this.saving = false;
-        this.showForm = false;
-        this.form.reset();
-        this.snackBar.open('Service publié avec succès', 'OK', { duration: 3000 });
-        this.loadServices();
-      },
-      error: () => {
-        this.saving = false;
-        this.snackBar.open('Erreur lors de la création', 'OK', { duration: 3000 });
-      },
-    });
+  basculerFormulaire(): void {
+    this.formulaireOuvert.update((ouvert) => !ouvert);
   }
 
-  getCatLabel(value: string): string { return CATEGORIES.find(c => c.value === value)?.label ?? value; }
-  getCatEmoji(value: string): string { return CATEGORIES.find(c => c.value === value)?.emoji ?? '⚙️'; }
+  publier(): void {
+    if (this.publication()) {
+      return;
+    }
+    const { categorie, titre, description, tarif } = this.formulaire.getRawValue();
+    if (this.formulaire.invalid || categorie === '') {
+      this.formulaire.markAllAsTouched();
+      return;
+    }
+    this.publication.set(true);
+    const descriptionNettoyee = description.trim();
+    this.depot
+      .publier({ categorie, titre: titre.trim(), description: descriptionNettoyee === '' ? null : descriptionNettoyee, tarif })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.publication.set(false);
+          this.formulaireOuvert.set(false);
+          this.formulaire.reset();
+          this.snackBar.open('Service publié', 'OK', { duration: 3000 });
+          this.charger();
+        },
+        error: (erreur: unknown) => {
+          this.publication.set(false);
+          this.snackBar.open(messageErreurHttp(erreur, 'La publication a échoué. Réessayez.'), 'OK', { duration: 4000 });
+        },
+      });
+  }
+
+  parIdentifiant(_: number, service: ServicePrestataire): string {
+    return service.id;
+  }
 }
