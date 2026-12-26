@@ -2,16 +2,20 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideRouter } from '@angular/router';
 import {
   CONFIANCE_PRESTATAIRE_REPOSITORY,
   PROFIL_PRESTATAIRE_REPOSITORY,
+  VERIFICATION_IDENTITE_REPOSITORY,
 } from '../../domain/repositories/prestataire.repositories';
+import { EchecKyc } from '../../domain/models/echec-kyc.model';
 import {
   ConfiancePrestataireRepositoryFactice,
   ProfilPrestataireRepositoryFactice,
+  VerificationIdentiteRepositoryFactice,
 } from '../../testing/depots-factices';
 import { unTrustScore } from '../../../../shared/trust-score/testing/donnees';
-import { unDossierKyc, unProfil, unService } from '../../testing/donnees';
+import { unDossierKyc, unDossierRefuse, unProfil, unService } from '../../testing/donnees';
 import { MonProfilComponent } from './mon-profil.component';
 
 const PHOTO =
@@ -23,6 +27,7 @@ describe('MonProfilComponent', () => {
   let rendu: HTMLElement;
   let profils: ProfilPrestataireRepositoryFactice;
   let confiance: ConfiancePrestataireRepositoryFactice;
+  let kyc: VerificationIdentiteRepositoryFactice;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
 
   const lisible = (e: Element | null): string => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -34,12 +39,15 @@ describe('MonProfilComponent', () => {
   beforeEach(() => {
     profils = new ProfilPrestataireRepositoryFactice();
     confiance = new ConfiancePrestataireRepositoryFactice();
+    kyc = new VerificationIdentiteRepositoryFactice();
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     TestBed.configureTestingModule({
       imports: [MonProfilComponent, NoopAnimationsModule],
       providers: [
+        provideRouter([]),
         { provide: PROFIL_PRESTATAIRE_REPOSITORY, useValue: profils },
         { provide: CONFIANCE_PRESTATAIRE_REPOSITORY, useValue: confiance },
+        { provide: VERIFICATION_IDENTITE_REPOSITORY, useValue: kyc },
       ],
     }).overrideComponent(MonProfilComponent, {
       add: { providers: [{ provide: MatSnackBar, useValue: snackBar }] },
@@ -53,7 +61,7 @@ describe('MonProfilComponent', () => {
   describe('chargement et erreur du profil', () => {
     it('charge en parallèle le profil, le statut de vérification et les statistiques, et annonce le chargement', () => {
       expect(profils.monProfilAppels.nombre).toBe(1);
-      expect(confiance.dossierKycAppels.nombre).toBe(1);
+      expect(kyc.monDossierAppels.nombre).toBe(1);
       expect(profils.statistiquesAppels.nombre).toBe(1);
       expect(lisible(rendu.querySelector('[role="status"]'))).toContain('Chargement de votre profil');
       expect(rendu.querySelector('.mp__heros')).toBeNull();
@@ -66,7 +74,7 @@ describe('MonProfilComponent', () => {
       rendu.querySelector<HTMLButtonElement>('.mp__reessayer')!.click();
       fixture.detectChanges();
       expect(profils.monProfilAppels.nombre).toBe(2);
-      expect(confiance.dossierKycAppels.nombre).toBe(2);
+      expect(kyc.monDossierAppels.nombre).toBe(2);
       expect(profils.statistiquesAppels.nombre).toBe(2);
     });
   });
@@ -109,17 +117,40 @@ describe('MonProfilComponent', () => {
 
     it('affiche le badge « Identité vérifiée » seulement quand la pièce est validée', () => {
       afficherProfil();
-      confiance.dossierKycAppels.repondre(unDossierKyc({ statut: 'APPROVED' }));
+      kyc.monDossierAppels.repondre(unDossierKyc({ statut: 'APPROVED' }));
       fixture.detectChanges();
       expect(lisible(rendu.querySelector('.mp__heros app-badge-verification'))).toBe('verified Identité vérifiée');
     });
 
     it("n'affiche pas « Identité vérifiée » tant que la pièce est en examen", () => {
       afficherProfil();
-      confiance.dossierKycAppels.repondre(unDossierKyc({ statut: 'PENDING' }));
+      kyc.monDossierAppels.repondre(unDossierKyc({ statut: 'PENDING' }));
       fixture.detectChanges();
       expect(lisible(rendu.querySelector('.mp__heros app-badge-verification'))).not.toContain('Identité vérifiée');
       expect(lisible(rendu.querySelector('.mp__heros app-badge-verification'))).toContain('Vérification en cours');
+    });
+  });
+
+  describe('vérification d’identité (#9)', () => {
+    it('place la tuile entre le héros et la grille, avec le statut lu une seule fois pour le badge et la tuile', () => {
+      afficherProfil();
+      kyc.monDossierAppels.repondre(unDossierRefuse());
+      fixture.detectChanges();
+      const tuile = rendu.querySelector('app-tuile-verification');
+      expect(tuile?.previousElementSibling?.classList).toContain('mp__heros');
+      expect(tuile?.nextElementSibling?.classList).toContain('mp__grille');
+      expect(lisible(tuile!.querySelector('.tv__resume'))).toBe('Pièce refusée : envoyez-en une autre');
+      expect(tuile!.querySelector('a')?.getAttribute('href')).toBe('/prestataire/profil/verification-identite');
+      expect(kyc.monDossierAppels.nombre).toBe(1);
+    });
+
+    it('dit le statut indisponible sans masquer le reste du profil', () => {
+      afficherProfil();
+      kyc.monDossierAppels.echouer(new EchecKyc('HORS_LIGNE'));
+      fixture.detectChanges();
+      expect(lisible(rendu.querySelector('app-tuile-verification .tv__resume'))).toBe('Statut indisponible pour l’instant');
+      expect(lisible(rendu.querySelector('.mp__heros app-badge-verification'))).toContain('statut indisponible');
+      expect(rendu.querySelector('.mp__nom')).not.toBeNull();
     });
   });
 

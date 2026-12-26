@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -23,6 +23,15 @@ export class ApiService {
 
   post<T>(path: string, body: unknown): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}${path}`, body);
+  }
+
+  /**
+   * Formulaire multipart (envoi de fichier) avec ses événements : progression de l'envoi, puis réponse. Aucun en-tête
+   * `Content-Type` n'est posé : le navigateur écrit lui-même `multipart/form-data` et sa frontière. Se désabonner
+   * abandonne la requête.
+   */
+  envoyerFormulaire<T>(path: string, formulaire: FormData): Observable<HttpEvent<T>> {
+    return this.http.post<T>(`${this.baseUrl}${path}`, formulaire, { observe: 'events', reportProgress: true });
   }
 
   put<T>(path: string, body: unknown): Observable<T> {
