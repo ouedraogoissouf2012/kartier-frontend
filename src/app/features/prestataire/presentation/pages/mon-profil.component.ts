@@ -24,15 +24,17 @@ import { DossierKyc } from '../../domain/models/verification.model';
 import {
   CONFIANCE_PRESTATAIRE_REPOSITORY,
   PROFIL_PRESTATAIRE_REPOSITORY,
+  VERIFICATION_IDENTITE_REPOSITORY,
 } from '../../domain/repositories/prestataire.repositories';
 import { BadgeVerificationComponent } from '../components/badge-verification.component';
+import { TuileVerificationComponent } from '../components/tuile-verification.component';
 
 const FORMAT_NOTE = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ETOILES = [1, 2, 3, 4, 5] as const;
 
 /**
- * Profil du prestataire connecté : photo, identité, badge de vérification d'identité (KYC), Trust Score, statistiques
- * d'activité, et modification des informations personnelles. Chaque bloc a son propre état (chargement, échec,
+ * Profil du prestataire connecté : photo, identité, badge de vérification d'identité (KYC) et accès à son envoi (#9),
+ * Trust Score, statistiques d'activité, et modification des informations personnelles. Chaque bloc a son propre état (chargement, échec,
  * données) : l'échec d'un signal de confiance ne masque pas le reste du profil.
  */
 @Component({
@@ -41,7 +43,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
   imports: [
     NgIf, NgFor, ReactiveFormsModule,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSnackBarModule,
-    AvatarComponent, BadgeVerificationComponent, TrustScoreComponent,
+    AvatarComponent, BadgeVerificationComponent, TrustScoreComponent, TuileVerificationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -100,6 +102,9 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
             </div>
           </dl>
         </section>
+
+        <!-- ── Vérification d'identité : statut et accès à l'envoi de la pièce (#9) ─── -->
+        <app-tuile-verification [etat]="verification()"></app-tuile-verification>
 
         <!-- ── Confiance et activité ─────────────────────────────────────────────── -->
         <div class="mp__grille">
@@ -335,6 +340,7 @@ const ETOILES = [1, 2, 3, 4, 5] as const;
 export class MonProfilComponent implements OnInit {
   private readonly profils = inject(PROFIL_PRESTATAIRE_REPOSITORY);
   private readonly confiance = inject(CONFIANCE_PRESTATAIRE_REPOSITORY);
+  private readonly verificationIdentite = inject(VERIFICATION_IDENTITE_REPOSITORY);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -454,8 +460,8 @@ export class MonProfilComponent implements OnInit {
 
   private chargerVerification(): void {
     this.verification.set(EN_CHARGEMENT);
-    this.confiance
-      .monDossierKyc()
+    this.verificationIdentite
+      .monDossier()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (dossier) => this.verification.set(etatPret(dossier)),

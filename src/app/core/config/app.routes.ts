@@ -5,6 +5,8 @@ import { clientGuard } from '../auth/client.guard';
 import { provideDepotsPrestataire } from '../../features/prestataire/data/provide-depots-prestataire';
 import { provideDepotsClient } from '../../features/client/data/provide-depots-client';
 import { provideDepotsUtilisateurs } from '../../features/users/data/provide-depots-utilisateurs';
+import { provideNotifications } from '../../features/notifications/data/provide-notifications';
+import { ESPACE_ADMINISTRATION } from '../../features/notifications/presentation/libelles-notifications';
 
 export const routes: Routes = [
   // ── Routes publiques ──────────────────────────────────────────────────────
@@ -38,7 +40,8 @@ export const routes: Routes = [
     path: 'dashboard',
     canActivate: [adminGuard],
     // Racine de composition de l'espace administrateur : ses pages dépendent de ports, liés ici à leurs implémentations HTTP.
-    providers: provideDepotsUtilisateurs(),
+    // Les notifications (#10) ont leurs ports propres, liés dans chaque espace.
+    providers: [...provideDepotsUtilisateurs(), ...provideNotifications()],
     loadComponent: () =>
       import('../../features/dashboard/presentation/pages/dashboard.component').then(
         m => m.DashboardComponent
@@ -82,6 +85,15 @@ export const routes: Routes = [
             m => m.ConversationsComponent
           ),
       },
+      {
+        // Centre de notifications (#10), commun aux trois espaces : ici, les litiges à concilier ou à trancher.
+        path: 'notifications',
+        data: { espace: ESPACE_ADMINISTRATION },
+        loadComponent: () =>
+          import('../../features/notifications/presentation/pages/notifications.component').then(
+            m => m.NotificationsComponent
+          ),
+      },
     ],
   },
 
@@ -90,7 +102,7 @@ export const routes: Routes = [
     path: 'prestataire',
     canActivate: [prestataireGuard],
     // Racine de composition de la feature : ses pages dépendent de ports, liés ici à leurs implémentations HTTP.
-    providers: provideDepotsPrestataire(),
+    providers: [...provideDepotsPrestataire(), ...provideNotifications()],
     loadComponent: () =>
       import('../../features/prestataire/presentation/pages/prestataire-dashboard.component').then(
         m => m.PrestataireDashboardComponent
@@ -102,6 +114,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('../../features/prestataire/presentation/pages/mon-profil.component').then(
             m => m.MonProfilComponent
+          ),
+      },
+      {
+        // Vérification d'identité (#9), ouverte depuis le profil : sous lui, le menu « Mon profil » reste actif.
+        path: 'profil/verification-identite',
+        loadComponent: () =>
+          import('../../features/prestataire/presentation/pages/verification-identite.component').then(
+            m => m.VerificationIdentiteComponent
           ),
       },
       {
@@ -133,7 +153,7 @@ export const routes: Routes = [
     path: 'client',
     canActivate: [clientGuard],
     // Racine de composition de la feature : ses pages dépendent de ports, liés ici à leurs implémentations HTTP.
-    providers: provideDepotsClient(),
+    providers: [...provideDepotsClient(), ...provideNotifications()],
     loadComponent: () =>
       import('../../features/client/presentation/pages/client-dashboard.component').then(
         m => m.ClientDashboardComponent
