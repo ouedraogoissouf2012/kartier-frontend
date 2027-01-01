@@ -140,6 +140,8 @@ describe('Contrat de GET /admin/analytics/cohorts (CohortesResponse, backend #17
       refus(corpsAvec((c) => (c.regles.jalons[0].debutJours = -1)), 'regles.jalons[0].debutJours');
       refus(corpsAvec((c) => (c.regles.jalons[0].finJours = 0)), 'regles.jalons[0].finJours');
       refus(corpsAvec((c) => (c.regles.jalons[2].finJours = 60)), 'regles.jalons[2].finJours');
+      // Fenêtres valables une à une, mais jalons dans le désordre (J30, J90, J60) : c'est l'ordre qui est refusé.
+      refus(corpsAvec((c) => (c.regles.jalons = [JALONS[0], JALONS[2], JALONS[1]])), 'regles.jalons[2].finJours');
     });
 
     it('cohortes : une par mois de la plage, dans l’ordre', () => {
@@ -175,6 +177,13 @@ describe('Contrat de GET /admin/analytics/cohorts (CohortesResponse, backend #17
       // Taux d'un autre segment, ou actifs et taux intervertis : 4 sur 10 font 40 %, pas 50 %.
       refus(corpsAvec((c) => (c.cohortes[0].clients.retention[0].taux = 50.0)), `${chemin}.taux`);
       refus(corpsAvec((c) => (c.cohortes[0].clients.retention[0].taux = 40.1)), `${chemin}.taux`);
+    });
+
+    it('mesurée : un taux hors de [0, 100] est refusé même quand l’arrondi le rapprocherait des effectifs', () => {
+      // 2 prestataires actifs sur 2 : 100 % ; 100,04 reste dans la tolérance d'arrondi, mais sort des bornes d'un taux.
+      refus(corpsAvec((c) => (c.cohortes[0].prestataires.retention[0].taux = 100.04)), 'cohortes[0].prestataires.retention[0].taux');
+      // 0 actif : 0 % ; -0,04 non plus.
+      refus(corpsAvec((c) => (c.cohortes[0].prestataires.retention[2].taux = -0.04)), 'cohortes[0].prestataires.retention[2].taux');
     });
 
     it('mesurée sans inscrit : impossible (le serveur dit SANS_INSCRIT)', () => {

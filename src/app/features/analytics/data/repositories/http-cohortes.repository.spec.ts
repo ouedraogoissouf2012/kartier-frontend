@@ -85,7 +85,10 @@ describe('HttpCohortesRepository', () => {
 
     it('une réponse pour une autre plage que celle demandée est illisible (jamais affichée sous le mauvais titre)', () => {
       const resultat = lire(AOUT_SEPTEMBRE);
-      http.expectOne((r) => r.url === URL).flush(corps());
+      const requete = http.expectOne((r) => r.url === URL);
+      // Deux mois distincts : chaque borne part dans son propre paramètre (un mois seul ne le prouverait pas).
+      expect([requete.request.params.get('depuis'), requete.request.params.get('jusqua')]).toEqual(['2026-08', '2026-09']);
+      requete.flush(corps());
       expect(resultat.retention).toBeNull();
       expect(resultat.echec).toEqual({ type: 'REPONSE_ILLISIBLE' });
     });

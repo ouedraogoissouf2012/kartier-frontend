@@ -180,6 +180,17 @@ describe('MatriceRetentionComponent (la matrice EST un tableau : une seule struc
     expect(vertical ?? horizontal).toBeGreaterThanOrEqual(2);
   });
 
+  it('place réduite (≤ 420 px) : cellules et textes resserrés ; au large, la taille normale', () => {
+    const tailleValeur = (): string => getComputedStyle(rendu.querySelector('td.mr__cellule--n1 .mr__valeur')!).fontSize;
+    const espacement = (): string => getComputedStyle(rendu.querySelector('table')!).borderSpacing.split(' ')[0];
+    fixture.componentInstance.largeur = 900;
+    fixture.detectChanges();
+    expect([tailleValeur(), espacement()]).toEqual(['15px', '3px']);
+    fixture.componentInstance.largeur = 360;
+    fixture.detectChanges();
+    expect([tailleValeur(), espacement()]).toEqual(['13px', '2px']);
+  });
+
   for (const largeur of [320, 390, 600, 1100]) {
     it(`tient dans ${largeur} px sans défilement horizontal`, () => {
       fixture.componentInstance.largeur = largeur;
