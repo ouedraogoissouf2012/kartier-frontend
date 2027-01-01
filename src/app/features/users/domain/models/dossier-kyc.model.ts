@@ -1,12 +1,11 @@
+import { StatutKyc, estStatutKyc } from '../../../../shared/kyc/statut-kyc';
+
 /**
  * Vérification d'identité d'un prestataire vue par l'administration (backend #8) : dossiers de la file d'examen
  * (`DossierKycResponse`, `GET /admin/kyc?statut=…`), pièce (`GET /admin/users/{id}/kyc-document`) et décision
  * (`PUT /admin/users/{id}/kyc-status`). Les règles de la décision reprennent celles de `DossierKyc.decider` : le
- * serveur reste l'autorité (400 / 409).
+ * serveur reste l'autorité (400 / 409). Les statuts sont ceux de `shared/kyc/statut-kyc.ts`.
  */
-export const STATUTS_KYC = ['NOT_SUBMITTED', 'PENDING', 'APPROVED', 'REJECTED'] as const;
-export type StatutKyc = (typeof STATUTS_KYC)[number];
-
 export interface DossierKyc {
   readonly prestataireId: string;
   /** Statut du backend ; un statut inconnu reste affiché tel quel, sans action. */
@@ -42,10 +41,6 @@ const PRESENTATIONS_KYC: Readonly<Record<StatutKyc, PresentationKyc>> = {
   APPROVED: { libelle: 'Validée', icone: 'verified_user', ton: 'succes' },
   REJECTED: { libelle: 'Refusée', icone: 'gpp_bad', ton: 'danger' },
 };
-
-function estStatutKyc(statut: string): statut is StatutKyc {
-  return (STATUTS_KYC as readonly string[]).includes(statut);
-}
 
 export function presentationKyc(statut: string): PresentationKyc {
   return estStatutKyc(statut) ? PRESENTATIONS_KYC[statut] : { libelle: statut, icone: 'help_outline', ton: 'neutre' };

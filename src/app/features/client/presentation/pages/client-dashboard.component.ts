@@ -1,9 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthRepository } from '../../../auth/data/repositories/auth.repository';
 import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.component';
+import { CompteurNotifications } from '../../../notifications/presentation/compteur-notifications';
+import { AnnonceNonLuesComponent } from '../../../notifications/presentation/components/annonce-non-lues.component';
+import { PastilleNonLuesComponent } from '../../../notifications/presentation/components/pastille-non-lues.component';
+import { nomLienNotifications } from '../../../notifications/presentation/libelles-notifications';
 
 /**
  * Coque de l'espace client : barre latérale blanche et épurée en thème clair (verre en sombre, comme les autres
@@ -12,7 +16,12 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [MatIconModule, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent],
+  imports: [
+    MatIconModule, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggleComponent,
+    PastilleNonLuesComponent, AnnonceNonLuesComponent,
+  ],
+  // Nombre de non lues : un compteur par coque, arrêté avec elle (déconnexion), lu aussi par la page des notifications.
+  providers: [CompteurNotifications],
   template: `
     <div class="cd-shell">
 
@@ -54,11 +63,14 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
             <span>Messages</span>
           </a>
 
-          <a routerLink="/client/notifications" routerLinkActive="cd-nav-item--active" class="cd-nav-item">
+          <a routerLink="/client/notifications" routerLinkActive="cd-nav-item--active" class="cd-nav-item"
+             [attr.aria-label]="nomLienNotifications()">
             <div class="cd-nav-icon"><mat-icon>notifications_none</mat-icon></div>
             <span>Notifications</span>
+            <app-pastille-non-lues class="cd-nav-pastille" [nombre]="nonLues()"></app-pastille-non-lues>
           </a>
         </nav>
+        <app-annonce-non-lues [nombre]="nonLues()"></app-annonce-non-lues>
 
         <!-- Footer utilisateur -->
         <div class="cd-footer">
@@ -219,6 +231,7 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
       transition: color 0.18s;
     }
     .cd-nav-item:hover .cd-nav-icon mat-icon { color: var(--k-text-strong); }
+    .cd-nav-pastille { margin-left: auto; }
 
     /* Footer */
     .cd-footer {
@@ -310,6 +323,9 @@ import { ThemeToggleComponent } from '../../../../core/theme/theme-toggle.compon
 export class ClientDashboardComponent {
   nom: string;
   initial: string;
+  readonly nonLues = inject(CompteurNotifications).nonLues;
+  /** « Notifications, 3 non lues » : le nombre exact, dit aux lecteurs d'écran par le nom du lien. */
+  readonly nomLienNotifications = computed(() => nomLienNotifications(this.nonLues()));
 
   constructor(private auth: AuthRepository, private router: Router) {
     this.nom     = this.auth.getCurrentUser()?.nom ?? '';

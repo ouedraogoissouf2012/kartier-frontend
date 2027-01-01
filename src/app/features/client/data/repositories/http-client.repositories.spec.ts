@@ -11,6 +11,8 @@ import {
   SEQUESTRE_REPOSITORY,
 } from '../../domain/repositories/client.repositories';
 import { provideDepotsClient } from '../provide-depots-client';
+import { REVUES_DEMANDES_REPOSITORY } from '../../../revue/domain/repositories/revue.repositories';
+import { HttpRevuesDemandesRepository } from '../../../revue/data/repositories/http-revues-demandes.repository';
 import { HttpDemandesClientRepository } from './http-demandes-client.repository';
 import { HttpDevisRepository } from './http-devis.repository';
 import { HttpFichesPrestatairesRepository } from './http-fiches-prestataires.repository';
@@ -104,6 +106,8 @@ describe('Dépôts HTTP de la feature client', () => {
     expect(TestBed.inject(SEQUESTRE_REPOSITORY)).toBeInstanceOf(HttpSequestreRepository);
     expect(TestBed.inject(PROFIL_CLIENT_REPOSITORY)).toBeInstanceOf(HttpProfilClientRepository);
     expect(TestBed.inject(FICHES_PRESTATAIRES_REPOSITORY)).toBeInstanceOf(HttpFichesPrestatairesRepository);
+    // #8 : le client évalue ses demandes terminées (revue en double aveugle).
+    expect(TestBed.inject(REVUES_DEMANDES_REPOSITORY)).toBeInstanceOf(HttpRevuesDemandesRepository);
   });
 
   describe('recherche', () => {
