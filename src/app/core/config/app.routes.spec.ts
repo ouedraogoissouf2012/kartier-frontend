@@ -6,12 +6,17 @@ import { HttpConfiancePrestataireRepository } from '../../features/prestataire/d
 import { HttpDemandesRecuesRepository } from '../../features/prestataire/data/repositories/http-demandes-recues.repository';
 import { HttpProfilPrestataireRepository } from '../../features/prestataire/data/repositories/http-profil-prestataire.repository';
 import { HttpServicesPrestataireRepository } from '../../features/prestataire/data/repositories/http-services-prestataire.repository';
+import { HttpVerificationIdentiteRepository } from '../../features/prestataire/data/repositories/http-verification-identite.repository';
+import { PreparateurPieceNavigateur } from '../../features/prestataire/data/services/preparateur-piece-navigateur';
 import {
   CONFIANCE_PRESTATAIRE_REPOSITORY,
   DEMANDES_RECUES_REPOSITORY,
+  PREPARATEUR_PIECE,
   PROFIL_PRESTATAIRE_REPOSITORY,
   SERVICES_PRESTATAIRE_REPOSITORY,
+  VERIFICATION_IDENTITE_REPOSITORY,
 } from '../../features/prestataire/domain/repositories/prestataire.repositories';
+import { VerificationIdentiteComponent } from '../../features/prestataire/presentation/pages/verification-identite.component';
 import { HttpDemandesClientRepository } from '../../features/client/data/repositories/http-demandes-client.repository';
 import { HttpDevisRepository } from '../../features/client/data/repositories/http-devis.repository';
 import { HttpFichesPrestatairesRepository } from '../../features/client/data/repositories/http-fiches-prestataires.repository';
@@ -50,13 +55,22 @@ describe('Routes — espace prestataire', () => {
     expect(injecteur.get(CONFIANCE_PRESTATAIRE_REPOSITORY)).toBeInstanceOf(HttpConfiancePrestataireRepository);
     expect(injecteur.get(SERVICES_PRESTATAIRE_REPOSITORY)).toBeInstanceOf(HttpServicesPrestataireRepository);
     expect(injecteur.get(DEMANDES_RECUES_REPOSITORY)).toBeInstanceOf(HttpDemandesRecuesRepository);
+    expect(injecteur.get(VERIFICATION_IDENTITE_REPOSITORY)).toBeInstanceOf(HttpVerificationIdentiteRepository);
+    expect(injecteur.get(PREPARATEUR_PIECE)).toBeInstanceOf(PreparateurPieceNavigateur);
     injecteur.destroy();
   });
 
   it('garde les pages prestataire sous la garde de rôle', () => {
     const route = routes.find((r) => r.path === 'prestataire');
     expect(route?.canActivate?.length).toBe(1);
-    expect(route?.children?.map((c) => c.path)).toEqual(['', 'profil', 'services', 'demandes', 'notifications']);
+    expect(route?.children?.map((c) => c.path)).toEqual([
+      '', 'profil', 'profil/verification-identite', 'services', 'demandes', 'notifications',
+    ]);
+  });
+
+  it('charge la page de vérification d’identité sous le profil (#9)', async () => {
+    const route = routes.find((r) => r.path === 'prestataire')?.children?.find((c) => c.path === 'profil/verification-identite');
+    expect(await route?.loadComponent?.()).toBe(VerificationIdentiteComponent);
   });
 });
 

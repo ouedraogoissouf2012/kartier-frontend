@@ -30,6 +30,16 @@ export class AppelsDifferes<A extends readonly unknown[], T> {
     sujet.complete();
   }
 
+  /** Émet une valeur sur le n-ième appel (le dernier par défaut) SANS le terminer : flux de progression. */
+  emettre(valeur: T, indice = this.appels.length - 1): void {
+    this.appel(indice).sujet.next(valeur);
+  }
+
+  /** Vrai tant que l'appelant écoute encore le n-ième appel : faux s'il s'est désabonné (requête abandonnée). */
+  ecoute(indice = this.appels.length - 1): boolean {
+    return this.appel(indice).sujet.observed;
+  }
+
   /** Fait échouer le n-ième appel (le dernier par défaut). */
   echouer(erreur: unknown, indice = this.appels.length - 1): void {
     this.appel(indice).sujet.error(erreur);

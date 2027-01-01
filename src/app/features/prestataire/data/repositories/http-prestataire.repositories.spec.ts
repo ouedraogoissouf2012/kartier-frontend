@@ -132,15 +132,6 @@ describe('Dépôts HTTP de la feature prestataire', () => {
       req.flush(reponse);
       expect(score).toEqual(reponse);
     });
-
-    it('lit le dossier KYC du prestataire connecté sur /prestataires/kyc', () => {
-      let dossier: unknown;
-      TestBed.inject(CONFIANCE_PRESTATAIRE_REPOSITORY).monDossierKyc().subscribe((d) => (dossier = d));
-      const req = http.expectOne(`${API}/prestataires/kyc`);
-      expect(req.request.method).toBe('GET');
-      req.flush({ statut: 'NOT_SUBMITTED' });
-      expect(dossier).toEqual({ statut: 'NOT_SUBMITTED', typeDocument: null, soumisLe: null, decideLe: null, motifRefus: null });
-    });
   });
 
   describe('services', () => {

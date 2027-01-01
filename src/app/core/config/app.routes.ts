@@ -96,6 +96,14 @@ export const routes: Routes = [
           ),
       },
       {
+        // Vérification d'identité (#9), ouverte depuis le profil : sous lui, le menu « Mon profil » reste actif.
+        path: 'profil/verification-identite',
+        loadComponent: () =>
+          import('../../features/prestataire/presentation/pages/verification-identite.component').then(
+            m => m.VerificationIdentiteComponent
+          ),
+      },
+      {
         path: 'services',
         loadComponent: () =>
           import('../../features/prestataire/presentation/pages/mes-services.component').then(
