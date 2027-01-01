@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -11,6 +12,7 @@ import { filter, switchMap, tap } from 'rxjs';
 import { messageErreurHttp } from '../../../../core/http/message-erreur';
 import { Confirmation } from '../../../../shared/confirmation/confirmation';
 import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import { ouvrirRevue } from '../../../revue/presentation/ouvrir-revue';
 import { DemandeClient } from '../../domain/models/demande-client.model';
 import { DEMANDES_CLIENT_REPOSITORY } from '../../domain/repositories/client.repositories';
 import { CarteDemandeClientComponent } from '../components/carte-demande-client.component';
@@ -20,7 +22,8 @@ const AUCUNE_DEMANDE: readonly DemandeClient[] = [];
 
 /**
  * Demandes du client : une carte par demande (statut coloré, frise du parcours), du plus récent au plus ancien, avec
- * l'annulation d'une demande encore ouverte (après confirmation) et, sur demande, le suivi des devis et du paiement.
+ * l'annulation d'une demande encore ouverte (après confirmation), l'évaluation d'une demande terminée (revue en double
+ * aveugle, #8) et, sur demande, le suivi des devis et du paiement.
  * Le serveur fait autorité : la carte affichée après une annulation est celle qu'il renvoie, et un refus pour conflit
  * (409 : le prestataire a répondu entre-temps) recharge la liste sans la masquer.
  */
@@ -28,7 +31,9 @@ const AUCUNE_DEMANDE: readonly DemandeClient[] = [];
   selector: 'app-mes-demandes-client',
   standalone: true,
   imports: [
-    NgFor, NgIf, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
+    // MatDialogModule fournit MatDialog dans l'injecteur de la page, enfant de celui de la route : la boîte d'évaluation
+    // y trouve le port des revues lié par la route (le MatDialog racine ne le trouverait pas, #5).
+    NgFor, NgIf, RouterLink, MatButtonModule, MatDialogModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
     CarteDemandeClientComponent, SuiviDemandeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +80,7 @@ const AUCUNE_DEMANDE: readonly DemandeClient[] = [];
               [annulationEnCours]="annulations().has(d.id)"
               (basculer)="basculer($event)"
               (annuler)="annuler($event)"
+              (evaluer)="evaluer($event)"
             >
               <app-suivi-demande *ngIf="ouvertes().has(d.id)" [demande]="d"></app-suivi-demande>
             </app-carte-demande-client>
@@ -146,6 +152,7 @@ export class MesDemandesClientComponent implements OnInit {
   private readonly depot = inject(DEMANDES_CLIENT_REPOSITORY);
   private readonly confirmation = inject(Confirmation);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly etat = signal<EtatChargement<readonly DemandeClient[]>>(EN_CHARGEMENT);
@@ -226,6 +233,11 @@ export class MesDemandesClientComponent implements OnInit {
           }
         },
       });
+  }
+
+  /** Évaluation d'une demande terminée : la boîte lit l'état de la revue sur le serveur. */
+  evaluer(demande: DemandeClient): void {
+    ouvrirRevue(this.dialog, { id: demande.id, titre: demande.titre, clientNom: null, prestataireNom: demande.prestataireNom });
   }
 
   parIdentifiant(_: number, demande: DemandeClient): string {

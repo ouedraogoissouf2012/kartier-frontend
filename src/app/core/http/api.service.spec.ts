@@ -1,5 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse, HttpParams, HttpResponse, provideHttpClient } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpEventType,
+  HttpParams,
+  HttpResponse,
+  provideHttpClient,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
@@ -89,6 +96,24 @@ describe('ApiService', () => {
     req.flush(contenu, { headers: { 'Content-Type': 'image/png' } });
     expect(recu?.body).toBe(contenu);
     expect(recu?.headers.get('Content-Type')).toBe('image/png');
+  });
+
+  it('envoyerFormulaire() poste le formulaire multipart tel quel et émet la progression puis la réponse', () => {
+    const formulaire = new FormData();
+    formulaire.append('document', new Blob([new Uint8Array([1, 2, 3])], { type: 'application/pdf' }), 'piece.pdf');
+    const evenements: HttpEvent<{ statut: string }>[] = [];
+
+    service.envoyerFormulaire<{ statut: string }>('/prestataires/kyc/submit', formulaire).subscribe((e) => evenements.push(e));
+
+    const req = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/prestataires/kyc/submit` });
+    expect(req.request.body).toBe(formulaire);
+    expect(req.request.reportProgress).toBeTrue();
+    // Aucun type imposé : le navigateur pose lui-même « multipart/form-data » avec la frontière du formulaire.
+    expect(req.request.headers.has('Content-Type')).toBeFalse();
+    req.event({ type: HttpEventType.UploadProgress, loaded: 2, total: 4 });
+    req.flush({ statut: 'PENDING' });
+    expect(evenements.map((e) => e.type)).toEqual([HttpEventType.Sent, HttpEventType.UploadProgress, HttpEventType.Response]);
+    expect((evenements[2] as HttpResponse<{ statut: string }>).body).toEqual({ statut: 'PENDING' });
   });
 
   it("propage l'erreur HTTP à l'appelant au lieu de l'avaler", () => {

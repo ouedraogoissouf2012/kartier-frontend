@@ -6,12 +6,12 @@ import {
   ServicePrestataire,
   StatistiquesPrestataire,
 } from '../../domain/models/profil-prestataire.model';
-import { DossierKyc, StatutKyc } from '../../domain/models/verification.model';
 
 /**
  * Contrats JSON de l'API (records `web/dto/response` du backend, branche main) et leur traduction en modèles du domaine.
  * Un champ facultatif absent ou vide devient `null` : les pages n'ont qu'un seul « absent » à traiter. Le contrat du
- * Trust Score, partagé avec l'espace client, est dans `shared/trust-score/trust-score-api.ts`.
+ * Trust Score, partagé avec l'espace client, est dans `shared/trust-score/trust-score-api.ts` ; celui du dossier KYC, lu sans
+ * confiance, dans `contrat-kyc-api.ts`.
  */
 
 export interface ServiceItemApi {
@@ -52,15 +52,6 @@ export interface StatistiquesApi {
   demandesTerminees: number;
   demandesRefusees: number;
   tauxAcceptation: number;
-}
-
-/** `StatutKycResponse` (`GET /prestataires/kyc`). */
-export interface DossierKycApi {
-  statut: StatutKyc;
-  typeDocument?: Facultatif<string>;
-  soumisLe?: Facultatif<string>;
-  decideLe?: Facultatif<string>;
-  motifRefus?: Facultatif<string>;
 }
 
 /** `DemandeResponse` (`GET /demandes/recues`, `PUT /demandes/{id}/statut`). */
@@ -112,16 +103,6 @@ export function versProfil(p: ProfilApi): ProfilPrestataire {
 /** Seuls les compteurs fiables : voir `StatistiquesPrestataire` (backend #27). */
 export function versStatistiques(s: StatistiquesApi): StatistiquesPrestataire {
   return { totalDemandes: s.totalDemandes, demandesTerminees: s.demandesTerminees };
-}
-
-export function versDossierKyc(d: DossierKycApi): DossierKyc {
-  return {
-    statut: d.statut,
-    typeDocument: texte(d.typeDocument),
-    soumisLe: texte(d.soumisLe),
-    decideLe: texte(d.decideLe),
-    motifRefus: texte(d.motifRefus),
-  };
 }
 
 export function versDemande(d: DemandeApi): DemandeRecue {

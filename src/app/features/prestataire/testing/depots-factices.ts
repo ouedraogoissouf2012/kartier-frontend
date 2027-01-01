@@ -9,11 +9,15 @@ import {
 } from '../domain/models/profil-prestataire.model';
 import { TrustScore } from '../../../shared/trust-score/trust-score.model';
 import { DossierKyc } from '../domain/models/verification.model';
+import { PiecePreparee } from '../domain/models/piece-identite.model';
 import {
   ConfiancePrestataireRepository,
   DemandesRecuesRepository,
+  EvenementEnvoiPiece,
+  PreparateurPiece,
   ProfilPrestataireRepository,
   ServicesPrestataireRepository,
+  VerificationIdentiteRepository,
 } from '../domain/repositories/prestataire.repositories';
 import { AppelsDifferes } from '../../../shared/testing/appels-differes';
 
@@ -39,14 +43,33 @@ export class ProfilPrestataireRepositoryFactice implements ProfilPrestataireRepo
 
 export class ConfiancePrestataireRepositoryFactice implements ConfiancePrestataireRepository {
   readonly trustScoreAppels = new AppelsDifferes<[string], TrustScore>();
-  readonly dossierKycAppels = new AppelsDifferes<[], DossierKyc>();
 
   trustScore(prestataireId: string): Observable<TrustScore> {
     return this.trustScoreAppels.appeler(prestataireId);
   }
+}
 
-  monDossierKyc(): Observable<DossierKyc> {
-    return this.dossierKycAppels.appeler();
+/** Les erreurs à donner sont des `EchecKyc`, comme celles de l'adaptateur HTTP. */
+export class VerificationIdentiteRepositoryFactice implements VerificationIdentiteRepository {
+  readonly monDossierAppels = new AppelsDifferes<[], DossierKyc>();
+  /** `emettre` pour la progression, `repondre` pour le dossier enregistré (puis fin du flux). */
+  readonly envoyerAppels = new AppelsDifferes<[PiecePreparee], EvenementEnvoiPiece>();
+
+  monDossier(): Observable<DossierKyc> {
+    return this.monDossierAppels.appeler();
+  }
+
+  envoyer(piece: PiecePreparee): Observable<EvenementEnvoiPiece> {
+    return this.envoyerAppels.appeler(piece);
+  }
+}
+
+/** Les erreurs à donner sont des `EchecPiece`, comme celles du préparateur du navigateur. */
+export class PreparateurPieceFactice implements PreparateurPiece {
+  readonly preparerAppels = new AppelsDifferes<[File], PiecePreparee>();
+
+  preparer(fichier: File): Observable<PiecePreparee> {
+    return this.preparerAppels.appeler(fichier);
   }
 }
 

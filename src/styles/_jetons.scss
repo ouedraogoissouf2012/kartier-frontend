@@ -95,6 +95,7 @@ $ombre-claire: #1A0A00;
   --k-on-primary-tint-2: var(--k-primary-700);
   --k-highlight:    #FFD080;   // reflet des dégradés de titre
   --k-star:         #F4A851;   // étoiles de notation
+  --k-star-strong:  #B45309;   // étoile pleine d'une note saisie ou lue (#8) : 3:1 au moins sur les surfaces (WCAG 1.4.11)
   --k-amber-strong: #D97706;   // icônes « secondaire » sur teinte ambre
   --k-violet-500:   #9B5CF6;   // rôle administrateur (invariant)
   --k-violet-600:   #7C3AED;
@@ -249,6 +250,7 @@ $ombre-claire: #1A0A00;
   --k-on-primary-tint-2: #67E8F9;
   --k-highlight:    #B07AF8;
   --k-star:         #FBBF24;
+  --k-star-strong:  #FBBF24;
   --k-amber-strong: #B07AF8;
   --k-violet-strong: #B07AF8;
 

@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { contrasteDe } from '../../../../core/theme/testing/lisibilite';
+import { appliquerThemeDeTest } from '../../../../core/theme/testing/theme-de-test';
 import { DemandeRecue, StatutCible } from '../../domain/models/demande-recue.model';
 import { uneDemande } from '../../testing/donnees';
 import { ActionDemande, TableauDemandesComponent } from './tableau-demandes.component';
@@ -9,7 +11,7 @@ import { ActionDemande, TableauDemandesComponent } from './tableau-demandes.comp
   standalone: true,
   imports: [TableauDemandesComponent],
   template: `
-    <app-tableau-demandes [demandes]="demandes" [actionsEnCours]="enCours" (action)="actions.push($event)">
+    <app-tableau-demandes [demandes]="demandes" [actionsEnCours]="enCours" (action)="actions.push($event)" (evaluer)="evaluees.push($event)">
     </app-tableau-demandes>
   `,
 })
@@ -17,6 +19,7 @@ class HoteComponent {
   demandes: readonly DemandeRecue[] = [];
   enCours: ReadonlyMap<string, StatutCible> = new Map();
   actions: ActionDemande[] = [];
+  evaluees: DemandeRecue[] = [];
 }
 
 describe('TableauDemandesComponent', () => {
@@ -81,7 +84,7 @@ describe('TableauDemandesComponent', () => {
     expect(rendu.querySelector('.td__adresse')).toBeNull();
   });
 
-  it("propose les actions permises par le statut : Accepter/Refuser (ouverte), Marquer terminée (en cours), aucune sinon", () => {
+  it("propose les actions permises par le statut : Accepter/Refuser (ouverte), Marquer terminée (en cours), l'évaluation (terminée), aucune sinon", () => {
     afficher([
       uneDemande({ id: 'o', statut: 'OUVERTE' }),
       uneDemande({ id: 'e', statut: 'EN_COURS' }),
@@ -91,9 +94,33 @@ describe('TableauDemandesComponent', () => {
     const [ouverte, enCours, terminee, annulee] = lignes();
     expect(libelles(ouverte)).toEqual(['Refuser', 'Accepter']);
     expect(libelles(enCours)).toEqual(['Marquer terminée']);
-    expect(boutons(terminee)).toEqual([]);
+    expect(libelles(terminee)).toEqual(['Évaluation']);
     expect(boutons(annulee)).toEqual([]);
+    // La cellule d'actions n'est masquée (affichage en cartes) que sans aucun bouton.
+    expect(terminee.querySelector('.td__c-actions')!.classList).not.toContain('td__c-actions--vide');
+    expect(annulee.querySelector('.td__c-actions')!.classList).toContain('td__c-actions--vide');
   });
+
+  it("ouvre l'évaluation d'une demande terminée par un bouton nommé, qui annonce une boîte", () => {
+    const demande = uneDemande({ id: 'd9', titre: 'Peinture salon', statut: 'TERMINEE' });
+    afficher([demande]);
+    const [evaluer] = boutons(lignes()[0]);
+    expect(evaluer.getAttribute('aria-label')).toBe('Évaluation : Peinture salon');
+    expect(evaluer.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(evaluer.classList).toContain('td__action--evaluer');
+    evaluer.click();
+    expect(fixture.componentInstance.evaluees).toEqual([demande]);
+    expect(fixture.componentInstance.actions).toEqual([]);
+  });
+
+  for (const sombre of [false, true]) {
+    it(`garde le libellé « Évaluation » lisible (AA) en thème ${sombre ? 'sombre' : 'clair'}`, () => {
+      appliquerThemeDeTest(sombre);
+      afficher([uneDemande({ statut: 'TERMINEE' })]);
+      expect(contrasteDe(boutons(lignes()[0])[0])).toBeGreaterThanOrEqual(4.5);
+      appliquerThemeDeTest(false);
+    });
+  }
 
   it("utilise le bouton primaire du design system pour l'action principale (Accepter)", () => {
     afficher([uneDemande({ statut: 'OUVERTE' })]);
