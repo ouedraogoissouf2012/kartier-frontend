@@ -43,6 +43,10 @@ import {
   TRUST_SCORES_REPOSITORY,
 } from '../../features/users/domain/repositories/utilisateurs.repositories';
 import { routes } from './app.routes';
+import { HttpNotificationsRepository } from '../../features/notifications/data/repositories/http-notifications.repository';
+import { SondageNotifications } from '../../features/notifications/data/services/sondage-notifications';
+import { NOTIFICATIONS_REPOSITORY, SIGNAUX_NOTIFICATIONS } from '../../features/notifications/domain/repositories/notifications.repositories';
+import { NotificationsComponent } from '../../features/notifications/presentation/pages/notifications.component';
 
 describe('Routes — espace prestataire', () => {
   it('lie les ports de la feature prestataire à leurs implémentations HTTP pour toutes ses pages', () => {
@@ -122,6 +126,33 @@ describe('Routes — espace administrateur', () => {
   it("garde les pages d'administration sous la garde de rôle, sans changer leurs chemins", () => {
     const route = routes.find((r) => r.path === 'dashboard');
     expect(route?.canActivate?.length).toBe(1);
-    expect(route?.children?.map((c) => c.path)).toEqual(['', 'home', 'users', 'services', 'conversations']);
+    expect(route?.children?.map((c) => c.path)).toEqual(['', 'home', 'users', 'services', 'conversations', 'notifications']);
+  });
+});
+
+describe('Routes — centre de notifications (#10)', () => {
+  for (const espace of ['client', 'prestataire', 'dashboard']) {
+    it(`lie les ports des notifications dans l’espace « ${espace} » (pastille de la coque et page)`, () => {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+      const route = routes.find((r) => r.path === espace);
+      const injecteur = createEnvironmentInjector(route!.providers!, TestBed.inject(EnvironmentInjector));
+
+      expect(injecteur.get(NOTIFICATIONS_REPOSITORY)).toBeInstanceOf(HttpNotificationsRepository);
+      expect(injecteur.get(SIGNAUX_NOTIFICATIONS)).toBeInstanceOf(SondageNotifications);
+      injecteur.destroy();
+    });
+
+    it(`ouvre la page des notifications dans l’espace « ${espace} »`, async () => {
+      const page = routes.find((r) => r.path === espace)?.children?.find((c) => c.path === 'notifications');
+      expect(await page?.loadComponent?.()).toBe(NotificationsComponent);
+    });
+  }
+
+  it('dit à la page de l’administration de quoi elle préviendra (les litiges) ; les autres espaces gardent le texte du mobile', () => {
+    const donnees = (espace: string): unknown =>
+      routes.find((r) => r.path === espace)?.children?.find((c) => c.path === 'notifications')?.data;
+    expect(donnees('dashboard')).toEqual({ espace: 'administration' });
+    expect(donnees('client')).toBeUndefined();
+    expect(donnees('prestataire')).toBeUndefined();
   });
 });

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { DashboardComponent } from './dashboard.component';
+import { decrirePastilleDeCoque, doublesNotifications } from '../../../notifications/testing/pastille-de-coque';
 import { appliquerThemeDeTest, couleurDe } from '../../../../core/theme/testing/theme-de-test';
 
 /** Shell administrateur : bascule de thème accessible et couleurs qui suivent le thème (issue #2). */
@@ -14,7 +15,7 @@ describe('DashboardComponent — thème', () => {
     localStorage.setItem('kartier_user', JSON.stringify({ id: 'u1', nom: 'Awa', role: 'ADMIN' }));
     TestBed.configureTestingModule({
       imports: [DashboardComponent],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...doublesNotifications()],
     });
     fixture = TestBed.createComponent(DashboardComponent);
     fixture.detectChanges();
@@ -60,6 +61,10 @@ describe('DashboardComponent — thème', () => {
     expect([marge.paddingLeft, marge.paddingRight]).toEqual([horizontale, horizontale]);
   });
 
+  it('demande aux pages partagées (notifications) de ne pas ajouter leur marge à la sienne (--marge-page: 0)', () => {
+    expect(getComputedStyle(rendu.querySelector('.ad-main')!).getPropertyValue('--marge-page').trim()).toBe('0px');
+  });
+
   it('devient sur téléphone une barre du haut avec un menu horizontal défilant (barre latérale sinon)', () => {
     const coque = getComputedStyle(rendu.querySelector('.ad-shell')!);
     const menu = getComputedStyle(rendu.querySelector('.ad-nav')!);
@@ -83,3 +88,5 @@ describe('DashboardComponent — thème', () => {
     expect(getComputedStyle(rendu.querySelector('.ad-brand-icon')!).backgroundImage).toContain('rgb(0, 212, 255)');
   });
 });
+
+decrirePastilleDeCoque('Coque administrateur', DashboardComponent, 'ADMIN', '/dashboard/notifications');
