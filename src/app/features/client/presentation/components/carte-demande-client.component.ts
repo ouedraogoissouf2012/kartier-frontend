@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { PresentationCategorie, presentationCategorie } from '../../../../shared/categories/categorie-service';
+import { evaluationOuverte } from '../../../revue/domain/models/revue-demande.model';
 import { suffixeStatut } from '../../../../shared/demandes/statut-demande';
 import {
   DemandeClient,
@@ -16,7 +17,8 @@ import { FriseStatutComponent } from './frise-statut.component';
 
 /**
  * Carte d'une demande du client : catégorie, prestataire, statut coloré, frise du parcours, et les actions du client
- * (annuler tant que la demande est ouverte ; déplier le suivi des devis et du paiement, projeté par la page).
+ * (annuler tant que la demande est ouverte ; ouvrir l'évaluation d'une demande terminée ; déplier le suivi des devis et
+ * du paiement, projeté par la page).
  */
 @Component({
   selector: 'app-carte-demande-client',
@@ -61,6 +63,18 @@ import { FriseStatutComponent } from './frise-statut.component';
             <mat-spinner *ngIf="annulationEnCours" diameter="16"></mat-spinner>
             <mat-icon *ngIf="!annulationEnCours" aria-hidden="true">close</mat-icon>
             Annuler la demande
+          </button>
+          <button
+            *ngIf="evaluable"
+            mat-stroked-button
+            type="button"
+            class="cdc__evaluer"
+            aria-haspopup="dialog"
+            [attr.aria-label]="'Évaluation : ' + demande.titre"
+            (click)="evaluer.emit(demande)"
+          >
+            <mat-icon aria-hidden="true">star_outline</mat-icon>
+            Évaluation
           </button>
           <button
             mat-button
@@ -141,6 +155,10 @@ import { FriseStatutComponent } from './frise-statut.component';
       --mdc-outlined-button-outline-color: var(--k-danger-border);
     }
     .cdc__basculer { --mdc-text-button-label-text-color: var(--k-on-primary-tint-2); }
+    .cdc__evaluer {
+      --mdc-outlined-button-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-button-outline-color: var(--k-on-primary-tint-2);
+    }
 
     .cdc__suivi:not([hidden]) { padding-top: 14px; border-top: 1px solid var(--k-divider); }
     .cdc__masque {
@@ -161,6 +179,8 @@ export class CarteDemandeClientComponent {
   @Input() annulationEnCours = false;
   @Output() readonly annuler = new EventEmitter<DemandeClient>();
   @Output() readonly basculer = new EventEmitter<DemandeClient>();
+  /** Ouvrir l'évaluation (revue en double aveugle) d'une demande terminée. */
+  @Output() readonly evaluer = new EventEmitter<DemandeClient>();
 
   get categorie(): PresentationCategorie {
     return presentationCategorie(this.demande.categorie);
@@ -184,5 +204,10 @@ export class CarteDemandeClientComponent {
 
   get annulable(): boolean {
     return peutEtreAnnulee(this.demande.statut);
+  }
+
+  /** Une demande terminée s'évalue : ce que la boîte propose (noter, attendre, lire) vient du serveur. */
+  get evaluable(): boolean {
+    return evaluationOuverte(this.demande.statut);
   }
 }
