@@ -56,6 +56,15 @@ export const routes: Routes = [
           ),
       },
       {
+        // Carte des demandes par quartier (#11) : la page, ses ports (liés par sa propre route) et Leaflet forment un
+        // seul morceau chargé à la demande ; rien n'en entre dans le paquet initial.
+        path: 'heatmap',
+        loadChildren: () =>
+          import('../../features/analytics/analytics.routes').then(
+            m => m.ROUTES_HEATMAP
+          ),
+      },
+      {
         path: 'users',
         loadComponent: () =>
           import('../../features/users/presentation/pages/users-list.component').then(

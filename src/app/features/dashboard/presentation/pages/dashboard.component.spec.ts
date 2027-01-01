@@ -51,6 +51,14 @@ describe('DashboardComponent — thème', () => {
     expect(rendu.querySelector('.ad-footer button[aria-label="Déconnexion"]')).not.toBeNull();
   });
 
+  it('mène à la carte des demandes (#11), juste après le tableau de bord', () => {
+    const liens = Array.from(rendu.querySelectorAll<HTMLAnchorElement>('.ad-nav a.ad-nav-item'));
+    expect(liens.slice(0, 2).map((a) => [a.getAttribute('href'), a.querySelector('span')?.textContent])).toEqual([
+      ['/dashboard/home', 'Tableau de bord'],
+      ['/dashboard/heatmap', 'Carte des demandes'],
+    ]);
+  });
+
   /** La fenêtre de Karma est étroite : selon sa largeur réelle, c'est la disposition téléphone ou bureau qui s'applique. */
   const telephone = (): boolean => matchMedia('(max-width: 767px)').matches;
 

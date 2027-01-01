@@ -1,0 +1,34 @@
+// Densité de la carte des demandes (issue #11) : rampe séquentielle ORDINALE à une seule teinte (orange, la « chaleur »
+// de la carte thermique), quatre pas, plus un neutre pour les quartiers sans demande. Le lien nombre → pas est dans
+// `src/app/features/analytics/domain/models/densite.model.ts` ; la légende donne toujours les bornes de chaque pas
+// (la couleur ne porte jamais l'information seule).
+//
+// Jetons : --k-densite-1 (faible) à --k-densite-4 (forte), --k-densite-0 (contour des zones sans demande).
+//   - clair : du clair au foncé ; sombre : ancre inversée, du sombre au vif (le pas faible s'efface vers le fond).
+//   - chaque rampe validée (script de la méthode dataviz, mode --ordinal) : luminosité monotone, écart ≥ 0,06 entre
+//     voisins, teinte unique, pas le plus proche du fond ≥ 2:1 sur la terre des tuiles (#F2EFE9 en clair : 2,44:1 ;
+//     #1C1C22 en sombre : 2,99:1). Mesures et contrastes vérifiés aussi dans `legende-densite.component.spec.ts`.
+@use 'sass:list';
+
+$densite-clair:  (#F97316, #D35400, #A63A0B, #6B2510);
+$densite-sombre: (#B4410F, #EA580C, #FB923C, #FED7AA);
+
+:root {
+  --k-densite-0: #64748B;
+  @for $i from 1 through 4 {
+    --k-densite-#{$i}: #{list.nth($densite-clair, $i)};
+  }
+  // Fond de la carte sans tuiles (et pendant le chargement des tuiles), et teinte des tuiles.
+  --k-carte-fond: #F2EFE9;
+  --k-carte-filtre-tuiles: none;
+}
+
+[data-theme="dark"] {
+  --k-densite-0: #94A3B8;
+  @for $i from 1 through 4 {
+    --k-densite-#{$i}: #{list.nth($densite-sombre, $i)};
+  }
+  --k-carte-fond: #1C1C22;
+  // Les tuiles raster sont claires : inversées et réchauffées pour un fond sombre lisible (les zones ne sont pas filtrées).
+  --k-carte-filtre-tuiles: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
+}
