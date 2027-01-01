@@ -28,6 +28,8 @@ const ROLES: readonly Attendu[] = [
   ['--k-on-primary', 'rgb(255, 255, 255)', 'rgb(10, 10, 15)'],
   ['--k-highlight', 'rgb(255, 208, 128)', 'rgb(176, 122, 248)'],
   ['--k-star', 'rgb(244, 168, 81)', 'rgb(251, 191, 36)'],
+  // #8 : étoile pleine d'une note saisie ou lue (sélecteur de la revue), 3:1 au moins sur les surfaces.
+  ['--k-star-strong', 'rgb(180, 83, 9)', 'rgb(251, 191, 36)'],
   ['--k-info-bg', 'rgb(239, 246, 255)', 'rgba(96, 165, 250, 0.14)'],
   ['--k-info-text', 'rgb(29, 78, 216)', 'rgb(147, 197, 253)'],
   ['--k-success', 'rgb(5, 150, 105)', 'rgb(52, 211, 153)'],
@@ -189,6 +191,35 @@ describe('Contraste des jetons (WCAG 2.x)', () => {
       const ratio = ratioContraste(couleurCalculee(`var(${texte})`), fond(...couches));
       expect(ratio).withContext(`ratio mesuré ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(AA_TEXTE);
     });
+  }
+});
+
+describe('Contraste non textuel des étoiles de notation (#8, WCAG 1.4.11)', () => {
+  const NON_TEXTE = 3;
+  afterEach(() => avecTheme(false));
+
+  const fond = (...couches: string[]): Rgba =>
+    couches
+      .map((c) => couleurCalculee(`var(${c})`))
+      .reduceRight((dessous, dessus) => composer(dessus, dessous));
+
+  /** Étoile pleine (choisie) et évidée (non choisie), sur la boîte d'évaluation et sur le bloc d'une note. */
+  const CAS: readonly (readonly [etoile: string, couches: readonly string[]])[] = [
+    ['--k-star-strong', ['--k-surface']],
+    ['--k-star-strong', ['--k-fill', '--k-surface']],
+    ['--k-star-strong', ['--k-card', '--k-canvas']],
+    ['--k-text-2', ['--k-surface']],
+    ['--k-text-2', ['--k-fill', '--k-surface']],
+  ];
+
+  for (const sombre of [false, true]) {
+    for (const [etoile, couches] of CAS) {
+      it(`${sombre ? 'sombre' : 'clair'} : ${etoile} sur ${couches.join(' / ')} atteint ${NON_TEXTE}:1`, () => {
+        avecTheme(sombre);
+        const ratio = ratioContraste(couleurCalculee(`var(${etoile})`), fond(...couches));
+        expect(ratio).withContext(`ratio mesuré ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXTE);
+      });
+    }
   }
 });
 

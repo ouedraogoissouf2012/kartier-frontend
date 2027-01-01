@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { PresentationCategorie, presentationCategorie } from '../../../../shared/categories/categorie-service';
+import { evaluationOuverte } from '../../../revue/domain/models/revue-demande.model';
 import {
   ActionPrestataire,
   DemandeRecue,
@@ -24,7 +25,7 @@ export interface ActionDemande {
 const ORDRE_TON: Readonly<Record<TonAction, number>> = { danger: 0, succes: 1, principal: 2 };
 
 /**
- * Tableau des demandes reçues, avec leurs actions rapides. Mobile d'abord : chaque ligne est une carte ; dès que la
+ * Tableau des demandes reçues, avec leurs actions rapides (et l'évaluation d'une demande terminée). Mobile d'abord : chaque ligne est une carte ; dès que la
  * place le permet (requête de conteneur, la barre latérale réduisant la largeur utile), c'est un tableau à colonnes.
  * Les rôles ARIA explicites gardent la sémantique de tableau quand l'affichage en cartes change le `display`.
  */
@@ -72,8 +73,20 @@ const ORDRE_TON: Readonly<Record<TonAction, number>> = { danger: 0, succes: 1, p
           <td role="cell" class="td__c-statut">
             <span class="k-chip" [class]="'k-chip ' + classeStatut(d)">{{ statut(d) }}</span>
           </td>
-          <td role="cell" class="td__c-actions" [class.td__c-actions--vide]="actions(d).length === 0">
+          <td role="cell" class="td__c-actions" [class.td__c-actions--vide]="actions(d).length === 0 && !evaluable(d)">
             <div class="td__boutons">
+              <button
+                *ngIf="evaluable(d)"
+                mat-stroked-button
+                type="button"
+                class="td__action td__action--evaluer"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Évaluation : ' + d.titre"
+                (click)="evaluer.emit(d)"
+              >
+                <mat-icon aria-hidden="true">star_outline</mat-icon>
+                Évaluation
+              </button>
               <ng-container *ngFor="let a of actions(d)">
                 <button
                   *ngIf="a.ton === 'principal'"
@@ -201,6 +214,10 @@ const ORDRE_TON: Readonly<Record<TonAction, number>> = { danger: 0, succes: 1, p
       --mdc-outlined-button-label-text-color: var(--k-danger-strong);
       --mdc-outlined-button-outline-color: var(--k-danger-border);
     }
+    .td__action--evaluer {
+      --mdc-outlined-button-label-text-color: var(--k-on-primary-tint-2);
+      --mdc-outlined-button-outline-color: var(--k-on-primary-tint-2);
+    }
 
     /* ── Assez de place : un tableau à colonnes ─────────────────────────────── */
     @container demandes (min-width: 760px) {
@@ -254,6 +271,8 @@ export class TableauDemandesComponent {
   /** Demandes dont un changement de statut attend la réponse du serveur, avec le statut visé. */
   @Input() actionsEnCours: ReadonlyMap<string, StatutCible> = new Map();
   @Output() readonly action = new EventEmitter<ActionDemande>();
+  /** Ouvrir l'évaluation (revue en double aveugle) d'une demande terminée. */
+  @Output() readonly evaluer = new EventEmitter<DemandeRecue>();
 
   parIdentifiant(_: number, demande: DemandeRecue): string {
     return demande.id;
@@ -275,6 +294,11 @@ export class TableauDemandesComponent {
   classesLigne(demande: DemandeRecue): string {
     const statut = estStatutConnu(demande.statut) ? demande.statut.toLowerCase() : 'annulee';
     return `td__ligne td__ligne--${statut} ${this.categorie(demande).classe}`;
+  }
+
+  /** Une demande terminée s'évalue : ce que la boîte propose (noter, attendre, lire) vient du serveur. */
+  evaluable(demande: DemandeRecue): boolean {
+    return evaluationOuverte(demande.statut);
   }
 
   actions(demande: DemandeRecue): readonly ActionPrestataire[] {

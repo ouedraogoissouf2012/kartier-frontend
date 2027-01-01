@@ -10,6 +10,8 @@ import {
   SERVICES_PRESTATAIRE_REPOSITORY,
 } from '../../domain/repositories/prestataire.repositories';
 import { provideDepotsPrestataire } from '../provide-depots-prestataire';
+import { REVUES_DEMANDES_REPOSITORY } from '../../../revue/domain/repositories/revue.repositories';
+import { HttpRevuesDemandesRepository } from '../../../revue/data/repositories/http-revues-demandes.repository';
 import { HttpConfiancePrestataireRepository } from './http-confiance-prestataire.repository';
 import { HttpDemandesRecuesRepository } from './http-demandes-recues.repository';
 import { HttpProfilPrestataireRepository } from './http-profil-prestataire.repository';
@@ -57,6 +59,8 @@ describe('Dépôts HTTP de la feature prestataire', () => {
     expect(TestBed.inject(CONFIANCE_PRESTATAIRE_REPOSITORY)).toBeInstanceOf(HttpConfiancePrestataireRepository);
     expect(TestBed.inject(SERVICES_PRESTATAIRE_REPOSITORY)).toBeInstanceOf(HttpServicesPrestataireRepository);
     expect(TestBed.inject(DEMANDES_RECUES_REPOSITORY)).toBeInstanceOf(HttpDemandesRecuesRepository);
+    // #8 : le prestataire évalue ses demandes terminées (revue en double aveugle).
+    expect(TestBed.inject(REVUES_DEMANDES_REPOSITORY)).toBeInstanceOf(HttpRevuesDemandesRepository);
   });
 
   describe('profil', () => {

@@ -3,11 +3,13 @@ import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { messageErreurHttp } from '../../../../core/http/message-erreur';
 import { EN_CHARGEMENT, EtatChargement, etatErreur, etatPret } from '../../../../shared/etat/etat-chargement';
+import { ouvrirRevue } from '../../../revue/presentation/ouvrir-revue';
 import {
   DemandeRecue,
   FiltreStatut,
@@ -25,14 +27,16 @@ const AUCUNE_DEMANDE: readonly DemandeRecue[] = [];
 
 /**
  * Demandes reçues par le prestataire : tableau filtrable par statut, avec les actions rapides que permet la machine
- * d'états. Le serveur fait autorité : la ligne affichée après une action est celle qu'il renvoie, et un refus (409,
+ * d'états et l'évaluation d'une demande terminée (revue en double aveugle, #8). Le serveur fait autorité : la ligne affichée après une action est celle qu'il renvoie, et un refus (409,
  * demande modifiée entre-temps, par exemple annulée par le client) recharge la liste.
  */
 @Component({
   selector: 'app-demandes-recues',
   standalone: true,
   imports: [
-    NgIf, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
+    // MatDialogModule fournit MatDialog dans l'injecteur de la page, enfant de celui de la route : la boîte d'évaluation
+    // y trouve le port des revues lié par la route (le MatDialog racine ne le trouverait pas, #5).
+    NgIf, MatButtonModule, MatDialogModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
     FiltreStatutComponent, TableauDemandesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +78,7 @@ const AUCUNE_DEMANDE: readonly DemandeRecue[] = [];
             [demandes]="visibles()"
             [actionsEnCours]="actionsEnCours()"
             (action)="executer($event)"
+            (evaluer)="evaluer($event)"
           ></app-tableau-demandes>
 
           <ng-template #aucune>
@@ -159,6 +164,7 @@ const AUCUNE_DEMANDE: readonly DemandeRecue[] = [];
 export class DemandesRecuesComponent implements OnInit {
   private readonly depot = inject(DEMANDES_RECUES_REPOSITORY);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly etat = signal<EtatChargement<readonly DemandeRecue[]>>(EN_CHARGEMENT);
@@ -222,6 +228,16 @@ export class DemandesRecuesComponent implements OnInit {
           }
         },
       });
+  }
+
+  /** Évaluation d'une demande terminée : la boîte lit l'état de la revue sur le serveur. */
+  evaluer(demande: DemandeRecue): void {
+    ouvrirRevue(this.dialog, {
+      id: demande.id,
+      titre: demande.titre,
+      clientNom: demande.clientNom,
+      prestataireNom: demande.prestataireNom,
+    });
   }
 
   private remplacer(enregistree: DemandeRecue): void {

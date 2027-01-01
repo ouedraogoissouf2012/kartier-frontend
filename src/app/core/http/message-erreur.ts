@@ -26,6 +26,18 @@ export function messageErreurHttp(erreur: unknown, defaut: string): string {
   return defaut;
 }
 
+/**
+ * Motif d'un refus métier (4xx) tel que le backend le rédige pour l'utilisateur (`ErrorResponse.message`), sans ses
+ * espaces de bord ; `null` pour toute autre erreur (5xx, statut 0, erreur non HTTP) ou un corps sans message lisible.
+ * Le corps brut n'est jamais repris.
+ */
+export function motifDuRefus(erreur: unknown): string | null {
+  if (!(erreur instanceof HttpErrorResponse) || erreur.status < 400 || erreur.status >= 500) {
+    return null;
+  }
+  return messageDuCorps(erreur.error)?.trim() ?? null;
+}
+
 function messageDuCorps(corps: unknown): string | null {
   if (typeof corps !== 'object' || corps === null || !('message' in corps)) {
     return null;

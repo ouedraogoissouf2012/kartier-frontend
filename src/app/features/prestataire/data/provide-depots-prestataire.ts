@@ -13,8 +13,12 @@ import { PreparateurPieceNavigateur } from './services/preparateur-piece-navigat
 import { HttpDemandesRecuesRepository } from './repositories/http-demandes-recues.repository';
 import { HttpProfilPrestataireRepository } from './repositories/http-profil-prestataire.repository';
 import { HttpServicesPrestataireRepository } from './repositories/http-services-prestataire.repository';
+import { provideDepotRevue } from '../../revue/data/provide-depot-revue';
 
-/** Liaison des ports de la feature prestataire à leurs implémentations HTTP (fournie par la route de l'espace). */
+/**
+ * Liaison des ports de la feature prestataire à leurs implémentations HTTP (fournie par la route de l'espace), dont celui
+ * de la revue en double aveugle (#8), commun aux deux espaces.
+ */
 export function provideDepotsPrestataire(): Provider[] {
   return [
     // Vérification d'identité (#9) : dossier et envoi de la pièce, préparée dans le navigateur.
@@ -24,5 +28,6 @@ export function provideDepotsPrestataire(): Provider[] {
     { provide: CONFIANCE_PRESTATAIRE_REPOSITORY, useExisting: HttpConfiancePrestataireRepository },
     { provide: SERVICES_PRESTATAIRE_REPOSITORY, useExisting: HttpServicesPrestataireRepository },
     { provide: DEMANDES_RECUES_REPOSITORY, useExisting: HttpDemandesRecuesRepository },
+    ...provideDepotRevue(),
   ];
 }
