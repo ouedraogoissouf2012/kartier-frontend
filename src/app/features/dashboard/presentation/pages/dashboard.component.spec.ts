@@ -59,6 +59,12 @@ describe('DashboardComponent — thème', () => {
     ]);
   });
 
+  it('mène à la rétention des inscrits (#13), juste après la carte des demandes', () => {
+    const liens = Array.from(rendu.querySelectorAll<HTMLAnchorElement>('.ad-nav a.ad-nav-item'));
+    expect([liens[2].getAttribute('href'), liens[2].querySelector('span')?.textContent]).toEqual(['/dashboard/cohortes', 'Rétention']);
+    expect(liens[2].querySelector('mat-icon')?.getAttribute('aria-hidden')).withContext('icône décorative').toBe('true');
+  });
+
   /** La fenêtre de Karma est étroite : selon sa largeur réelle, c'est la disposition téléphone ou bureau qui s'applique. */
   const telephone = (): boolean => matchMedia('(max-width: 767px)').matches;
 

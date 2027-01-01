@@ -54,6 +54,11 @@ import { nomLienNotifications } from '../../../notifications/presentation/libell
             <span>Carte des demandes</span>
           </a>
 
+          <a routerLink="/dashboard/cohortes" routerLinkActive="ad-nav-item--active" class="ad-nav-item">
+            <div class="ad-nav-icon"><mat-icon>insights</mat-icon></div>
+            <span>Rétention</span>
+          </a>
+
           <a routerLink="/dashboard/users" routerLinkActive="ad-nav-item--active" class="ad-nav-item">
             <div class="ad-nav-icon"><mat-icon>group</mat-icon></div>
             <span>Utilisateurs</span>

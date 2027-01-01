@@ -65,6 +65,14 @@ export const routes: Routes = [
           ),
       },
       {
+        // Rétention des inscrits par cohorte mensuelle (#13) : morceau différé distinct de celui de la carte (sans Leaflet).
+        path: 'cohortes',
+        loadChildren: () =>
+          import('../../features/analytics/cohortes.routes').then(
+            m => m.ROUTES_COHORTES
+          ),
+      },
+      {
         path: 'users',
         loadComponent: () =>
           import('../../features/users/presentation/pages/users-list.component').then(
