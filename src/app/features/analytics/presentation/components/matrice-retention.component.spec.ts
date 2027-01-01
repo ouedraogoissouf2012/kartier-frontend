@@ -180,6 +180,17 @@ describe('MatriceRetentionComponent (la matrice EST un tableau : une seule struc
     expect(vertical ?? horizontal).toBeGreaterThanOrEqual(2);
   });
 
+  it('occupe toute la largeur de sa carte, colonnes de jalons de même largeur (lecture en colonnes alignées)', () => {
+    fixture.componentInstance.largeur = 900;
+    fixture.detectChanges();
+    const hote = rendu.querySelector<HTMLElement>('app-matrice-retention')!;
+    const styleHote = getComputedStyle(hote);
+    const interieur = hote.clientWidth - parseFloat(styleHote.paddingLeft) - parseFloat(styleHote.paddingRight);
+    expect(Math.abs(rendu.querySelector('table')!.getBoundingClientRect().width - interieur)).toBeLessThanOrEqual(1);
+    const largeurs = Array.from(rendu.querySelectorAll('thead th.mr__entete--jalon')).map((th) => Math.round(th.getBoundingClientRect().width));
+    expect(Math.max(...largeurs) - Math.min(...largeurs)).toBeLessThanOrEqual(1);
+  });
+
   it('place réduite (≤ 420 px) : cellules et textes resserrés ; au large, la taille normale', () => {
     const tailleValeur = (): string => getComputedStyle(rendu.querySelector('td.mr__cellule--n1 .mr__valeur')!).fontSize;
     const espacement = (): string => getComputedStyle(rendu.querySelector('table')!).borderSpacing.split(' ')[0];
